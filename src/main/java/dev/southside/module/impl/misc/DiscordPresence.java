@@ -44,8 +44,6 @@ import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.realms.RealmsScreen;
 
 public class DiscordPresence extends Module {
-   private static final long DEFAULT_LONG_VALUE = 1407245483277287544L;
-   private static final int DEFAULT_INT = 200;
    public static final RichPresence rpc = new RichPresence();
    private static final Map<String, String> stringMap = new LinkedHashMap<>();
    @SerializedName("line1Text1")
@@ -105,7 +103,7 @@ public class DiscordPresence extends Module {
    public void onEnable() {
       DiscordIPC.isValid(1407245483277287544L, null);
       rpc.performActionEx(System.currentTimeMillis() / 1000L);
-      rpc.applyTextEx("southside", "SouthSide Reborn 1.21.4");
+      rpc.applyTextEx("southside", Southside.CLIENT_NAME + Southside.CLIENT_VERSION);
       this.currentBadge = DiscordPresence.Mode.LecitronArts;
       this.performActionAlt();
       this.performActionImpl();
@@ -228,7 +226,7 @@ public class DiscordPresence extends Module {
       if (text != null && !text.isEmpty()) {
          String text2 = text;
          if (Southside.INSTANCE != null) {
-            text2 = text2.replace("{client.version}", Southside.labelValue);
+            text2 = text2.replace("{client.version}", Southside.CLIENT_VERSION);
          }
 
          if (Module.mc.getUser() != null) {

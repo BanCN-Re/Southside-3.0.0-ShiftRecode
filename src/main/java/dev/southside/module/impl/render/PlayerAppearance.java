@@ -21,7 +21,7 @@ import org.lwjgl.system.MemoryStack;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
 public class PlayerAppearance extends Module {
-   private static final String DEFAULT_TEXT = Southside.label.toLowerCase(Locale.ROOT);
+   private static final String DEFAULT_TEXT = Southside.CLIENT_NAME.toLowerCase(Locale.ROOT);
    private static final Identifier TEXTURE_ID = Identifier.fromNamespaceAndPath(DEFAULT_TEXT, "textures/cape/peiban.png");
    private static final Identifier TEXTURE_ID_VALUE = Identifier.fromNamespaceAndPath(DEFAULT_TEXT, "textures/skin/skin.png");
    private static final Identifier TEXTURE_ID_DATA = getId("cape");

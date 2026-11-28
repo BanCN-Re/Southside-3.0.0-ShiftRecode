@@ -129,15 +129,13 @@ public class WatermarkHud extends Hud {
       String text = (String)this.watermarkModule.clientName.getValue();
       String text2 = text != null && !text.isBlank() ? text.trim() : "Southside";
       String text3 = text2.replaceAll("[\\s_-]", "");
-      return !text3.equalsIgnoreCase("Southside") && !text3.equalsIgnoreCase("SouthsideNextGen") && !text3.equalsIgnoreCase("SouthSideReborn")
-         ? text2
-         : "SouthSide";
+      return !text3.equalsIgnoreCase("Southside") && !text3.equalsIgnoreCase("SouthsideNextGen") ? text2 : "SouthSide";
    }
 
    private void performAction(NanoVGHelper nvg, long l, float f, float f2, float f3, boolean flag) {
       String displayText = this.getDisplayText();
       String displayTextEx = this.getDisplayTextEx();
-      String text = displayTextEx.isEmpty() ? displayText + " Reborn" : displayText + " Reborn · " + displayTextEx;
+      String text = displayTextEx.isEmpty() ? displayText + " 1.21.11" : displayText + " 1.21.11 · " + displayTextEx;
       this.targetPanelWidth = nvg.getTextWidth(l, text, 10.0F, OneConfigFonts.SEMIBOLD) + 6.0F + 22.0F;
       this.panelHeight = nvg.getTextHeight(l, 10.0F, OneConfigFonts.SEMIBOLD) * 2.0F;
       this.animatedPanelWidth = this.animatedPanelWidth + (this.targetPanelWidth - this.animatedPanelWidth) * 0.15F;
@@ -172,7 +170,7 @@ public class WatermarkHud extends Hud {
       nvg.drawRoundedRectVaried(l, f + f7, f2, f4 - f7, f5, 2130706432, 0.0F, f6, f6, 0.0F);
       nvg.drawRoundedRectVaried(l, f, f2, f7, f5, -1, f6, 0.0F, 0.0F, f6);
       nvg.drawTextEx(l, displayText, f + f7 + 12.0F * f3, f2 + 31.0F * f3, -1, 25.0F * f3, OneConfigFonts.SEMIBOLD);
-      nvg.drawTextEx(l, "Reborn", f + f7 + 12.0F * f3, f2 + 53.0F * f3, -3618616, 18.0F * f3, OneConfigFonts.REGULAR);
+      nvg.drawTextEx(l, "1.21.11", f + f7 + 12.0F * f3, f2 + 53.0F * f3, -3618616, 18.0F * f3, OneConfigFonts.REGULAR);
       float f8 = 50.0F * f3;
       float f9 = f + (f7 - f8) / 2.0F;
       float f10 = f2 + (f5 - f8) / 2.0F;
@@ -181,7 +179,7 @@ public class WatermarkHud extends Hud {
 
    private void leap(float x, float y, float z) {
       String text = this.getDisplayText() + "   ";
-      String text2 = "Reborn";
+      String text2 = "1.21.11";
       float f = 28.0F * z;
       float f2 = 20.0F * z;
       NanoFontRenderer nanoFontRenderer = NanoFontManager.nanoFontRenderer;

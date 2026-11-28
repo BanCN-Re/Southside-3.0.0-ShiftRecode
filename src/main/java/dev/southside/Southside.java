@@ -69,10 +69,10 @@ import org.lwjgl.opengl.GL;
 
 @Mod(value = "southside", dist = Dist.CLIENT)
 public class Southside implements IMinecraft {
-   public static String label = "Southside";
-   public static String labelValue = "3.0.0";
-   public static Logger LOGGER = LogManager.getLogger("Southside");
-   public static File FOLDER = new File(FMLPaths.GAMEDIR.get().toFile(), "Southside-nextgen-reborn");
+   public static String CLIENT_NAME = "Southside";
+   public static String CLIENT_VERSION = "896.3";
+   public static Logger LOGGER = LogManager.getLogger(Southside.class);
+   public static File FOLDER = new File(FMLPaths.GAMEDIR.get().toFile(),CLIENT_NAME);
    public static Southside INSTANCE;
    public static Gson GSON = new GsonBuilder().setPrettyPrinting().create();
    @SerializedName("eventBus")
@@ -151,9 +151,7 @@ public class Southside implements IMinecraft {
 
    public void performActionEx() {
       info("Start Initializing");
-      short s = -17784;
       this.update();
-      short s2 = -662;
       this.performActionAlt();
       this.performActionImpl();
       this.performActionDirect();
@@ -187,13 +185,9 @@ public class Southside implements IMinecraft {
       GL.createCapabilities();
       FontHelper.INSTANCE.initialize(NanoVGContext.timestamp);
       NanoFontManager.nanoFontRenderer = new NanoFontRenderer("harmony", "wqy_microhei");
-      short s = -17781;
       NanoFontManager.nanoFontRenderers.add(NanoFontManager.nanoFontRenderer);
-      short s2 = 23882;
       info("Initializing GUI vertex buffer");
-      s = -17787;
       RenderContextHolder.renderDrawBufferValue = new RenderDrawBuffer(16384);
-      s2 = 1075;
       info("Initializing text vertex buffer");
       RenderContextHolder.renderDrawBuffer = new RenderDrawBuffer(2097152);
    }

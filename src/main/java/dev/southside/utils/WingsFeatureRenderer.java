@@ -71,6 +71,6 @@ public class WingsFeatureRenderer extends RenderLayer<AvatarRenderState, PlayerM
    }
 
    static {
-      TEXTURE_ID = Identifier.fromNamespaceAndPath(Southside.label.toLowerCase(), "textures/wings/wings.png");
+      TEXTURE_ID = Identifier.fromNamespaceAndPath(Southside.CLIENT_NAME.toLowerCase(), "textures/wings/wings.png");
    }
 }

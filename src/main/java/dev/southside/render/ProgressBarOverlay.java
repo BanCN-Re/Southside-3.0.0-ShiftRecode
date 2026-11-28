@@ -474,7 +474,7 @@ public class ProgressBarOverlay implements IMinecraft {
       public final int totalSteps;
       @SerializedName("currentStep")
       public int currentStep;
-      @SerializedName("label")
+      @SerializedName("CLIENT_NAME")
       public final String label;
       @SerializedName("text")
       public final Component text;

@@ -5,7 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.annotations.SerializedName;
 
 public class ConfigField<V> {
-   @SerializedName("label")
+   @SerializedName("CLIENT_NAME")
    private final String label;
    @SerializedName("clz")
    private final Class<?> clz;

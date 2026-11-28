@@ -9,7 +9,7 @@ import java.util.Objects;
 import org.jetbrains.annotations.NotNull;
 
 public abstract class Value<V> implements IOption {
-   @SerializedName("label")
+   @SerializedName("CLIENT_NAME")
    private final String label;
    @SerializedName("defaultValue")
    private final V defaultValue;
