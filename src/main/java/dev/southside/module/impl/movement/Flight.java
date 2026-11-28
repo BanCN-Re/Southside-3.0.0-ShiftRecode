@@ -244,12 +244,9 @@ public class Flight extends Module {
             case STOP_SPRINTING:
                this.fakePlayer.setSprinting(false);
                break;
-            case PRESS_SHIFT_KEY:
-               this.fakePlayer.setShiftKeyDown(true);
-               break;
-            case RELEASE_SHIFT_KEY:
-               this.fakePlayer.setShiftKeyDown(false);
          }
+      } else if (packet instanceof net.minecraft.network.protocol.game.ServerboundPlayerInputPacket inputPacket) {
+         this.fakePlayer.setShiftKeyDown(inputPacket.input().shift());
       } else if (packet instanceof ServerboundSwingPacket handSwingC2SPacket) {
          this.fakePlayer.swing(handSwingC2SPacket.getHand());
       }

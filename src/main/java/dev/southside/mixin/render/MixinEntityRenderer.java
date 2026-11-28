@@ -7,11 +7,12 @@ import dev.southside.module.impl.render.LineBreakFormattor;
 import dev.southside.module.impl.render.NameTags;
 import dev.southside.module.impl.render.NoRender;
 import dev.southside.utils.IEntityStateHolder;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.network.chat.Component;
+import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
@@ -29,11 +30,11 @@ public abstract class MixinEntityRenderer<T extends Entity, S extends EntityRend
    protected EntityRenderDispatcher entityRenderDispatcher;
 
    @Inject(
-      method = "renderNameTag(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+      method = "submitNameTag(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V",
       at = @At("HEAD"),
       cancellable = true
    )
-   private void onRenderLabelIfPresentHead(S val, Component text, PoseStack matrices, MultiBufferSource vertexConsumers, int n, CallbackInfo ci) {
+   private void onRenderLabelIfPresentHead(S val, PoseStack matrices, SubmitNodeCollector nodeCollector, CameraRenderState cameraRenderState, CallbackInfo ci) {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       Entity entity = null;
       if (val instanceof IEntityStateHolder ientitystateholder) {
@@ -49,7 +50,7 @@ public abstract class MixinEntityRenderer<T extends Entity, S extends EntityRend
             ci.cancel();
          } else {
             LineBreakFormattor lineBreakFormattor = moduleManager.getModule(LineBreakFormattor.class);
-            if (lineBreakFormattor.renderMultilineLabel(val, text, matrices, vertexConsumers, n)) {
+            if (val.nameTag != null && lineBreakFormattor.renderMultilineLabel(val, val.nameTag, matrices, Minecraft.getInstance().renderBuffers().bufferSource(), val.lightCoords)) {
                ci.cancel();
             }
          }

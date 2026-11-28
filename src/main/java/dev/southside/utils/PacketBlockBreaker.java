@@ -78,7 +78,7 @@ public final class PacketBlockBreaker implements IMinecraft {
          this.minimumCooldownMillis = getDurationMs(player);
          this.swung = false;
          this.sendSequencedPacket(Action.START_DESTROY_BLOCK, this.targetPos, this.targetFace);
-         float f = blockState.getDestroyProgress(player, player.clientLevel, this.targetPos);
+         float f = blockState.getDestroyProgress(player, player.level(), this.targetPos);
          if (player.getAbilities().instabuild || f >= 1.0F) {
             player.swing(InteractionHand.MAIN_HAND);
             this.swung = true;
@@ -131,7 +131,7 @@ public final class PacketBlockBreaker implements IMinecraft {
          } else if (blockState.isAir()) {
             this.performAction();
          } else {
-            float f = blockState.getDestroyProgress(player, player.clientLevel, this.targetPos);
+            float f = blockState.getDestroyProgress(player, player.level(), this.targetPos);
             if (!(f <= 0.0F)) {
                player.swing(InteractionHand.MAIN_HAND);
                this.swung = true;

@@ -87,7 +87,7 @@ public final class BlockBreakHelper implements IMinecraft {
                   active = true;
                }
 
-               float f = blockState.getDestroyProgress(mc.player, mc.player.clientLevel, targetPos);
+               float f = blockState.getDestroyProgress(mc.player, mc.player.level(), targetPos);
                if (f <= 0.0F) {
                   return;
                }

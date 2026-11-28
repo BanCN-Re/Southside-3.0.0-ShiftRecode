@@ -99,7 +99,7 @@ public final class HeypixelViaversionItemTransfer {
 
    public static Packet<?> transferStack(ClientboundContainerSetContentPacket inventoryS2CPacket) {
       boolean flag = false;
-      List contents = inventoryS2CPacket.getItems();
+      List contents = inventoryS2CPacket.items();
       NonNullList defaultedList = NonNullList.withSize(contents.size(), ItemStack.EMPTY);
 
       for (int i = 0; i < contents.size(); i++) {
@@ -109,10 +109,10 @@ public final class HeypixelViaversionItemTransfer {
          flag |= stack2 != stack;
       }
 
-      ItemStack cursorStack = inventoryS2CPacket.getCarriedItem();
+      ItemStack cursorStack = inventoryS2CPacket.carriedItem();
       ItemStack stack3 = transferStack(cursorStack);
       flag |= stack3 != cursorStack;
-      return flag ? new ClientboundContainerSetContentPacket(inventoryS2CPacket.getContainerId(), inventoryS2CPacket.getStateId(), defaultedList, stack3) : inventoryS2CPacket;
+      return flag ? new ClientboundContainerSetContentPacket(inventoryS2CPacket.containerId(), inventoryS2CPacket.stateId(), defaultedList, stack3) : inventoryS2CPacket;
    }
 
    public static ItemStack transferStack(ItemStack stack) {

@@ -32,7 +32,7 @@ public final class BlockRaycastHelper {
    }
 
    private static BlockHitResult raycast(LocalPlayer player, ClientLevel world, BlockPos pos, Vec3 vec, Vec3 vec2, boolean flag) {
-      if (world.getWorldBorder().isWithinBounds(pos) && player.canInteractWithBlock(pos, 0.0)) {
+      if (world.getWorldBorder().isWithinBounds(pos) && player.isWithinBlockInteractionRange(pos, 0.0)) {
          BlockHitResult hitResult;
          if (flag) {
             hitResult = world.clip(new ClipContext(vec, vec2, Block.OUTLINE, Fluid.NONE, player));

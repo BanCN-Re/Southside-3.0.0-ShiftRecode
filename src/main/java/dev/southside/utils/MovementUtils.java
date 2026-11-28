@@ -27,6 +27,7 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
 public class MovementUtils implements IMinecraft {
@@ -48,7 +49,7 @@ public class MovementUtils implements IMinecraft {
    }
 
    public static int computeInt() {
-      return mc.player != null && mc.player.hasEffect(MobEffects.MOVEMENT_SPEED) ? mc.player.getEffect(MobEffects.MOVEMENT_SPEED).getAmplifier() + 1 : 0;
+      return mc.player != null && mc.player.hasEffect(MobEffects.SPEED) ? mc.player.getEffect(MobEffects.SPEED).getAmplifier() + 1 : 0;
    }
 
    public static Block getBlock(double x, double y, double z) {
@@ -138,8 +139,8 @@ public class MovementUtils implements IMinecraft {
    }
 
    public static double[] getDoubleList(double d) {
-      float movementForward = mc.player.input.forwardImpulse;
-      float movementSideways = mc.player.input.leftImpulse;
+      float movementForward = mc.player.input.getMoveVector().y;
+      float movementSideways = mc.player.input.getMoveVector().x;
       float yaw = mc.player.getYRot();
       if (movementForward != 0.0F) {
          if (movementSideways > 0.0F) {
@@ -195,8 +196,8 @@ public class MovementUtils implements IMinecraft {
    public static void performAction(double d) {
       LocalPlayer player = mc.player;
       if (player != null && isValid()) {
-         float movementSideways = mc.player.input.leftImpulse;
-         float movementForward = mc.player.input.forwardImpulse;
+         float movementSideways = mc.player.input.getMoveVector().x;
+         float movementForward = mc.player.input.getMoveVector().y;
          double d2 = Math.toRadians(computeFloat(movementForward, movementSideways));
          double d3 = -Mth.sin((float)d2) * d;
          double d4 = Mth.cos((float)d2) * d;
@@ -240,19 +241,19 @@ public class MovementUtils implements IMinecraft {
       float yaw = mc.player.getYRot();
       float f = 45.0F;
       ClientInput input = mc.player.input;
-      if (input.forwardImpulse < 0.0F) {
+      if (input.getMoveVector().y < 0.0F) {
          f = -45.0F;
          yaw += 180.0F;
       }
 
       if (input.keyPresses.left()) {
          yaw -= f;
-         if (input.forwardImpulse == 0.0F) {
+         if (input.getMoveVector().y == 0.0F) {
             yaw -= 45.0F;
          }
       } else if (input.keyPresses.right()) {
          yaw += f;
-         if (input.forwardImpulse == 0.0F) {
+         if (input.getMoveVector().y == 0.0F) {
             yaw += 45.0F;
          }
       }
@@ -263,8 +264,7 @@ public class MovementUtils implements IMinecraft {
    public static void performAction() {
       if (mc.player != null) {
          mc.player.setDeltaMovement(0.0, mc.player.getDeltaMovement().y, 0.0);
-         mc.player.input.forwardImpulse = 0.0F;
-         mc.player.input.leftImpulse = 0.0F;
+         mc.player.input.moveVector = Vec2.ZERO;
       }
    }
 

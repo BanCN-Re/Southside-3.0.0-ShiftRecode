@@ -2,21 +2,25 @@ package dev.southside.mixin.render;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.southside.module.impl.render.BrokenClouds;
+import dev.southside.utils.WorldRendererAccessor;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.CloudRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.server.level.ParticleStatus;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Overwrite;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(LevelRenderer.class)
-public class MixinWorldRenderer {
+public class MixinWorldRenderer implements WorldRendererAccessor {
    @Final
    @Shadow
    private Minecraft minecraft;
@@ -27,6 +31,18 @@ public class MixinWorldRenderer {
    private CloudRenderer cloudRenderer;
    @Unique
    private boolean southside$brokenClouds;
+   @Unique
+   private Frustum southside$cullingFrustum;
+
+   @Override
+   public Frustum getFrustum() {
+      return this.southside$cullingFrustum;
+   }
+
+   @Inject(method = "prepareCullFrustum", at = @At("RETURN"))
+   private void captureCullFrustum(Matrix4f frustumMatrix, Matrix4f projectionMatrix, Vec3 cameraPosition, CallbackInfoReturnable<Frustum> cir) {
+      this.southside$cullingFrustum = cir.getReturnValue();
+   }
 
    @ModifyExpressionValue(
       method = "renderLevel",
@@ -40,27 +56,5 @@ public class MixinWorldRenderer {
       }
 
       return isValidEx ? CloudStatus.FAST : cloudRenderMode;
-   }
-
-   /**
-    * @author 尹宣语
-    * @reason 尹宣语
-    */
-   @Overwrite
-   private ParticleStatus calculateParticleLevel(boolean flag) {
-      if (this.minecraft != null && this.level != null) {
-         ParticleStatus particlesMode = (ParticleStatus)(Object)this.minecraft.options.particles().get();
-         if (flag && particlesMode == ParticleStatus.MINIMAL && this.level.random.nextInt(10) == 0) {
-            particlesMode = ParticleStatus.DECREASED;
-         }
-
-         if (particlesMode == ParticleStatus.DECREASED && this.level.random.nextInt(3) == 0) {
-            particlesMode = ParticleStatus.MINIMAL;
-         }
-
-         return particlesMode;
-      } else {
-         return ParticleStatus.MINIMAL;
-      }
    }
 }

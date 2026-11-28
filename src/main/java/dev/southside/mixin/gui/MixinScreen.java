@@ -26,17 +26,17 @@ public abstract class MixinScreen implements IMenuScreenExt {
       return this.southsideMenuPage;
    }
 
-   @ModifyVariable(method = {"init(Lnet/minecraft/client/Minecraft;II)V", "resize"}, at = @At("HEAD"), argsOnly = true, ordinal = 0)
+   @ModifyVariable(method = {"init(II)V", "resize(II)V"}, at = @At("HEAD"), argsOnly = true, ordinal = 0)
    private int menuPageWidth(int n) {
       return CustomMenuController.computeInt((Screen)(Object)this, n);
    }
 
-   @ModifyVariable(method = {"init(Lnet/minecraft/client/Minecraft;II)V", "resize"}, at = @At("HEAD"), argsOnly = true, ordinal = 1)
+   @ModifyVariable(method = {"init(II)V", "resize(II)V"}, at = @At("HEAD"), argsOnly = true, ordinal = 1)
    private int menuPageHeight(int n) {
       return CustomMenuController.computeIntEx((Screen)(Object)this, n);
    }
 
-   @WrapMethod(method = "renderWithTooltip")
+   @WrapMethod(method = "renderWithTooltipAndSubtitles")
    private void renderMenuScene(GuiGraphics context, int n, int n2, float f, Operation<Void> operation) {
       Screen screen = (Screen)(Object)this;
       if (CustomMenuController.isCustomScreen(screen)) {

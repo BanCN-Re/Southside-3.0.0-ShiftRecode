@@ -5,6 +5,7 @@ import dev.southside.mixin.misc.MixinTextFieldWidget;
 import dev.southside.utils.OneConfigColors;
 import dev.southside.utils.OneConfigFonts;
 import net.minecraft.util.Util;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;

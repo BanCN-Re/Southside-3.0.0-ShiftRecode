@@ -10,7 +10,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -31,7 +31,7 @@ import net.minecraft.world.item.PotionItem;
 import net.minecraft.world.item.ShieldItem;
 import net.minecraft.world.item.SnowballItem;
 import net.minecraft.world.item.SplashPotionItem;
-import net.minecraft.world.item.SwordItem;
+import net.minecraft.tags.ItemTags;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -51,11 +51,11 @@ public abstract class MixinHeldItemRenderer {
 
    @Shadow
    public abstract void renderItem(
-      LivingEntity living, ItemStack stack, ItemDisplayContext modelTransformationMode, boolean flag, PoseStack matrices, MultiBufferSource vertexConsumers, int n
+      LivingEntity living, ItemStack stack, ItemDisplayContext modelTransformationMode, PoseStack matrices, SubmitNodeCollector nodeCollector, int n
    );
 
    @Inject(
-      method = "renderArmWithItem(Lnet/minecraft/client/player/AbstractClientPlayer;FFLnet/minecraft/world/InteractionHand;FLnet/minecraft/world/item/ItemStack;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+      method = "renderArmWithItem(Lnet/minecraft/client/player/AbstractClientPlayer;FFLnet/minecraft/world/InteractionHand;FLnet/minecraft/world/item/ItemStack;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V",
       at = @At("HEAD"),
       cancellable = true
    )
@@ -68,7 +68,7 @@ public abstract class MixinHeldItemRenderer {
       ItemStack stack,
       float f4,
       PoseStack matrices,
-      MultiBufferSource vertexConsumers,
+      SubmitNodeCollector nodeCollector,
       int n,
       CallbackInfo ci
    ) {
@@ -81,13 +81,13 @@ public abstract class MixinHeldItemRenderer {
          matrices.pushPose();
          if (stack.isEmpty()) {
             if (flag && !player.isInvisible()) {
-               this.renderPlayerArm(matrices, vertexConsumers, n, f4, f3, arm);
+               this.renderPlayerArm(matrices, nodeCollector, n, f4, f3, arm);
             }
          } else if (stack.has(DataComponents.MAP_ID)) {
             if (flag && this.offHandItem.isEmpty()) {
-               this.renderTwoHandedMap(matrices, vertexConsumers, n, f2, f4, f3);
+               this.renderTwoHandedMap(matrices, nodeCollector, n, f2, f4, f3);
             } else {
-               this.renderOneHandedMap(matrices, vertexConsumers, n, f4, arm, f3, stack);
+               this.renderOneHandedMap(matrices, nodeCollector, n, f4, arm, f3, stack);
             }
          } else {
             if (stack.is(Items.CROSSBOW)) {
@@ -107,12 +107,13 @@ public abstract class MixinHeldItemRenderer {
                   matrices.mulPose(Axis.YP.rotationDegrees(n2 * 65.0F));
                   matrices.mulPose(Axis.ZP.rotationDegrees(n2 * -85.0F));
                } else {
-                  this.swingArm(f3, f4, matrices, n2, arm);
+                  this.applyItemArmTransform(matrices, arm, f4);
+                  this.swingArm(f3, matrices, n2, arm);
                }
             }
 
             ItemDisplayContext modelTransformationMode = flag2 ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
-            this.renderItem(player, stack, modelTransformationMode, !flag2, matrices, vertexConsumers, n);
+            this.renderItem(player, stack, modelTransformationMode, matrices, nodeCollector, n);
          }
 
          matrices.popPose();
@@ -150,9 +151,9 @@ public abstract class MixinHeldItemRenderer {
                && (!flag3 || player.getUsedItemHand() != InteractionHand.OFF_HAND);
       }
 
-      boolean flag5 = stack.getItem() instanceof SwordItem;
+      boolean flag5 = stack.is(ItemTags.SWORDS);
       if (oldHitting.axeItemTransform.getValue()) {
-         flag5 = stack.getItem() instanceof SwordItem || stack.getItem() instanceof AxeItem;
+         flag5 = stack.is(ItemTags.SWORDS) || stack.getItem() instanceof AxeItem;
       }
 
       return oldHitting.isEnabled() && flag5 && flag4;
@@ -181,7 +182,8 @@ public abstract class MixinHeldItemRenderer {
          matrices.scale(1.0F, 1.0F, 1.0F + f5 * 0.2F);
          matrices.mulPose(Axis.YN.rotationDegrees(n * 45.0F));
       } else {
-         this.swingArm(f2, f3, matrices, n, arm);
+         this.applyItemArmTransform(matrices, arm, f3);
+         this.swingArm(f2, matrices, n, arm);
          if (isCharged && f2 < 0.001F && hand == InteractionHand.MAIN_HAND) {
             matrices.translate(n * -0.641864F, 0.0F, 0.0F);
             matrices.mulPose(Axis.YP.rotationDegrees(n * 10.0F));
@@ -212,9 +214,10 @@ public abstract class MixinHeldItemRenderer {
       } else if (useAction == ItemUseAnimation.SPEAR) {
          this.applySpearTransform(player, stack, arm, f, f3, matrices);
       } else if (useAction == ItemUseAnimation.BRUSH) {
-         this.applyBrushTransform(matrices, f, arm, stack, player, f3);
+         this.applyBrushTransform(matrices, f, arm, player);
       } else if (useAction == ItemUseAnimation.BUNDLE) {
-         this.swingArm(f2, f3, matrices, n, arm);
+         this.applyItemArmTransform(matrices, arm, f3);
+         this.swingArm(f2, matrices, n, arm);
       }
    }
 
@@ -304,10 +307,10 @@ public abstract class MixinHeldItemRenderer {
    }
 
    @Shadow
-   protected abstract void renderTwoHandedMap(PoseStack matrices, MultiBufferSource vertexConsumers, int n, float f, float f2, float f3);
+   protected abstract void renderTwoHandedMap(PoseStack matrices, SubmitNodeCollector nodeCollector, int n, float f, float f2, float f3);
 
    @Shadow
-   protected abstract void swingArm(float f, float f2, PoseStack matrices, int n, HumanoidArm arm);
+   protected abstract void swingArm(float f, PoseStack matrices, int n, HumanoidArm arm);
 
    @Shadow
    protected abstract void applyEatTransform(PoseStack matrices, float f, HumanoidArm arm, ItemStack stack, Player player);
@@ -329,7 +332,7 @@ public abstract class MixinHeldItemRenderer {
    }
 
    @Shadow
-   protected abstract void applyBrushTransform(PoseStack matrices, float f, HumanoidArm arm, ItemStack stack, Player player, float f2);
+   protected abstract void applyBrushTransform(PoseStack matrices, float f, HumanoidArm arm, Player player);
 
    @Redirect(
       method = "tick()V",
@@ -345,8 +348,8 @@ public abstract class MixinHeldItemRenderer {
    }
 
    @Shadow
-   protected abstract void renderPlayerArm(PoseStack matrices, MultiBufferSource vertexConsumers, int n, float f, float f2, HumanoidArm arm);
+   protected abstract void renderPlayerArm(PoseStack matrices, SubmitNodeCollector nodeCollector, int n, float f, float f2, HumanoidArm arm);
 
    @Shadow
-   protected abstract void renderOneHandedMap(PoseStack matrices, MultiBufferSource vertexConsumers, int n, float f, HumanoidArm arm, float f2, ItemStack stack);
+   protected abstract void renderOneHandedMap(PoseStack matrices, SubmitNodeCollector nodeCollector, int n, float f, HumanoidArm arm, float f2, ItemStack stack);
 }

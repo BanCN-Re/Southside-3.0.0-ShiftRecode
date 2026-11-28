@@ -6,6 +6,8 @@ import dev.southside.event.events.KeyPressEvent;
 import dev.southside.render.ImeOverlayManager;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -19,19 +21,20 @@ public class MixinKeyboard {
    @Final
    private Minecraft minecraft;
 
-   @Inject(method = "charTyped", at = @At("HEAD"), cancellable = true)
-   private void onUnicodeInput(long vg, int x, int y, CallbackInfo ci) {
-      if (vg == this.minecraft.getWindow().getWindow() && ImeOverlayManager.INSTANCE.isKeyDown(x)) {
+   @Inject(method = "charTyped(JLnet/minecraft/client/input/CharacterEvent;)V", at = @At("HEAD"), cancellable = true)
+   private void onUnicodeInput(long vg, CharacterEvent event, CallbackInfo ci) {
+      if (vg == this.minecraft.getWindow().handle() && ImeOverlayManager.INSTANCE.isKeyDown(event.codepoint())) {
          ci.cancel();
       }
    }
 
-   @Inject(method = "keyPress(JIIII)V", at = @At("HEAD"))
-   public void onKeyInput(long l, int n, int n2, int n3, int n4, CallbackInfo ci) {
-      if (l == this.minecraft.getWindow().getWindow() && Minecraft.getInstance().screen == null) {
-         Southside.INSTANCE.getEventBus().dispatch(new KeyCodeEvent(n, n2, n3, n4));
-         if (n3 == 1 && n != -1) {
-            Southside.INSTANCE.getEventBus().dispatch(new KeyPressEvent(n));
+   @Inject(method = "keyPress(JILnet/minecraft/client/input/KeyEvent;)V", at = @At("HEAD"))
+   public void onKeyInput(long l, int action, KeyEvent event, CallbackInfo ci) {
+      if (l == this.minecraft.getWindow().handle() && Minecraft.getInstance().screen == null) {
+         int key = event.key();
+         Southside.INSTANCE.getEventBus().dispatch(new KeyCodeEvent(key, event.scancode(), action, event.modifiers()));
+         if (action == 1 && key != -1) {
+            Southside.INSTANCE.getEventBus().dispatch(new KeyPressEvent(key));
          }
       }
    }

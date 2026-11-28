@@ -148,9 +148,9 @@ public class AutoKnockBack extends Module {
    }
 
    private int computeInt() {
-      if (!(Module.mc.player.getInventory().getSelected().getItem() instanceof EnderpearlItem)
-         && !(Module.mc.player.getInventory().getSelected().getItem() instanceof BowItem)
-         && !(Module.mc.player.getInventory().getSelected().getItem() instanceof CrossbowItem)) {
+      if (!(Module.mc.player.getInventory().getSelectedItem().getItem() instanceof EnderpearlItem)
+         && !(Module.mc.player.getInventory().getSelectedItem().getItem() instanceof BowItem)
+         && !(Module.mc.player.getInventory().getSelectedItem().getItem() instanceof CrossbowItem)) {
          for (int i = 0; i < 9; i++) {
             if (this.isValidItemEx(Module.mc.player.getInventory().getItem(i))) {
                return i;
@@ -181,7 +181,7 @@ public class AutoKnockBack extends Module {
             if (this.throwTimer.hasTimePassedDouble((double)((Number)this.delay.getValue()).longValue())) {
                int n = this.computeInt();
                if (n != -1 && (Boolean)this.autoSwitchOnlyMainHand.getValue()) {
-                  if (KillAura.targets.isEmpty() && Module.mc.player.getInventory().getSelected().getItem() != Items.BOW) {
+                  if (KillAura.targets.isEmpty() && Module.mc.player.getInventory().getSelectedItem().getItem() != Items.BOW) {
                      int n2 = this.computeInt();
                      if (n2 != -1) {
                         this.previousSlot = Module.mc.player.getInventory().selected;

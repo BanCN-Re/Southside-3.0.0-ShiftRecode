@@ -67,7 +67,7 @@ public final class MenuSkyRenderer {
       DEFAULT_INT_VALUE = -3745565;
       DEFAULT_INT_DATA = -1971216;
       DEFAULT_INT = -7032634;
-      SUN_ID = Identifier.withDefaultNamespace("textures/environment/sun.png");
+      SUN_ID = Identifier.withDefaultNamespace("textures/environment/celestial/sun.png");
       INT_ARRAY_ARRAY_ARRAY = new int[][][]{
          {{0, 1, 12, 3}, {2, 0, 7, 1}, {7, 3, 11, 4}},
          {{0, 1, 14, 3}, {3, 0, 9, 1}, {1, 3, 6, 4}, {11, 0, 13, 1}},

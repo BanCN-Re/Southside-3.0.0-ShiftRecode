@@ -93,7 +93,12 @@ public class Compass extends Module {
          matrices.translate(f, f2);
          matrices.rotate((float)Math.toRadians(f3));
          matrices.translate(-f, -f2);
-         Matrix4f positionMatrix = new Matrix4f().set(matrices);
+         Matrix4f positionMatrix = new Matrix4f(
+            matrices.m00(), matrices.m01(), 0.0F, 0.0F,
+            matrices.m10(), matrices.m11(), 0.0F, 0.0F,
+            0.0F, 0.0F, 1.0F, 0.0F,
+            matrices.m20(), matrices.m21(), 0.0F, 1.0F
+         );
          float f4 = f2 - 45.0F;
          GlStateManager._enableBlend();
          GlStateManager._disableDepthTest();

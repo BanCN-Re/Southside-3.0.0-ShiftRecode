@@ -13,6 +13,7 @@ import dev.southside.utils.HudDragOffset;
 import dev.southside.utils.HudPosition;
 import dev.southside.utils.HudSnapLine;
 import dev.southside.utils.HudValue;
+import dev.southside.utils.IGameRendererExt;
 import dev.southside.utils.IPauseControlScreen;
 import dev.southside.utils.MathClampUtils;
 import dev.southside.utils.NanoVGHelper;
@@ -75,6 +76,7 @@ public class HudGui extends CustomScreen implements IPauseControlScreen {
          if (hud2.isValidEx()) {
             HudPosition hudPosition2 = hud2.position.getValue();
             hud2.drawAll(context, matrices, true);
+            IGameRendererExt.flushGui();
             if (this.editingHuds.containsKey(hud2)) {
                nvg.performAction(
                   l3 -> nvg.drawTextEx(

@@ -21,32 +21,29 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Screen.class)
 public class MixinScreen {
-   @Inject(method = "renderWithTooltip", at = @At("TAIL"))
+   @Inject(method = "renderWithTooltipAndSubtitles", at = @At("TAIL"))
    private void renderPreedit(GuiGraphics context, int n, int n2, float f, CallbackInfo ci) {
       if (!CustomMenuController.isActive()) {
          ImeOverlayManager.INSTANCE.render(context);
       }
    }
 
-   @Inject(method = "handleComponentClicked(Lnet/minecraft/network/chat/Style;)Z", at = @At("HEAD"), cancellable = true)
-   private void onHandleTextClickHead(Style style, CallbackInfoReturnable<Boolean> cir) {
-      if (style != null && style.getClickEvent() != null) {
-         ClickEvent clickEvent = style.getClickEvent();
-         if (clickEvent.getAction() == Action.RUN_COMMAND && clickEvent.getValue().startsWith(".")) {
-            try {
-               Southside.INSTANCE.getCommandManager().applyText(clickEvent.getValue().substring(1));
-            } catch (CommandSyntaxException e) {
-               String message = e.getMessage();
-               if (message != null && Minecraft.getInstance().gui != null) {
-                  Minecraft.getInstance()
-                     .gui
-                     .getChat()
-                     .addMessage(Component.empty().append(IText.TEXT).append(Component.literal(message).setStyle(Style.EMPTY.withColor(ChatFormatting.RED))));
-               }
+   @Inject(method = "defaultHandleGameClickEvent(Lnet/minecraft/network/chat/ClickEvent;Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/gui/screens/Screen;)V", at = @At("HEAD"), cancellable = true)
+   private static void onHandleTextClickHead(ClickEvent clickEvent, Minecraft minecraft, Screen screen, CallbackInfo ci) {
+      if (clickEvent instanceof ClickEvent.RunCommand runCommand && runCommand.command().startsWith(".")) {
+         try {
+            Southside.INSTANCE.getCommandManager().applyText(runCommand.command().substring(1));
+         } catch (CommandSyntaxException e) {
+            String message = e.getMessage();
+            if (message != null && Minecraft.getInstance().gui != null) {
+               Minecraft.getInstance()
+                  .gui
+                  .getChat()
+                  .addMessage(Component.empty().append(IText.TEXT).append(Component.literal(message).setStyle(Style.EMPTY.withColor(ChatFormatting.RED))));
             }
-
-            cir.setReturnValue(true);
          }
+
+         ci.cancel();
       }
    }
 }

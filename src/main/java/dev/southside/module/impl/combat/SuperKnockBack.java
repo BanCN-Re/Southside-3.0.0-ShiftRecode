@@ -54,7 +54,7 @@ public class SuperKnockBack extends Module {
             Module.mc
                .options
                .keyUp
-               .setDown(InputConstants.isKeyDown(Module.mc.getWindow().getWindow(), Module.mc.options.keyUp.getDefaultKey().getValue()));
+               .setDown(InputConstants.isKeyDown(Module.mc.getWindow(), Module.mc.options.keyUp.getDefaultKey().getValue()));
             this.forwardKeyState = SuperKnockBack.Mode.IDLE;
       }
    }

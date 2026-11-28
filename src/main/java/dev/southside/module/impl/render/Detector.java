@@ -37,11 +37,11 @@ public class Detector extends Module {
    private static final List<EquipmentSlot> lines = List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
    private static final OneConfigFont ONE_CONFIG_FONT = OneConfigFonts.REGULAR;
    private static final Map<Holder<MobEffect>, String> EFFECT_SHORT_NAMES = Map.of(
-      MobEffects.MOVEMENT_SPEED,
+      MobEffects.SPEED,
       "Spd",
-      MobEffects.DAMAGE_BOOST,
+      MobEffects.STRENGTH,
       "Str",
-      MobEffects.DAMAGE_RESISTANCE,
+      MobEffects.RESISTANCE,
       "Res",
       MobEffects.REGENERATION,
       "Reg",
@@ -51,9 +51,9 @@ public class Detector extends Module {
       "Abs",
       MobEffects.INVISIBILITY,
       "Inv",
-      MobEffects.JUMP,
+      MobEffects.JUMP_BOOST,
       "Jump",
-      MobEffects.MOVEMENT_SLOWDOWN,
+      MobEffects.SLOWNESS,
       "Slow",
       MobEffects.WEAKNESS,
       "Weak"
@@ -129,7 +129,7 @@ public class Detector extends Module {
             float f6 = f3 * list.size() + 12.0F;
             float f7 = vec2f.x - f5 / 2.0F;
             float f8 = vec2f.y + ((Number)this.offsetY.getValue()).floatValue() - f6;
-            double dist = mc2.gameRenderer.getMainCamera().getPosition().distanceTo(player.getPosition(f));
+            double dist = mc2.gameRenderer.getMainCamera().position().distanceTo(player.getPosition(f));
             float f9 = this.customScale.getValue()
                ? (float)this.scale.getCurrentValue()
                : (this.distanceScale.getValue() ? (float)Math.max(0.5, 1.0 - dist * 0.01) : 1.0F);

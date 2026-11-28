@@ -203,9 +203,10 @@ public class StickerManager {
                n6 = 100;
             }
 
-            Identifier id = Identifier.fromNamespaceAndPath("southside", "sticker/" + this.formatText(text) + "_f" + i);
+            final int frameIdx = i;
+            Identifier id = Identifier.fromNamespaceAndPath("southside", "sticker/" + this.formatText(text) + "_f" + frameIdx);
             NativeImage nativeImage = this.getNativeImage(bufferedImage);
-            DynamicTexture nativeImageBackedTexture = new DynamicTexture(() -> "southside_sticker_" + text + "_" + i, nativeImage);
+            DynamicTexture nativeImageBackedTexture = new DynamicTexture(() -> "southside_sticker_" + text + "_" + frameIdx, nativeImage);
             mc.execute(() -> registerTexture(id, nativeImageBackedTexture));
             list.add(new StickerManager.Entry(id, n6));
             l += n6;

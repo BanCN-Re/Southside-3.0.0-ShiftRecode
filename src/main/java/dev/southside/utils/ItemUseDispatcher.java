@@ -60,7 +60,7 @@ public class ItemUseDispatcher implements IMinecraft {
                      if (actionResult2 instanceof Success success2) {
                         if (success2.swingSource() == SwingSource.CLIENT) {
                            mc.player.swing(hand);
-                           if (!stackInHand.isEmpty() && (stackInHand.getCount() != count || mc.gameMode.hasInfiniteItems())) {
+                           if (!stackInHand.isEmpty() && (stackInHand.getCount() != count || mc.player.hasInfiniteMaterials())) {
                               mc.gameRenderer.itemInHandRenderer.itemUsed(hand);
                            }
                         }

@@ -55,7 +55,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.PotionItem;
-import net.minecraft.world.item.SwordItem;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.HitResult.Type;
 import org.jetbrains.annotations.Nullable;
@@ -165,6 +165,13 @@ public abstract class MixinMinecraftClient implements IMinecraftClientExt {
    @Inject(method = "close", at = @At("HEAD"))
    private void closeTextInput(CallbackInfo ci) {
       ImeOverlayManager.INSTANCE.performActionSafe();
+      try {
+         if (Southside.INSTANCE != null) {
+            Southside.INSTANCE.performAction();
+         }
+      } catch (Exception e) {
+         Southside.LOGGER.error("Unexpected error in MixinMinecraftClient", e);
+      }
    }
 
    @Inject(method = "startUseItem()V", at = @At("HEAD"), cancellable = true)
@@ -213,9 +220,6 @@ public abstract class MixinMinecraftClient implements IMinecraftClientExt {
 
       RotationManager.updateRotations();
    }
-
-   @Shadow
-   protected abstract void openChatScreen(String text);
 
    @Inject(method = "updateLevelInEngines(Lnet/minecraft/client/multiplayer/ClientLevel;)V", at = @At("HEAD"))
    public void onSetWorldHead(ClientLevel world2, CallbackInfo ci) {
@@ -266,11 +270,7 @@ public abstract class MixinMinecraftClient implements IMinecraftClientExt {
 
    @Inject(at = @At("HEAD"), method = "destroy()V")
    private void onStopHead(CallbackInfo ci) {
-      try {
-         Southside.INSTANCE.performAction();
-      } catch (Exception e) {
-         Southside.LOGGER.error("Unexpected error in MixinMinecraftClient", e);
-      }
+      // Shutdown cleanup is deferred to close() so disconnectWithProgressScreen() can render its final frames safely.
    }
 
    @Shadow
@@ -307,7 +307,7 @@ public abstract class MixinMinecraftClient implements IMinecraftClientExt {
    private void onHandleInputEventsInvoke(CallbackInfo ci) {
       if (!this.player.isPassenger() && this.hitResult != null && Southside.INSTANCE.getModuleManager().getModule(OldHitting.class).isEnabled()) {
          ItemUseAnimation useAction = this.player.getUseItem().getUseAnimation();
-         boolean flag = this.player.getUseItem().getItem() instanceof SwordItem
+         boolean flag = this.player.getUseItem().is(ItemTags.SWORDS)
             || useAction.equals(ItemUseAnimation.EAT)
             || useAction.equals(ItemUseAnimation.BOW)
             || this.player.getUseItem().getItem() instanceof PotionItem;
@@ -351,7 +351,7 @@ public abstract class MixinMinecraftClient implements IMinecraftClientExt {
 
    @Inject(
       method = "runTick(Z)V",
-      at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;blitToScreen(II)V", shift = Shift.AFTER)
+      at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;blitToScreen()V", shift = Shift.AFTER)
    )
    public void afterFramebufferDraw(CallbackInfo ci) {
       Southside.INSTANCE.getEventBus().dispatch(new PhaseEvent(Stage.POST));
@@ -411,7 +411,7 @@ public abstract class MixinMinecraftClient implements IMinecraftClientExt {
 
    @Inject(
       method = "runTick(Z)V",
-      at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;blitToScreen(II)V", shift = Shift.BEFORE)
+      at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/pipeline/RenderTarget;blitToScreen()V", shift = Shift.BEFORE)
    )
    public void beforeFramebufferDraw(CallbackInfo ci) {
       Southside.INSTANCE.getEventBus().dispatch(new PhaseEvent(Stage.PRE));

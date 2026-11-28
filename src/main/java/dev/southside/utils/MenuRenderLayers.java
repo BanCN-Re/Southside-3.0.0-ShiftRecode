@@ -25,7 +25,7 @@ public final class MenuRenderLayers {
             .useOverlay()
             .createRenderSetup()
       );
-      MENU_BLOCK_OUTLINE = RenderTypes.lines();
+      MENU_BLOCK_OUTLINE = RenderTypes.linesTranslucent();
       MENU_BLOCK_PARTICLES = RenderType.create(
          "southside_menu_block_particles",
          RenderSetup.builder(RenderPipelines.TRANSLUCENT_PARTICLE)

@@ -15,7 +15,6 @@ import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.TridentItem;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -91,7 +90,7 @@ public class ItemScoreUtils {
    }
 
    private static boolean isEmpty(ItemStack stack) {
-      return !stack.isEmpty() && (stack.getItem() instanceof SwordItem || stack.getItem() instanceof TridentItem);
+      return !stack.isEmpty() && (InventoryUtils.isSword(stack) || stack.getItem() instanceof TridentItem);
    }
 
    private static double computeDoubleAlt(ItemStack stack) {
@@ -101,7 +100,7 @@ public class ItemScoreUtils {
       ItemAttributeModifiers orDefault = (ItemAttributeModifiers)stack.getOrDefault(
          DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY
       );
-      double d2 = orDefault.compute(d, EquipmentSlot.MAINHAND);
+      double d2 = orDefault.compute(Attributes.ATTACK_DAMAGE, d, EquipmentSlot.MAINHAND);
       int n = EnchantmentUtils.computeInt(Enchantments.SHARPNESS, stack);
       if (n > 0) {
          d2 += 1.0 + (n - 1) * 0.5;

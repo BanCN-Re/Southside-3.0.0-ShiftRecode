@@ -42,15 +42,14 @@ public class ItemPhysics extends Module {
       if (renderState != null && !renderState.item.isEmpty()) {
          ItemStackRenderState itemRenderState = renderState.item;
          PoseStack matrixStack = renderStateEvent.matrixStack;
-         boolean flag = !itemRenderState.isGui3d();
+         boolean flag = !itemRenderState.usesBlockLight();
          boolean cancelVanillaTransform2 = this.cancelVanillaTransform;
          matrixStack.pushPose();
 
          try {
             this.random.setSeed(renderState.seed);
-            ItemTransform transformation = itemRenderState.transform();
-            this.render(matrixStack, transformation);
-            matrixStack.translate(0.0F, 0.25F * transformation.scale.y(), 0.0F);
+            float minYOffset = -((float)itemRenderState.getModelBoundingBox().minY);
+            matrixStack.translate(0.0F, Math.max(0.0F, minYOffset) + 0.0625F, 0.0F);
             if (renderState instanceof IEntityStateHolder ientitystateholder && ientitystateholder.getEntity() instanceof ItemEntity itemEntity && itemEntity.isInWater()) {
                matrixStack.translate(0.0F, 0.333F, 0.0F);
             }
@@ -77,7 +76,7 @@ public class ItemPhysics extends Module {
                      matrixStack.translate(f, flag ? f2 : 0.0F, flag ? 0.0F : f2);
                   }
 
-                  itemRenderState.render(matrixStack, renderStateEvent.vertexConsumerProvider, renderStateEvent.light, OverlayTexture.NO_OVERLAY);
+                  itemRenderState.submit(matrixStack, renderStateEvent.submitNodeCollector, renderStateEvent.light, OverlayTexture.NO_OVERLAY, renderState.outlineColor);
                } finally {
                   matrixStack.popPose();
                }
@@ -95,13 +94,12 @@ public class ItemPhysics extends Module {
    }
 
    private void render(PoseStack matrices, ItemTransform transformation) {
-      float otherTranslationY = transformation.translation.y;
-
-      try {
-         transformation.translation.y = 0.0F;
-         transformation.apply(false, matrices);
-      } finally {
-         transformation.translation.y = otherTranslationY;
-      }
+      ItemTransform adjusted = new ItemTransform(
+         transformation.rotation(),
+         new org.joml.Vector3f(transformation.translation().x(), 0.0F, transformation.translation().z()),
+         transformation.scale(),
+         transformation.rightRotation()
+      );
+      adjusted.apply(false, matrices.last());
    }
 }

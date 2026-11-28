@@ -25,9 +25,6 @@ public class FakePlayerEntity extends RemotePlayer {
       this.entityData.set(Player.DATA_PLAYER_MODE_CUSTOMISATION, val);
       this.getAttributes().assignAllValues(player.getAttributes());
       this.setPose(player.getPose());
-      this.xCloak = this.getX();
-      this.yCloak = this.getY();
-      this.zCloak = this.getZ();
       if (f <= 20.0F) {
          this.setHealth(f);
       } else {

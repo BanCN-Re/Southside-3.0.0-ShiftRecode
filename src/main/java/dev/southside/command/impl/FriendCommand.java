@@ -115,7 +115,7 @@ public class FriendCommand extends Command {
          .getOnlinePlayers()
          .stream()
          .map(PlayerInfo::getProfile)
-         .<String>map(GameProfile::getName)
+         .<String>map(GameProfile::name)
          .filter(text -> text != null && !text.isBlank())
          .filter(text2 -> mc.player == null || !text2.equalsIgnoreCase(mc.player.getName().getString()))
          .filter(text3 -> !friendManager.friends.contains(text3))
@@ -143,8 +143,8 @@ public class FriendCommand extends Command {
          .setStyle(
             Style.EMPTY
                .withColor(formatting)
-               .withClickEvent(new ClickEvent(Action.RUN_COMMAND, text2))
-               .withHoverEvent(new HoverEvent(net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal(text3)))
+               .withClickEvent(new ClickEvent.RunCommand(text2))
+               .withHoverEvent(new HoverEvent.ShowText(Component.literal(text3)))
          );
    }
 

@@ -125,7 +125,7 @@ public class RotationManager implements IMinecraft {
    }
 
    public static boolean isValidTarget(Entity entity) {
-      return !entity.isSpectator() && entity.canBeCollidedWith();
+      return !entity.isSpectator() && entity.canBeCollidedWith(null);
    }
 
    public static List<Vec3> collectItems(AABB box) {

@@ -54,7 +54,7 @@ public class LineBreakFormattor extends Module {
 
          try {
             matrices.translate(nameLabelPos.x, nameLabelPos.y + 0.5, nameLabelPos.z);
-            matrices.mulPose(entityRenderDispatcher.cameraOrientation());
+            matrices.mulPose(entityRenderDispatcher.camera.rotation());
             matrices.scale(0.025F, -0.025F, 0.025F);
             Matrix4f positionMatrix = matrices.last().pose();
             float textBackgroundOpacity = Module.mc.options.getBackgroundOpacity(0.25F);

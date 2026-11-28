@@ -33,7 +33,7 @@ public class ProjectionUtils {
          camera = IMinecraft.mc.gameRenderer.getMainCamera();
       }
       long l = 6499590768744336571L;
-      int height = IMinecraft.mc.getWindow().getScreenHeight();
+      int height = IMinecraft.mc.getWindow().getHeight();
       int[] values = new int[4];
       GL11.glGetIntegerv(2978, values);
       Vector3f vec2 = new Vector3f();

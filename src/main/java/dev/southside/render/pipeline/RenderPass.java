@@ -151,7 +151,7 @@ public class RenderPass {
          long l = 5294072642323560401L;
          GlStateManager._glBindBuffer(34962, this.vertexBufferId);
          GlStateManager._glBindBuffer(34963, this.indexBufferId);
-         GlStateManager._drawElements(this.drawMode.asGLMode, n, 5125, 0L);
+         GlStateManager._drawElements(com.mojang.blaze3d.opengl.GlConst.toGl(this.drawMode), n, 5125, 0L);
          s = 7125;
          GlStateManager._glBindVertexArray(n2);
          l = 3940495518191023655L;

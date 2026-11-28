@@ -17,11 +17,11 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.SwordItem;
 
 public class MurderFinder extends Module {
    private static final Set<Entity> notifiedPlayers = new HashSet<>();
@@ -65,7 +65,7 @@ public class MurderFinder extends Module {
    }
 
    private void updateEntity(LivingEntity living, ItemStack stack) {
-      if (!stack.isEmpty() && !this.detectedUuids.contains(living.getUUID()) && stack.getItem() instanceof SwordItem) {
+      if (!stack.isEmpty() && !this.detectedUuids.contains(living.getUUID()) && stack.is(ItemTags.SWORDS)) {
          notifiedPlayers.add(living);
          this.detectedUuids.add(living.getUUID());
          String text = living instanceof Player player && player.getGameProfile() != null ? player.getGameProfile().name() : living.getDisplayName().getString();

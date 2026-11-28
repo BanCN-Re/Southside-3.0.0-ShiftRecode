@@ -41,7 +41,8 @@ public class GrimFull extends Module {
    }
 
    private boolean isValid(ClientboundSetEntityMotionPacket entityVelocityUpdateS2CPacket) {
-      return !AutoGApple.activeValue && new Vec3(entityVelocityUpdateS2CPacket.getXa(), 0.0, entityVelocityUpdateS2CPacket.getZa()).length() >= 0.15;
+      Vec3 vel = entityVelocityUpdateS2CPacket.getMovement();
+      return !AutoGApple.activeValue && new Vec3(vel.x, 0.0, vel.z).length() >= 0.15;
    }
 
    private boolean isValidBlock(BlockPos pos) {

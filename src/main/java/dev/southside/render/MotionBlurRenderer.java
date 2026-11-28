@@ -9,9 +9,11 @@ import net.minecraft.client.CameraType;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.entity.Entity;
 import org.lwjgl.opengl.GL11C;
+import org.lwjgl.opengl.GL13C;
 import org.lwjgl.opengl.GL14C;
 import org.lwjgl.opengl.GL20C;
 import org.lwjgl.opengl.GL30C;
+import org.lwjgl.opengl.GL33C;
 import org.lwjgl.system.MemoryStack;
 
 public final class MotionBlurRenderer {
@@ -103,6 +105,9 @@ public final class MotionBlurRenderer {
       this.ensureBlitProgram();
       int prevProgram = GL11C.glGetInteger(GL20C.GL_CURRENT_PROGRAM);
       int prevVao = GL11C.glGetInteger(GL30C.GL_VERTEX_ARRAY_BINDING);
+      int prevActiveTex = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
+      GlStateManager._activeTexture(GL13C.GL_TEXTURE0);
+      int prevSampler0 = GL11C.glGetInteger(GL33C.GL_SAMPLER_BINDING);
       FloatBuffer buffer = stack.mallocFloat(4);
       GL11C.glGetFloatv(32773, buffer);
       int n = GL11C.glGetInteger(32969);
@@ -120,12 +125,16 @@ public final class MotionBlurRenderer {
          GL14C.glBlendColor(0.0F, 0.0F, 0.0F, f);
          GlStateManager._blendFuncSeparate(32771, 32772, 0, 1);
          GlStateManager._glUseProgram(this.blitProgram);
-         GlStateManager._activeTexture(33984);
+         GlStateManager._activeTexture(GL13C.GL_TEXTURE0);
+         GL33C.glBindSampler(0, 0);
          GlStateManager._bindTexture(GlHelper.getColorTexId(this.history));
          GlStateManager._glUniform1i(this.blitSamplerLoc, 0);
          GlStateManager._glBindVertexArray(this.blitVao);
          GlStateManager._drawArrays(4, 0, 3);
       } finally {
+         GlStateManager._activeTexture(GL13C.GL_TEXTURE0);
+         GL33C.glBindSampler(0, prevSampler0);
+         GlStateManager._activeTexture(prevActiveTex);
          GlStateManager._glBindVertexArray(prevVao);
          GlStateManager._glUseProgram(prevProgram);
          GlStateManager._blendFuncSeparate(n, n2, n3, n4);

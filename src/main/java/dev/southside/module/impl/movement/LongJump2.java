@@ -76,7 +76,7 @@ public class LongJump2 extends Module {
                this.cancelNextMove = false;
                directionEvent.setCancelled(true);
             }
-         } else if (directionEvent.getPacket() instanceof ClientboundSetEntityMotionPacket entityVelocityUpdateS2CPacket && entityVelocityUpdateS2CPacket.getId() == mc2.player.getId() && entityVelocityUpdateS2CPacket.getYa() < 0.0) {
+         } else if (directionEvent.getPacket() instanceof ClientboundSetEntityMotionPacket entityVelocityUpdateS2CPacket && entityVelocityUpdateS2CPacket.getId() == mc2.player.getId() && entityVelocityUpdateS2CPacket.getMovement().y < 0.0) {
             this.setEnabled(false);
          } else if (directionEvent.getPacket() instanceof ClientboundPlayerPositionPacket) {
             this.phase = LongJump2.Mode.CORRECTED;

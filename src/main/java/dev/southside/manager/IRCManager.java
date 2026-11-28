@@ -53,10 +53,10 @@ public final class IRCManager implements IMinecraft {
    public void onConnection(ConnectionEvent connectionEvent) {
       if (connectionEvent.packet instanceof ClientboundPlayerInfoUpdatePacket playerListS2CPacket) {
          for (Entry entry : playerListS2CPacket.entries()) {
-            if (entry != null && entry.profile() != null && entry.profile().getId() != null) {
-               IrcUser ircUser = getIrcUser(entry.profile().getId().toString());
+            if (entry != null && entry.profile() != null && entry.profile().id() != null) {
+               IrcUser ircUser = getIrcUser(entry.profile().id().toString());
                if (ircUser != null && NameProtect.isValidEx()) {
-                  stringMap.put(ircUser, entry.profile().getName());
+                  stringMap.put(ircUser, entry.profile().name());
                }
             }
          }

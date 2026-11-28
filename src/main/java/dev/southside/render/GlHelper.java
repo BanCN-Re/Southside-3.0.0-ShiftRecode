@@ -5,7 +5,9 @@ import com.mojang.blaze3d.opengl.GlDevice;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.opengl.GlTexture;
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.systems.GpuDevice;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -15,10 +17,14 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.resources.Identifier;
+import net.neoforged.neoforge.client.blaze3d.validation.ValidationGpuDevice;
+import net.neoforged.neoforge.client.blaze3d.validation.ValidationGpuTexture;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11C;
+import org.lwjgl.opengl.GL13C;
 import org.lwjgl.opengl.GL20C;
 import org.lwjgl.opengl.GL30C;
+import org.lwjgl.opengl.GL33C;
 import org.lwjgl.system.MemoryStack;
 
 public final class GlHelper {
@@ -38,11 +44,25 @@ public final class GlHelper {
    private GlHelper() {
    }
 
+   public static GpuTexture unwrapTexture(GpuTexture texture) {
+      while (texture instanceof ValidationGpuTexture v) {
+         texture = v.getRealTexture();
+      }
+      return texture;
+   }
+
+   public static GpuDevice unwrapDevice(GpuDevice device) {
+      while (device instanceof ValidationGpuDevice v) {
+         device = v.getRealDevice();
+      }
+      return device;
+   }
+
    public static int getGlId(AbstractTexture texture) {
       if (texture == null) {
          return 0;
       }
-      return texture.getTexture() instanceof GlTexture gl ? gl.glId() : 0;
+      return unwrapTexture(texture.getTexture()) instanceof GlTexture gl ? gl.glId() : 0;
    }
 
    public static int getGlId(Identifier textureId) {
@@ -57,22 +77,30 @@ public final class GlHelper {
       if (target == null || target.getColorTexture() == null) {
          return 0;
       }
-      return target.getColorTexture() instanceof GlTexture gl ? gl.glId() : 0;
+      return unwrapTexture(target.getColorTexture()) instanceof GlTexture gl ? gl.glId() : 0;
    }
 
    public static int getDepthTexId(RenderTarget target) {
       if (target == null || target.getDepthTexture() == null) {
          return 0;
       }
-      return target.getDepthTexture() instanceof GlTexture gl ? gl.glId() : 0;
+      return unwrapTexture(target.getDepthTexture()) instanceof GlTexture gl ? gl.glId() : 0;
    }
 
    public static int getFboId(RenderTarget target) {
-      if (target == null || !(target.getColorTexture() instanceof GlTexture gl)) {
+      if (target == null) {
          return 0;
       }
-      GlDevice device = (GlDevice)RenderSystem.getDevice();
-      return gl.getFbo(device.directStateAccess(), target.getDepthTexture());
+      GpuTexture colorTex = unwrapTexture(target.getColorTexture());
+      if (!(colorTex instanceof GlTexture gl)) {
+         return 0;
+      }
+      GpuDevice dev = unwrapDevice(RenderSystem.getDevice());
+      if (!(dev instanceof GlDevice glDevice)) {
+         return 0;
+      }
+      GpuTexture depthTex = unwrapTexture(target.getDepthTexture());
+      return gl.getFbo(glDevice.directStateAccess(), depthTex);
    }
 
    public static void bindWrite(RenderTarget target, boolean setViewport) {
@@ -152,10 +180,28 @@ public final class GlHelper {
             immediateIbo = GlStateManager._glGenBuffers();
          }
 
+         int prevDrawFbo = GL11C.glGetInteger(GL30C.GL_DRAW_FRAMEBUFFER_BINDING);
+         int prevReadFbo = GL11C.glGetInteger(GL30C.GL_READ_FRAMEBUFFER_BINDING);
+         boolean reboundFbo = false;
+         if (prevDrawFbo == 0) {
+            RenderTarget mainTarget = Minecraft.getInstance().getMainRenderTarget();
+            if (mainTarget != null) {
+               bindWrite(mainTarget, true);
+               reboundFbo = true;
+            }
+         }
+
          int prevProgram = GL11C.glGetInteger(GL20C.GL_CURRENT_PROGRAM);
          int prevVao = GL11C.glGetInteger(GL30C.GL_VERTEX_ARRAY_BINDING);
          int prevVbo = GL11C.glGetInteger(GL20C.GL_ARRAY_BUFFER_BINDING);
          int prevIbo = GL11C.glGetInteger(GL20C.GL_ELEMENT_ARRAY_BUFFER_BINDING);
+         int prevActiveTex = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
+         int prevSampler0 = 0;
+         if (textured) {
+            GlStateManager._activeTexture(GL13C.GL_TEXTURE0);
+            prevSampler0 = GL11C.glGetInteger(GL33C.GL_SAMPLER_BINDING);
+            GL33C.glBindSampler(0, 0);
+         }
 
          int prog = textured ? texColorProgram : colorProgram;
          GlStateManager._glUseProgram(prog);
@@ -206,10 +252,19 @@ public final class GlHelper {
             }
          }
 
+         if (textured) {
+            GlStateManager._activeTexture(GL13C.GL_TEXTURE0);
+            GL33C.glBindSampler(0, prevSampler0);
+            GlStateManager._activeTexture(prevActiveTex);
+         }
          GlStateManager._glBindVertexArray(prevVao);
          GlStateManager._glBindBuffer(34962, prevVbo);
          GlStateManager._glBindBuffer(34963, prevIbo);
          GlStateManager._glUseProgram(prevProgram);
+         if (reboundFbo) {
+            GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, prevDrawFbo);
+            GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, prevReadFbo);
+         }
       } finally {
          meshData.close();
       }

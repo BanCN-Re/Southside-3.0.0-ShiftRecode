@@ -54,10 +54,10 @@ public abstract class MixinEntityGlow {
 
    @Redirect(
       method = "move(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;isControlledByClient()Z")
+      at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;isLocalInstanceAuthoritative()Z")
    )
    public boolean redirectMove(Entity entity) {
-      return !(entity instanceof LocalPlayer) && entity.isControlledByClient();
+      return !(entity instanceof LocalPlayer) && entity.isLocalInstanceAuthoritative();
    }
 
    @Inject(method = "getBoundingBox()Lnet/minecraft/world/phys/AABB;", at = @At("HEAD"), cancellable = true)

@@ -10,7 +10,7 @@ import java.util.ArrayList;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Entity.RemovalReason;
 import net.minecraft.world.entity.decoration.ArmorStand;
-import net.minecraft.world.entity.projectile.ThrownPotion;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
 
 public class NoRender extends Module {
    @SerializedName("potions")
@@ -46,7 +46,7 @@ public class NoRender extends Module {
          ArrayList<Entity> list = new ArrayList<>();
 
          for (Entity entity : mc2.level.entitiesForRendering()) {
-            if (flag && entity instanceof ThrownPotion || flag2 && entity instanceof ArmorStand) {
+            if (flag && entity instanceof AbstractThrownPotion || flag2 && entity instanceof ArmorStand) {
                list.add(entity);
             }
          }

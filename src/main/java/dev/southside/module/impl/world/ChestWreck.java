@@ -112,7 +112,7 @@ public class ChestWreck extends Module {
             && !moduleManager.getModule(Scaffold.class).isEnabled()
             && !moduleManager.getModule(Blink.class).isEnabled()
             && Module.mc.player.hurtTime == 0) {
-            if (this.placingPending && Module.mc.player.wasShiftKeyDown) {
+            if (this.placingPending && Module.mc.player.isShiftKeyDown()) {
                this.performActionAlt();
             } else {
                BlockPos pos = this.findBlockPos();

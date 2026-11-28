@@ -6,29 +6,36 @@ import dev.southside.render.MenuSceneRenderer;
 import dev.southside.utils.CustomMenuController;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.MouseButtonEvent;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(MouseHandler.class)
 public abstract class IMouse {
-   @WrapOperation(method = "onPress", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;mouseClicked(DDI)Z"))
-   private boolean menuClick(Screen screen, double d, double d2, int n, Operation<Boolean> operation) {
+   @WrapOperation(method = "onButton", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;mouseClicked(Lnet/minecraft/client/input/MouseButtonEvent;Z)Z"))
+   private boolean menuClick(Screen screen, MouseButtonEvent event, boolean doubleClick, Operation<Boolean> operation) {
       if (!CustomMenuController.isCustomScreen(screen)) {
-         return (Boolean)operation.call(new Object[]{screen, d, d2, n});
+         return (Boolean)operation.call(new Object[]{screen, event, doubleClick});
       }
 
+      double d = event.x();
+      double d2 = event.y();
+      int n = event.button();
       CustomMenuController.Entry entryExEx = CustomMenuController.getEntryExEx(screen);
       return !entryExEx.isValid(d, d2)
          ? CustomMenuController.isValid(screen, d, d2, n)
          : CustomMenuController.getMenuScreenLayout(screen).isValid(entryExEx.computeDouble(d), entryExEx.computeDoubleEx(d2), n);
    }
 
-   @WrapOperation(method = "onPress", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;mouseReleased(DDI)Z"))
-   private boolean menuRelease(Screen screen, double d, double d2, int n, Operation<Boolean> operation) {
+   @WrapOperation(method = "onButton", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;mouseReleased(Lnet/minecraft/client/input/MouseButtonEvent;)Z"))
+   private boolean menuRelease(Screen screen, MouseButtonEvent event, Operation<Boolean> operation) {
       if (!CustomMenuController.isCustomScreen(screen)) {
-         return (Boolean)operation.call(new Object[]{screen, d, d2, n});
+         return (Boolean)operation.call(new Object[]{screen, event});
       }
 
+      double d = event.x();
+      double d2 = event.y();
+      int n = event.button();
       if (MenuSceneRenderer.INSTANCE.isKeyDown(n)) {
          return true;
       }
@@ -54,12 +61,15 @@ public abstract class IMouse {
       }
    }
 
-   @WrapOperation(method = "handleAccumulatedMovement", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;mouseDragged(DDIDD)Z"))
-   private boolean menuDrag(Screen screen, double d, double d2, int n, double d3, double d4, Operation<Boolean> operation) {
+   @WrapOperation(method = "handleAccumulatedMovement", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/screens/Screen;mouseDragged(Lnet/minecraft/client/input/MouseButtonEvent;DD)Z"))
+   private boolean menuDrag(Screen screen, MouseButtonEvent event, double d3, double d4, Operation<Boolean> operation) {
       if (!CustomMenuController.isCustomScreen(screen)) {
-         return (Boolean)operation.call(new Object[]{screen, d, d2, n, d3, d4});
+         return (Boolean)operation.call(new Object[]{screen, event, d3, d4});
       }
 
+      double d = event.x();
+      double d2 = event.y();
+      int n = event.button();
       if (MenuSceneRenderer.INSTANCE.isValid(d3, d4)) {
          return true;
       }

@@ -56,7 +56,7 @@ public class AntiStaff extends Module {
             if (!text.isEmpty()) {
                IText.performActionEx(Component.literal("Auto Hub → " + text));
                if (text.startsWith("/")) {
-                  networkHandler.sendUnsignedCommand(text.substring(1));
+                  networkHandler.sendCommand(text.substring(1));
                } else {
                   networkHandler.sendChat(text);
                }

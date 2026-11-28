@@ -181,7 +181,27 @@ public final class MenuScreenLayout {
                      server.setState(State.PINGING);
                      server.motd = Component.empty();
                      server.status = Component.empty();
-                     MixinMultiplayerServerListWidget.pinger().submit(mixinMultiplayerServerListWidget_ServerEntry::ping);
+                     MixinMultiplayerServerListWidget.pinger().submit(() -> {
+                        try {
+                           net.minecraft.client.Minecraft mc = net.minecraft.client.Minecraft.getInstance();
+                           mixinMultiplayerServerListWidget_ServerEntry.getScreen().getPinger().pingServer(
+                              server,
+                              () -> mc.execute(() -> mixinMultiplayerServerListWidget_ServerEntry.getScreen().getServers().save()),
+                              () -> {
+                                 server.setState(
+                                    server.protocol == net.minecraft.SharedConstants.getCurrentVersion().protocolVersion()
+                                       ? State.SUCCESSFUL
+                                       : State.INCOMPATIBLE
+                                 );
+                                 mc.execute(mixinMultiplayerServerListWidget_ServerEntry::updateStatus);
+                              },
+                              net.minecraft.server.network.EventLoopGroupHolder.remote(mc.options.useNativeTransport())
+                           );
+                        } catch (Exception e) {
+                           server.setState(State.UNREACHABLE);
+                           net.minecraft.client.Minecraft.getInstance().execute(mixinMultiplayerServerListWidget_ServerEntry::updateStatus);
+                        }
+                     });
                   }
 
                   mixinMultiplayerServerListWidget_ServerEntry.updateStatus();
@@ -273,7 +293,7 @@ public final class MenuScreenLayout {
          for (Object obj : entryListWidget.children()) {
             GuiEventListener element2 = (GuiEventListener)obj;
             if (element2 instanceof MixinControlsListWidget_CategoryEntry mixinControlsListWidget_CategoryEntry) {
-               this.body.add(MenuScreenLayout.Entry4.getEntry4(mixinControlsListWidget_CategoryEntry.category().getString()));
+               this.body.add(MenuScreenLayout.Entry4.getEntry4(mixinControlsListWidget_CategoryEntry.categoryWidget().getMessage().getString()));
             } else if (element2 instanceof MixinEditGameRulesScreen_RuleCategoryWidget mixinEditGameRulesScreen_RuleCategoryWidget) {
                this.body.add(MenuScreenLayout.Entry4.getEntry4(mixinEditGameRulesScreen_RuleCategoryWidget.name().getString()));
             } else if (element2 instanceof ContainerEventHandler parentElement && !parentElement.children().isEmpty()) {
@@ -355,7 +375,7 @@ public final class MenuScreenLayout {
                return true;
             }
 
-            if (widget.mouseClicked(d, d2, n)) {
+            if (widget.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(d, d2, new net.minecraft.client.input.MouseButtonInfo(n, 0)), false)) {
                this.captured = widget;
                return true;
             }
@@ -383,7 +403,12 @@ public final class MenuScreenLayout {
                return entry.item
                   .entry
                   .mouseClicked(
-                     entry.item.list.getRowLeft() + n2, entry.item.list.getRowTop(entry.item.list.children().indexOf(entry.item.entry)) + 10, n
+                     new net.minecraft.client.input.MouseButtonEvent(
+                        entry.item.list.getRowLeft() + n2,
+                        entry.item.list.getRowTop(entry.item.list.children().indexOf(entry.item.entry)) + 10,
+                        new net.minecraft.client.input.MouseButtonInfo(n, 0)
+                     ),
+                     false
                   );
             }
          }
@@ -399,7 +424,7 @@ public final class MenuScreenLayout {
          return false;
       }
 
-      this.captured.mouseReleased(d, d2, n);
+      this.captured.mouseReleased(new net.minecraft.client.input.MouseButtonEvent(d, d2, new net.minecraft.client.input.MouseButtonInfo(n, 0)));
       this.captured = null;
 
       for (OptionsList optionListWidget : this.options) {
@@ -414,7 +439,7 @@ public final class MenuScreenLayout {
          this.fields.get(textField).performAction(textField, d, true);
          return true;
       } else {
-         return this.captured != null && this.captured.mouseDragged(d, d2, n, d3, d4);
+         return this.captured != null && this.captured.mouseDragged(new net.minecraft.client.input.MouseButtonEvent(d, d2, new net.minecraft.client.input.MouseButtonInfo(n, 0)), d3, d4);
       }
    }
 

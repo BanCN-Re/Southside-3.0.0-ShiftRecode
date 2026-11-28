@@ -42,8 +42,8 @@ public class PlayerMoveSimulator {
       this.z = player.getZ();
       this.motion = player.getDeltaMovement();
       this.yaw = RotationManager.getActiveRotation().yaw;
-      this.strafe = this.mc.player.input.leftImpulse;
-      this.forward = this.mc.player.input.forwardImpulse;
+      this.strafe = this.mc.player.input.getMoveVector().x;
+      this.forward = this.mc.player.input.getMoveVector().y;
       this.movementSpeed = player.getSpeed();
       this.onGround = player.onGround();
       this.jumpMovementFactor = player.isSprinting() ? 0.026F : 0.02F;

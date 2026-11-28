@@ -1,13 +1,13 @@
 package dev.southside.utils;
 
 import com.google.gson.annotations.SerializedName;
-import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.SwordItem;
+import org.joml.Matrix3x2fStack;
 
 public class TargetHudBlockRate {
    private static final int DEFAULT_INT = 20;
@@ -26,7 +26,7 @@ public class TargetHudBlockRate {
    }
 
    private boolean isEmpty(ItemStack stack) {
-      return stack != null && !stack.isEmpty() && (stack.getItem() instanceof SwordItem || stack.is(Items.SHIELD));
+      return stack != null && !stack.isEmpty() && (stack.is(ItemTags.SWORDS) || stack.is(Items.SHIELD));
    }
 
    private void performAction() {
@@ -42,12 +42,12 @@ public class TargetHudBlockRate {
       float f4 = this.offsetAnimation.getValue();
       if (!(f4 < -(50.0F * f))) {
          float f5 = f3 + f4;
-         PoseStack matrices = context.pose();
-         matrices.pushPose();
-         matrices.translate(f2 + 5.0F * f, f5 + 2.0F * f, 0.0F);
+         Matrix3x2fStack matrices = context.pose();
+         matrices.pushMatrix();
+         matrices.translate(f2 + 5.0F * f, f5 + 2.0F * f);
          int n = Math.max(1, Math.round(24.0F * f));
          PlayerFaceRenderer.draw(context, this.player.getSkin(), 0, 0, n);
-         matrices.popPose();
+         matrices.popMatrix();
       }
    }
 

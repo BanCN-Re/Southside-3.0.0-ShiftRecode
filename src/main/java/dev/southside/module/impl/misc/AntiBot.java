@@ -45,7 +45,7 @@ public class AntiBot extends Module {
 
             boolean flag = true;
 
-            for (ItemStack stack : player.getInventory().armor) {
+            for (ItemStack stack : dev.southside.utils.InventoryUtils.getArmorItems(player.getInventory())) {
                if (!stack.isEmpty()) {
                   flag = false;
                   break;

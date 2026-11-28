@@ -31,7 +31,7 @@ public class CommandManager {
    @SerializedName("commandDispatcher")
    public final CommandDispatcher<SharedSuggestionProvider> commandDispatcher = new CommandDispatcher();
    @SerializedName("commandSource")
-   public final SharedSuggestionProvider commandSource = new ClientSuggestionProvider(null, IMinecraft.mc);
+   public final SharedSuggestionProvider commandSource = new ClientSuggestionProvider(null, IMinecraft.mc, net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS);
    @SerializedName("commands")
    public final List<Command> commands = new ArrayList<>();
 

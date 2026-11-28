@@ -79,21 +79,6 @@ public abstract class MixinOtherClientPlayerEntity extends Entity implements IEn
       this.interpolatedPosition = this.targetPosition = Vec3.ZERO;
    }
 
-   @Redirect(
-      method = "aiStep()V",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/RemotePlayer;lerpPositionAndRotationStep(IDDDDD)V")
-   )
-   private void redirectTickMovement(RemotePlayer otherClientPlayerEntity, int n, double d, double d2, double d3, double d4, double d5) {
-      double d6 = 1.0 / n;
-      double interpolated = Mth.lerp(d6, this.getX(), d);
-      double interpolated2 = Mth.lerp(d6, this.getY(), d2);
-      double interpolated3 = Mth.lerp(d6, this.getZ(), d3);
-      float interpolated4 = (float)Mth.rotLerp(d6, this.getYRot(), d4);
-      float interpolated5 = (float)Mth.lerp(d6, this.getXRot(), d5);
-      this.setPosRaw(interpolated, interpolated2, interpolated3);
-      this.setRot(interpolated4, interpolated5);
-   }
-
    @Override
    public void setInterpolationTicks(int n) {
       this.interpolationTicks = n;

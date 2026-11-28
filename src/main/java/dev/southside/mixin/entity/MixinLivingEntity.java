@@ -32,38 +32,8 @@ public abstract class MixinLivingEntity extends Entity {
    private VecDeltaCodec trackedPositionSnapshot;
    @Unique
    public int remainingInterpolationTicks = 0;
-   @Shadow
-   protected double lerpX;
-   @Shadow
-   protected double lerpY;
-   @Shadow
-   protected double lerpZ;
-   @Shadow
-   protected double lerpYRot;
-   @Shadow
-   protected double lerpXRot;
-   @Shadow
-   protected int lerpSteps;
    @Unique
    private YawEvent jumpEvent;
-
-   @Inject(method = "lerpTo(DDDFFI)V", at = @At("TAIL"))
-   public void onUpdateTrackedPositionAndAnglesTail(double d, double d2, double d3, float f, float f2, int n, CallbackInfo ci) {
-      if ((Object)this instanceof RemotePlayer otherClientPlayerEntity) {
-         IEntityInterpolation ientityinterpolation = (IEntityInterpolation)otherClientPlayerEntity;
-         if (ServerPacketManager.active) {
-            synchronized (ServerPacketManager.linkedBlockingQueue) {
-               ServerPacketManager.linkedBlockingQueue.add((Runnable)() -> {
-                  ientityinterpolation.setTargetPosition(new Vec3(d, d2, d3));
-                  ientityinterpolation.setInterpolationTicks(n);
-               });
-            }
-         } else {
-            ientityinterpolation.setTargetPosition(new Vec3(d, d2, d3));
-            ientityinterpolation.setInterpolationTicks(n);
-         }
-      }
-   }
 
    @Inject(method = "getCurrentSwingDuration()I", at = @At("RETURN"), cancellable = true)
    private void onGetHandSwingDurationReturn(CallbackInfoReturnable<Integer> cir) {
@@ -107,20 +77,6 @@ public abstract class MixinLivingEntity extends Entity {
       }
    }
 
-   @Inject(method = "cancelLerp()V", at = @At("HEAD"))
-   private void onResetLerpHead(CallbackInfo ci) {
-      if ((Object)this instanceof RemotePlayer otherClientPlayerEntity) {
-         IEntityInterpolation ientityinterpolation = (IEntityInterpolation)otherClientPlayerEntity;
-         if (ServerPacketManager.active) {
-            synchronized (ServerPacketManager.linkedBlockingQueue) {
-               ServerPacketManager.linkedBlockingQueue.add((Runnable)() -> ientityinterpolation.setInterpolationTicks(0));
-            }
-         } else {
-            ientityinterpolation.setInterpolationTicks(0);
-         }
-      }
-   }
-
    public MixinLivingEntity() {
       super(null, null);
    }
@@ -133,7 +89,7 @@ public abstract class MixinLivingEntity extends Entity {
 
       this.trackedPositionSnapshot.setBase(this.getPositionCodec().getBase());
       if (ServerPacketManager.active && !this.wasDesyncing) {
-         this.remainingInterpolationTicks = this.lerpSteps;
+         this.remainingInterpolationTicks = this.getInterpolation().hasActiveInterpolation() ? 3 : 0;
       }
 
       if (ServerPacketManager.active && this.remainingInterpolationTicks > 0) {
@@ -161,7 +117,7 @@ public abstract class MixinLivingEntity extends Entity {
    public abstract float getViewYRot(float f);
 
    @ModifyExpressionValue(
-      method = "tickHeadTurn(FF)F",
+      method = "tickHeadTurn(F)V",
       at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getYRot()F")
    )
    private float modifyHeadYaw(float f) {

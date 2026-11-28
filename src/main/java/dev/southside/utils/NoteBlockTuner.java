@@ -76,7 +76,7 @@ public final class NoteBlockTuner {
          BlockPos pos = this.scanCursor.findBlockPos();
          BlockState blockState = world.getBlockState(pos);
          if (blockState.is(Blocks.NOTE_BLOCK)
-            && player.canInteractWithBlock(pos, 0.0)
+            && player.isWithinBlockInteractionRange(pos, 0.0)
             && world.getBlockState(pos.above()).isAir()
             && BlockRaycastHelper.raycastHit(player, world, pos, this.wallCheck) != null) {
             NoteBlockInstrument noteBlockInstrument = (NoteBlockInstrument)blockState.getValue(NoteBlock.INSTRUMENT);

@@ -61,7 +61,7 @@ public class Timer extends Module {
                || Module.mc.options.keyLeft.isDown()
                || Module.mc.options.keyRight.isDown();
             boolean isOnGround = Module.mc.player.onGround();
-            if (GLFW.glfwGetMouseButton(Module.mc.getWindow().getWindow(), 3) == 1 && this.balance > 0.1F) {
+            if (GLFW.glfwGetMouseButton(Module.mc.getWindow().handle(), 3) == 1 && this.balance > 0.1F) {
                float f = ((Number)this.timerSpeed.getValue()).floatValue();
                if (this.balance >= f - 1.0F) {
                   TimerSpeedManager.setTimerSpeed(f);

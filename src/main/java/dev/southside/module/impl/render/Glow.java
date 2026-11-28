@@ -6,6 +6,7 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.utils.ColorValue;
+import dev.southside.utils.InventoryUtils;
 import dev.southside.utils.ModeValue;
 import java.awt.Color;
 import net.minecraft.client.multiplayer.PlayerInfo;
@@ -16,7 +17,6 @@ import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.DyedItemColor;
@@ -133,8 +133,8 @@ public class Glow extends Module {
 
    private Color blendColor(Player player) {
       for (int i = 3; i >= 2; i--) {
-         ItemStack armorStack = player.getInventory().getArmor(i);
-         if (!armorStack.isEmpty() && armorStack.getItem() instanceof ArmorItem && armorStack.is(ItemTags.DYEABLE)) {
+         ItemStack armorStack = player.getInventory().getItem(36 + i);
+         if (InventoryUtils.isArmor(armorStack) && armorStack.is(ItemTags.DYEABLE)) {
             int color = DyedItemColor.getOrDefault(armorStack, 0);
             if (color != 0) {
                return new Color(color | 0xFF000000, true);

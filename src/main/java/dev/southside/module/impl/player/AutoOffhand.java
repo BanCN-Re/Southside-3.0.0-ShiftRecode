@@ -123,7 +123,7 @@ public class AutoOffhand extends Module {
    }
 
    private int computeInt() {
-      ItemStack stack = Stream.<ItemStack>concat(mc2.player.getInventory().items.stream(), mc2.player.getInventory().armor.stream())
+      ItemStack stack = Stream.<ItemStack>concat(mc2.player.getInventory().items.stream(), InventoryUtils.getArmorItems(mc2.player.getInventory()).stream())
          .filter(InventoryUtils::isValidItemAlt)
          .max(Comparator.comparingInt(ItemStack::getCount))
          .orElse(null);

@@ -18,9 +18,7 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.ShearsItem;
-import net.minecraft.world.item.SwordItem;
 
 public class QuickbarManager extends Module {
    private static final int DEFAULT_INT = 5;
@@ -64,8 +62,8 @@ public class QuickbarManager extends Module {
          && mc2.screen == null
          && !this.isValidEx()
          && !this.isValidAlt()) {
-         if (!this.ensureSlot(this.swordSlot, stack -> stack.getItem() instanceof SwordItem, InventoryUtils::computeFloatImpl)
-            && !this.ensureSlot(this.pickaxeSlot, stack2 -> stack2.getItem() instanceof PickaxeItem, InventoryUtils::computeFloatEx)
+         if (!this.ensureSlot(this.swordSlot, InventoryUtils::isSword, InventoryUtils::computeFloatImpl)
+            && !this.ensureSlot(this.pickaxeSlot, InventoryUtils::isPickaxe, InventoryUtils::computeFloatEx)
             && !this.ensureSlot(this.axeSlot, stack3 -> stack3.getItem() instanceof AxeItem, InventoryUtils::computeFloatEx)
             && !this.ensureSlot(this.shearsSlot, stack4 -> stack4.getItem() instanceof ShearsItem, QuickbarManager::computeDoubleEx)
             && !this.ensureSlot(this.goldenAppleSlot, QuickbarManager::isValidItem, QuickbarManager::computeDouble)) {

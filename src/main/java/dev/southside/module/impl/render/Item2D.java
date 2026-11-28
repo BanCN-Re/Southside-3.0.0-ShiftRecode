@@ -36,12 +36,13 @@ public class Item2D extends Module {
 
          try {
             float f = this.bobbing.getValue() ? Mth.sin(renderState.ageInTicks / 10.0F + renderState.bobOffset) * 0.1F + 0.1F : 0.05F;
-            matrixStack.translate(0.0F, f + 0.25F * itemRenderState.transform().scale.y(), 0.0F);
-            matrixStack.mulPose(Axis.YP.rotationDegrees(180.0F - camera.getYRot()));
-            matrixStack.mulPose(Axis.XP.rotationDegrees(-camera.getXRot()));
+            float minYOffset = -((float)itemRenderState.getModelBoundingBox().minY) + 0.0625F;
+            matrixStack.translate(0.0F, f + minYOffset, 0.0F);
+            matrixStack.mulPose(Axis.YP.rotationDegrees(180.0F - camera.yRot()));
+            matrixStack.mulPose(Axis.XP.rotationDegrees(-camera.xRot()));
             float f2 = ((Number)this.scale.getValue()).floatValue();
             matrixStack.scale(f2, f2, 0.01F);
-            itemRenderState.render(matrixStack, renderStateEvent.vertexConsumerProvider, renderStateEvent.light, OverlayTexture.NO_OVERLAY);
+            itemRenderState.submit(matrixStack, renderStateEvent.submitNodeCollector, renderStateEvent.light, OverlayTexture.NO_OVERLAY, renderState.outlineColor);
          } finally {
             matrixStack.popPose();
          }

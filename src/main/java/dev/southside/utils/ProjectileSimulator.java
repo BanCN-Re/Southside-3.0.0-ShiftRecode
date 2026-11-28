@@ -213,14 +213,14 @@ public class ProjectileSimulator {
       }
 
       EntityHitResult entityCollision = ProjectileUtil.getEntityHitResult(
-         IMinecraft.mc.level,
          IMinecraft.mc.player,
          vec,
          this.computePosition(vector),
          new AABB(this.position.x, this.position.y, this.position.z, this.position.x, this.position.y, this.position.z)
             .expandTowards(IMinecraft.mc.player.getDeltaMovement())
             .inflate(1.0),
-         ProjectileSimulator::isValidTarget
+         ProjectileSimulator::isValidTarget,
+         Double.MAX_VALUE
       );
       return (HitResult)(entityCollision == null ? hitResult : entityCollision);
    }

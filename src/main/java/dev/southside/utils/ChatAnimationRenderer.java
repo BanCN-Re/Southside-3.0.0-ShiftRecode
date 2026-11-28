@@ -144,7 +144,7 @@ public class ChatAnimationRenderer {
       context.pose().scale(f3, f3);
       context.pose().translate(4.0F, 0.0F);
       int n5 = Mth.floor((scaledWindowHeight - 40) / f3);
-      int n6 = chatHudAccessor.invokeGetMessageIndex(chatHudAccessor.invokeToChatLineX(n2), chatHudAccessor.invokeToChatLineY(n3));
+      int n6 = getMessageIndex(chatHudAccessor, toChatLineX(chatHudAccessor, n2), toChatLineY(chatHudAccessor, n3));
       double d = (Double)chatHudAccessor.getClient().options.chatOpacity().get() * 0.9 + 0.1;
       double d2 = (Double)chatHudAccessor.getClient().options.textBackgroundOpacity().get();
       double d3 = (Double)chatHudAccessor.getClient().options.chatLineSpacing().get();
@@ -165,6 +165,7 @@ public class ChatAnimationRenderer {
       float progressByIndex = chatLineAnimation.getProgressByIndex();
       float f4 = chatLineAnimation.getProgressWithOffset() * f2;
       if ((entry.getHeight() > 0 || progressByIndex > 0.1F) && f4 > 0.0F) {
+         IGameRendererExt.flushGui();
          int n9 = (int)(255.0 * d2 * f4);
          nvg.performAction(true, l -> performAction(nvg, n5, progressByIndex, progressEx, n9, l));
       }
@@ -208,7 +209,7 @@ public class ChatAnimationRenderer {
             int n9 = n - visible.addedTime();
             int n10 = Objects.hash(visible.addedTime(), visible.content());
             if (n9 < 200 || flag || !flag2) {
-               double d2 = flag ? 1.0 : ChatHudAccessor.invokeGetMessageOpacityMultiplier(n9);
+               double d2 = flag ? 1.0 : getMessageOpacityMultiplier(n9);
                int n11 = (int)(255.0 * d2 * d);
                if (n11 > 3) {
                   ChatLineAnimation chatLineAnimation2 = getChatLineAnimation(n10, n);
@@ -230,8 +231,9 @@ public class ChatAnimationRenderer {
                         int n16 = messageIndicator.indicatorColor() & 16777215 | n12 << 24;
                         context.fill(-4, n14 - n2, -2, n14, n16);
                         if (i == n5 && messageIndicator.icon() != null) {
-                           int n17 = chatHudAccessor.invokeGetIndicatorX(visible);
-                           chatHudAccessor.invokeDrawIndicatorIcon(context, n17, n15 + 9, messageIndicator.icon());
+                           int n17 = visible.getTagIconLeft(chatHudAccessor.getClient().font);
+                           GuiMessageTag.Icon icon = messageIndicator.icon();
+                           icon.draw(context, n17, n15 + 9 - icon.height - 1);
                         }
                      }
 
@@ -241,6 +243,36 @@ public class ChatAnimationRenderer {
             }
          }
       }
+   }
+
+   private static double toChatLineX(ChatHudAccessor chatHudAccessor, double d) {
+      return d / chatHudAccessor.invokeGetChatScale() - 4.0;
+   }
+
+   private static double toChatLineY(ChatHudAccessor chatHudAccessor, double d) {
+      double h = (double)chatHudAccessor.getClient().getWindow().getGuiScaledHeight() - d - 40.0;
+      return h / (chatHudAccessor.invokeGetChatScale() * chatHudAccessor.invokeGetLineHeight());
+   }
+
+   private static double getMessageOpacityMultiplier(int n) {
+      double d = (double)n / 200.0;
+      d = 1.0 - d;
+      d *= 10.0;
+      d = Mth.clamp(d, 0.0, 1.0);
+      return d * d;
+   }
+
+   private static int getMessageIndex(ChatHudAccessor chatHudAccessor, double x, double y) {
+      if (chatHudAccessor.invokeIsChatFocused()
+         && !chatHudAccessor.invokeIsChatHidden()
+         && x >= -4.0
+         && x <= (double)Mth.floor((double)chatHudAccessor.invokeGetWidth() / chatHudAccessor.invokeGetChatScale())) {
+         int idx = Mth.floor(y + (double)chatHudAccessor.getScrolledLines());
+         if (idx >= 0 && idx < chatHudAccessor.getVisibleMessages().size()) {
+            return idx;
+         }
+      }
+      return -1;
    }
 
    private static ChatAnimationRenderer.Entry getEntry(ChatHudAccessor chatHudAccessor, int n, boolean flag, boolean flag2) {

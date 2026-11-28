@@ -2,6 +2,7 @@ package dev.southside.utils;
 
 import com.google.gson.JsonObject;
 import com.google.gson.annotations.SerializedName;
+import java.net.URI;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.ClickEvent.Action;
 
@@ -49,7 +50,14 @@ public class IrcClickEvent {
    }
 
    public ClickEvent getClickEvent() {
-      return new ClickEvent(this.clickAction.clickEventAction, this.value);
+      return switch (this.clickAction) {
+         case OPEN_URL -> new ClickEvent.OpenUrl(URI.create(this.value));
+         case OPEN_FILE -> new ClickEvent.OpenFile(this.value);
+         case RUN_COMMAND -> new ClickEvent.RunCommand(this.value);
+         case SUGGEST_COMMAND -> new ClickEvent.SuggestCommand(this.value);
+         case CHANGE_PAGE -> new ClickEvent.ChangePage(Integer.parseInt(this.value));
+         case COPY_TO_CLIPBOARD -> new ClickEvent.CopyToClipboard(this.value);
+      };
    }
 
    @Override

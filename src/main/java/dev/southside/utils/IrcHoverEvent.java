@@ -19,7 +19,7 @@ public class IrcHoverEvent {
    }
 
    public HoverEvent getHoverEvent() {
-      return new HoverEvent(this.action.getHoverEventAction(), this.content.getTextEx());
+      return new HoverEvent.ShowText(this.content.getTextEx());
    }
 
    public static IrcHoverEvent getIrcHoverEvent(JsonObject json) {
@@ -38,7 +38,7 @@ public class IrcHoverEvent {
       @SerializedName("enabled")
       public final boolean enabled;
       @SerializedName("hoverEventAction")
-      public final Action<Component> hoverEventAction;
+      public final Action hoverEventAction;
 
       public static IrcHoverEvent.Mode getMode(int n) {
          for (IrcHoverEvent.Mode mode : values()) {
@@ -62,12 +62,12 @@ public class IrcHoverEvent {
          return this.enabled;
       }
 
-      Mode(boolean flag, Action<Component> action) {
+      Mode(boolean flag, Action action) {
          this.enabled = flag;
          this.hoverEventAction = action;
       }
 
-      public Action<Component> getHoverEventAction() {
+      public Action getHoverEventAction() {
          return this.hoverEventAction;
       }
 

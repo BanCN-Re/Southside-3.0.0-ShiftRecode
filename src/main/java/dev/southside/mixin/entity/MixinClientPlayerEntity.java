@@ -55,8 +55,6 @@ public abstract class MixinClientPlayerEntity extends Player {
    @Shadow
    public boolean wasSprinting;
    @Shadow
-   public boolean wasShiftKeyDown;
-   @Shadow
    private boolean autoJumpEnabled = true;
    @Shadow
    @Final
@@ -189,12 +187,12 @@ public abstract class MixinClientPlayerEntity extends Player {
       }
    }
 
-   public MixinClientPlayerEntity(Level world, BlockPos pos, float f, GameProfile gameProfile) {
-      super(world, pos, f, gameProfile);
+   public MixinClientPlayerEntity(Level world, GameProfile gameProfile) {
+      super(world, gameProfile);
    }
 
    @ModifyExpressionValue(
-      method = "aiStep()V",
+      method = "modifyInput(Lnet/minecraft/world/phys/Vec2;)Lnet/minecraft/world/phys/Vec2;",
       at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isUsingItem()Z")
    )
    private boolean modifyTickMovement(boolean flag) {
@@ -205,4 +203,35 @@ public abstract class MixinClientPlayerEntity extends Player {
 
    @Shadow
    protected abstract boolean isControlledCamera();
+
+   @org.spongepowered.asm.mixin.injection.Redirect(
+      method = "pick(Lnet/minecraft/world/entity/Entity;DDF)Lnet/minecraft/world/phys/HitResult;",
+      at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;pick(DFZ)Lnet/minecraft/world/phys/HitResult;")
+   )
+   private static net.minecraft.world.phys.HitResult redirectFindCrosshairTarget(net.minecraft.world.entity.Entity entity, double d, float f, boolean flag) {
+      Minecraft mc = Minecraft.getInstance();
+      if (entity != mc.player) {
+         return entity.pick(d, f, flag);
+      }
+
+      dev.southside.utils.Rotation currentRotation = dev.southside.utils.RotationManager.getCurrentRotation();
+      if (currentRotation == null) {
+         currentRotation = new dev.southside.utils.Rotation(entity.getViewYRot(f), entity.getViewXRot(f));
+      }
+
+      net.minecraft.world.entity.Entity cameraEntity = dev.southside.utils.RaytraceUtils.mc.cameraEntity;
+      if (cameraEntity == null) {
+         return null;
+      }
+
+      Vec3 cameraPosVec = dev.southside.utils.RaytraceUtils.mc.player.getEyePosition(f);
+      float f2 = Mth.cos(-currentRotation.yaw * (float) (Math.PI / 180.0));
+      float f3 = Mth.sin(-currentRotation.yaw * (float) (Math.PI / 180.0));
+      float f4 = Mth.cos(currentRotation.pitch * (float) (Math.PI / 180.0));
+      float f5 = Mth.sin(currentRotation.pitch * (float) (Math.PI / 180.0));
+      Vec3 vec = new Vec3(f3 * f4, -f5, f2 * f4);
+      Vec3 vec2 = cameraPosVec.add(vec.x * d, vec.y * d, vec.z * d);
+      net.minecraft.world.level.ClipContext.Fluid fluidHandling = flag ? net.minecraft.world.level.ClipContext.Fluid.ANY : net.minecraft.world.level.ClipContext.Fluid.NONE;
+      return dev.southside.utils.RaytraceUtils.mc.level.clip(new net.minecraft.world.level.ClipContext(cameraPosVec, vec2, net.minecraft.world.level.ClipContext.Block.OUTLINE, fluidHandling, cameraEntity));
+   }
 }

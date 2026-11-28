@@ -16,6 +16,7 @@ import dev.southside.utils.MovementFreezeManager;
 import dev.southside.utils.MovementUtils;
 import dev.southside.utils.heypixel.HeypixelViaversionItemTransfer;
 import io.netty.channel.Channel;
+import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
 import java.util.List;
 import java.util.concurrent.RejectedExecutionException;
@@ -58,7 +59,7 @@ public class MixinClientConnection {
    private int receivedPackets;
 
    @Shadow
-   public void send(Packet<?> packet, @Nullable PacketSendListener packetCallbacks) {
+   public void send(Packet<?> packet, @Nullable ChannelFutureListener sendListener) {
    }
 
    @Shadow
@@ -81,11 +82,11 @@ public class MixinClientConnection {
    }
 
    @Inject(
-      method = "doSendPacket(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketSendListener;Z)V",
+      method = "doSendPacket(Lnet/minecraft/network/protocol/Packet;Lio/netty/channel/ChannelFutureListener;Z)V",
       at = @At("HEAD"),
       cancellable = true
    )
-   private void beforePacketSend(Packet<?> packet, PacketSendListener packetCallbacks, boolean flag, CallbackInfo ci) {
+   private void beforePacketSend(Packet<?> packet, ChannelFutureListener packetCallbacks, boolean flag, CallbackInfo ci) {
       if (this.shouldCancelConnectionPacket(packet, TransferOrigin.SEND)) {
          ci.cancel();
       }

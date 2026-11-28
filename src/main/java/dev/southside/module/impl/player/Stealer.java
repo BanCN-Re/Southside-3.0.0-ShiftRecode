@@ -40,7 +40,6 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BowItem;
@@ -51,10 +50,8 @@ import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.PlayerHeadItem;
 import net.minecraft.world.item.ShovelItem;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.WritableBookItem;
 import net.minecraft.world.item.WrittenBookItem;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
@@ -412,11 +409,11 @@ public class Stealer extends Module {
       }
 
       if ((Boolean)invManager.switchPickaxe.getValue()) {
-         this.performAction(list, computeInt(invManager.pickaxeSlot), InventorySlotClassifier.getItemStack6(), PickaxeItem.class);
+         this.performAction(list, computeInt(invManager.pickaxeSlot), InventorySlotClassifier.getItemStack6(), InventoryUtils::isPickaxe);
       }
 
       if ((Boolean)invManager.switchAxe.getValue()) {
-         this.performAction(list, computeInt(invManager.axeSlot), InventorySlotClassifier.getItemStack(), AxeItem.class);
+         this.performAction(list, computeInt(invManager.axeSlot), InventorySlotClassifier.getItemStack(), stack -> stack.getItem() instanceof AxeItem);
       }
 
       if ((Boolean)invManager.switchRod.getValue() && !invManager.offhandItems.matches("Fishing Rod")) {
@@ -450,11 +447,11 @@ public class Stealer extends Module {
       return true;
    }
 
-   private void performAction(List<Stealer.Entry> list, int n, ItemStack stack, Class<? extends Item> clazz) {
+   private void performAction(List<Stealer.Entry> list, int n, ItemStack stack, Predicate<ItemStack> predicate) {
       ItemStack stack2 = (ItemStack)mc2.player.getInventory().items.get(n);
       if (stack != null
-         && clazz.isInstance(stack.getItem())
-         && (InventoryUtils.computeFloatEx(stack) > InventoryUtils.computeFloatEx(stack2) || !clazz.isInstance(stack2.getItem()))) {
+         && predicate.test(stack)
+         && (InventoryUtils.computeFloatEx(stack) > InventoryUtils.computeFloatEx(stack2) || !predicate.test(stack2))) {
          this.performAction(list, n, stack);
       }
    }
@@ -564,7 +561,7 @@ public class Stealer extends Module {
          }
 
          n = computeInt(
-            (Boolean)invManager.switchSword.getValue() && (stack.getItem() instanceof SwordItem || InventoryUtils.isEmptyV3(stack)),
+            (Boolean)invManager.switchSword.getValue() && (InventoryUtils.isSword(stack) || InventoryUtils.isEmptyV3(stack)),
             invManager.swordSlot,
             stack4 -> computeFloatEx(stack) > computeFloatEx(stack4)
          );
@@ -573,9 +570,9 @@ public class Stealer extends Module {
          }
 
          n = computeInt(
-            (Boolean)invManager.switchPickaxe.getValue() && stack.getItem() instanceof PickaxeItem,
+            (Boolean)invManager.switchPickaxe.getValue() && InventoryUtils.isPickaxe(stack),
             invManager.pickaxeSlot,
-            stack5 -> InventoryUtils.computeFloatEx(stack) > (stack5.getItem() instanceof PickaxeItem ? InventoryUtils.computeFloatEx(stack5) : 0.0F)
+            stack5 -> InventoryUtils.computeFloatEx(stack) > (InventoryUtils.isPickaxe(stack5) ? InventoryUtils.computeFloatEx(stack5) : 0.0F)
          );
          if (n != -1) {
             return OptionalInt.of(n);
@@ -663,7 +660,7 @@ public class Stealer extends Module {
       if (!InventorySlotClassifier.isValidItemImpl(stack) && !InventoryUtils.isEmptyV3(stack)) {
          for (int i = 0; i < genericContainerScreenHandler.getRowCount() * 9; i++) {
             ItemStack stack2 = genericContainerScreenHandler.getSlot(i).getItem();
-            if (stack.getItem() instanceof ArmorItem && stack2.getItem() instanceof ArmorItem) {
+            if (InventoryUtils.isArmor(stack) && InventoryUtils.isArmor(stack2)) {
                EquipmentSlot equipmentSlot = ((Equippable)Objects.requireNonNull((Equippable)stack.get(DataComponents.EQUIPPABLE))).slot();
                float f = InventoryUtils.computeFloat(stack);
                if (InventorySlotClassifier.computeFloat(equipmentSlot) >= f) {
@@ -673,12 +670,12 @@ public class Stealer extends Module {
                return !(f < computeFloat(stack3 -> InventoryUtils.isValid(equipmentSlot, stack3), InventoryUtils::computeFloat));
             }
 
-            if (stack.getItem() instanceof SwordItem && stack2.getItem() instanceof SwordItem) {
+            if (InventoryUtils.isSword(stack) && InventoryUtils.isSword(stack2)) {
                if (InventoryUtils.computeFloatImpl(stack2) > InventoryUtils.computeFloatImpl(stack)) {
                   return false;
                }
             } else {
-               boolean flag = stack.getItem() instanceof PickaxeItem && stack2.getItem() instanceof PickaxeItem
+               boolean flag = InventoryUtils.isPickaxe(stack) && InventoryUtils.isPickaxe(stack2)
                   || stack.getItem() instanceof AxeItem && stack2.getItem() instanceof AxeItem
                   || stack.getItem() instanceof ShovelItem && stack2.getItem() instanceof ShovelItem;
                if (flag && InventoryUtils.computeFloatEx(stack2) > InventoryUtils.computeFloatEx(stack)) {
@@ -703,18 +700,18 @@ public class Stealer extends Module {
          return true;
       }
 
-      if (item instanceof ArmorItem) {
+      if (InventoryUtils.isArmor(stack)) {
          EquipmentSlot equipmentSlot = ((Equippable)Objects.requireNonNull((Equippable)stack.get(DataComponents.EQUIPPABLE))).slot();
          return !(
             InventoryUtils.computeFloat(stack) <= computeFloat(stack2 -> InventoryUtils.isValid(equipmentSlot, stack2), InventoryUtils::computeFloat)
          );
       }
 
-      if (item instanceof SwordItem) {
+      if (InventoryUtils.isSword(stack)) {
          return !(InventoryUtils.computeFloatImpl(stack) <= computeFloat(InventoryUtils::isEmptyEx, InventoryUtils::computeFloatImpl));
       }
 
-      if (item instanceof PickaxeItem) {
+      if (InventoryUtils.isPickaxe(stack)) {
          return !(InventoryUtils.computeFloatEx(stack) <= computeFloat(InventoryUtils::isEmptyDirect, InventoryUtils::computeFloatEx));
       }
 
@@ -778,7 +775,7 @@ public class Stealer extends Module {
    }
 
    private static Stream<ItemStack> getStream() {
-      return Stream.concat(mc2.player.getInventory().items.stream(), mc2.player.getInventory().armor.stream());
+      return Stream.concat(mc2.player.getInventory().items.stream(), InventoryUtils.getArmorItems(mc2.player.getInventory()).stream());
    }
 
    private static float computeFloat(Predicate<ItemStack> predicate, Function<ItemStack, Float> fn) {
@@ -848,17 +845,17 @@ public class Stealer extends Module {
    }
 
    private static float computeFloat(ItemStack stack) {
-      return stack != null && stack.getItem() instanceof SwordItem ? InventorySlotClassifier.computeFloatDirect(stack) : InventorySlotClassifier.computeFloatImpl(stack);
+      return InventoryUtils.isSword(stack) ? InventorySlotClassifier.computeFloatDirect(stack) : InventorySlotClassifier.computeFloatImpl(stack);
    }
 
    private static float computeFloatEx(ItemStack stack) {
-      if (stack != null && !stack.isEmpty() && (stack.getItem() instanceof SwordItem || InventoryUtils.isEmptyV3(stack))) {
+      if (stack != null && !stack.isEmpty() && (InventoryUtils.isSword(stack) || InventoryUtils.isEmptyV3(stack))) {
          double d = mc2.player.getAttributes().hasAttribute(Attributes.ATTACK_DAMAGE)
             ? mc2.player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE)
             : 0.0;
          float f = 0.0F;
          f += (float)((ItemAttributeModifiers)stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY))
-            .compute(d, EquipmentSlot.MAINHAND);
+            .compute(Attributes.ATTACK_DAMAGE, d, EquipmentSlot.MAINHAND);
          int n = EnchantmentUtils.computeInt(Enchantments.SHARPNESS, stack);
          if (n > 0) {
             f += 1.25F * n;

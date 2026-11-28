@@ -416,7 +416,7 @@ public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
 
       try {
          if (super.toggled) {
-            if (Screen.isCopy(n)) {
+            if (UKeyboard.hasControlDown() && n == 67) {
                if (this.selectedText != null && this.start != 0.0F && this.end != 0.0F) {
                   Minecraft.getInstance().keyboardHandler.setClipboard(this.selectedText);
                }
@@ -424,7 +424,7 @@ public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
                return;
             }
 
-            if (Screen.isPaste(n)) {
+            if (UKeyboard.hasControlDown() && n == 86) {
                try {
                   String clipboard = Minecraft.getInstance().keyboardHandler.getClipboard();
                   this.commitText(clipboard);
@@ -451,7 +451,7 @@ public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
                   return;
                }
 
-               if (Screen.isSelectAll(n)) {
+               if (n == 65) {
                   this.prevCaret = 0;
                   this.caretPos = this.input.length();
                   this.start = !this.centered ? this.x + 12.0F : this.x + super.width / 2.0F - this.computeFloat(this.vg, this.input) / 2.0F;
@@ -469,7 +469,7 @@ public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
                   return;
                }
 
-               if (Screen.isCut(n)) {
+               if (n == 88) {
                   if (this.selectedText == null || this.start == 0.0F || this.end == 0.0F) {
                      return;
                   }

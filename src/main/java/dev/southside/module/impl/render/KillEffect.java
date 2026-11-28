@@ -110,7 +110,7 @@ public class KillEffect extends Module {
             mc2.execute(() -> {
                if (this.isEnabled() && mc2.level == world) {
                   LightningBolt lightningEntity = new LightningBolt(EntityType.LIGHTNING_BOLT, world);
-                  lightningEntity.moveTo(pos.x, pos.y, pos.z);
+                  lightningEntity.snapTo(pos.x, pos.y, pos.z);
                   world.addEntity(lightningEntity);
                }
             });

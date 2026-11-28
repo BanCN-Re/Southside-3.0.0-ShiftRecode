@@ -4,6 +4,7 @@ import cc.polyfrost.oneconfig.config.data.InfoType;
 import cc.polyfrost.oneconfig.utils.IOUtils;
 import cc.polyfrost.oneconfig.utils.NetworkUtils;
 import com.google.gson.annotations.SerializedName;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.PhaseEvent;
@@ -26,12 +27,18 @@ import dev.southside.utils.OneConfigGui;
 import java.awt.Color;
 import java.nio.ByteBuffer;
 import java.util.function.LongConsumer;
+import net.minecraft.client.Minecraft;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.nanovg.NanoVGGL3;
 import org.lwjgl.opengl.GL11C;
+import org.lwjgl.opengl.GL13C;
+import org.lwjgl.opengl.GL14C;
+import org.lwjgl.opengl.GL20C;
+import org.lwjgl.opengl.GL30C;
+import org.lwjgl.opengl.GL33C;
 
 public final class NanoVGHelperImpl implements NanoVGHelper {
    @SerializedName("nvgContext")
@@ -60,18 +67,24 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
    }
 
    private void runTask(Runnable action) {
+      if (dev.southside.Southside.INSTANCE != null && dev.southside.Southside.INSTANCE.getShutdownStarted().get()) {
+         return;
+      }
       this.nvgFrameActive = true;
-      if (this.nvgContext == -1L) {
-         this.nvgContext = NanoVGGL3.nvgCreate(1);
-         if (this.nvgContext == -1L) {
+      if (NanoVGContext.timestamp > 0L) {
+         this.nvgContext = NanoVGContext.timestamp;
+      } else if (this.nvgContext <= 0L) {
+         this.nvgContext = NanoVGGL3.nvgCreate(3);
+         NanoVGContext.timestamp = this.nvgContext;
+         if (this.nvgContext <= 0L) {
             throw new RuntimeException("Failed to create nvg context");
          }
       }
 
       try {
          OneConfigPlatform.getGLPlatform().runTask(action);
-      } catch (Exception e) {
-         e.printStackTrace();
+      } catch (Throwable e) {
+         dev.southside.Southside.LOGGER.error("NanoVG render error", e);
       }
 
       this.performAction();
@@ -92,9 +105,31 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
 
    private void performAction(float f, float f2, float f3, LongConsumer callback) {
       long nvgContext2 = this.nvgContext;
+      if (nvgContext2 <= 0L) {
+         return;
+      }
       GlStateStack.pushState();
 
       try {
+         RenderTarget mainTarget = Minecraft.getInstance().getMainRenderTarget();
+         if (mainTarget != null) {
+            int fboId = GlHelper.getFboId(mainTarget);
+            if (fboId > 0) {
+               GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, fboId);
+               GL11C.glViewport(0, 0, mainTarget.width, mainTarget.height);
+               if (mainTarget.useStencil) {
+                  GL11C.glDisable(GL11C.GL_SCISSOR_TEST);
+                  GL11C.glClearStencil(0);
+                  GL11C.glStencilMask(0xFF);
+                  GL11C.glClear(GL11C.GL_STENCIL_BUFFER_BIT);
+               }
+            }
+         }
+         GL13C.glActiveTexture(GL13C.GL_TEXTURE0);
+         GL33C.glBindSampler(0, 0);
+         GL20C.glBlendEquationSeparate(GL14C.GL_FUNC_ADD, GL14C.GL_FUNC_ADD);
+         GL11C.glPolygonMode(GL11C.GL_FRONT_AND_BACK, GL11C.GL_FILL);
+
          NanoVG.nvgSave(nvgContext2);
 
          try {

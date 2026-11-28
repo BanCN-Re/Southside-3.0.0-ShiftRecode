@@ -16,7 +16,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.Gui;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -48,12 +48,6 @@ public abstract class MixinInGameHud {
    @Shadow
    @Final
    private static Identifier HOTBAR_ATTACK_INDICATOR_PROGRESS_SPRITE;
-   @Shadow
-   @Final
-   private static Identifier EXPERIENCE_BAR_BACKGROUND_SPRITE;
-   @Shadow
-   @Final
-   private static Identifier EXPERIENCE_BAR_PROGRESS_SPRITE;
    @Shadow
    @Final
    private static Identifier FOOD_EMPTY_HUNGER_SPRITE;
@@ -141,6 +135,7 @@ public abstract class MixinInGameHud {
       HUD hud = Southside.INSTANCE.getModuleManager().getModule(HUD.class);
       Player cameraPlayer = this.getCameraPlayer();
       if (cameraPlayer != null) {
+         dev.southside.utils.IGameRendererExt.flushGui();
          int n = context.guiWidth() / 2;
          int n2 = n - 99;
          int n3 = context.guiHeight() - 25;
@@ -172,9 +167,9 @@ public abstract class MixinInGameHud {
                int n7 = n3 + 2;
                int n8 = cameraPlayer.getMainArm() == HumanoidArm.RIGHT ? n2 - 22 : n + 99 + 6;
                int n9 = (int)(attackCooldownProgress * 19.0F);
-               context.blitSprite(RenderType::guiTextured, HOTBAR_ATTACK_INDICATOR_BACKGROUND_SPRITE, n8, n7, 18, 18);
+               context.blitSprite(RenderPipelines.GUI_TEXTURED, HOTBAR_ATTACK_INDICATOR_BACKGROUND_SPRITE, n8, n7, 18, 18);
                context.blitSprite(
-                  RenderType::guiTextured, HOTBAR_ATTACK_INDICATOR_PROGRESS_SPRITE, 18, 18, 0, 18 - n9, n8, n7 + 18 - n9, 18, n9
+                  RenderPipelines.GUI_TEXTURED, HOTBAR_ATTACK_INDICATOR_PROGRESS_SPRITE, 18, 18, 0, 18 - n9, n8, n7 + 18 - n9, 18, n9
                );
             }
          }
@@ -265,7 +260,7 @@ public abstract class MixinInGameHud {
                int n11 = n2 + i * 8;
                int n12 = i * 2 + 1;
                Identifier id = n12 < armor ? ARMOR_FULL_SPRITE : (n12 == armor ? ARMOR_HALF_SPRITE : ARMOR_EMPTY_SPRITE);
-               context.blitSprite(RenderType::guiTextured, id, n11, n8, 9, 9);
+               context.blitSprite(RenderPipelines.GUI_TEXTURED, id, n11, n8, 9, 9);
             }
          }
 
@@ -300,11 +295,11 @@ public abstract class MixinInGameHud {
                }
 
                int n14 = n3 - j * 8 - 9;
-               context.blitSprite(RenderType::guiTextured, id2, n14, n13, 9, 9);
+               context.blitSprite(RenderPipelines.GUI_TEXTURED, id2, n14, n13, 9, 9);
                if (j * 2 + 1 < foodLevel) {
-                  context.blitSprite(RenderType::guiTextured, id4, n14, n13, 9, 9);
+                  context.blitSprite(RenderPipelines.GUI_TEXTURED, id4, n14, n13, 9, 9);
                } else if (j * 2 + 1 == foodLevel) {
-                  context.blitSprite(RenderType::guiTextured, id3, n14, n13, 9, 9);
+                  context.blitSprite(RenderPipelines.GUI_TEXTURED, id3, n14, n13, 9, 9);
                }
             }
 
@@ -325,7 +320,7 @@ public abstract class MixinInGameHud {
 
             for (int k = 0; k < n16 + n17; k++) {
                Identifier id5 = k < n16 ? AIR_SPRITE : AIR_POPPING_SPRITE;
-               context.blitSprite(RenderType::guiTextured, id5, n3 - k * 8 - 9, n9, 9, 9);
+               context.blitSprite(RenderPipelines.GUI_TEXTURED, id5, n3 - k * 8 - 9, n9, 9, 9);
             }
          }
 
@@ -347,39 +342,37 @@ public abstract class MixinInGameHud {
       }
    }
 
-   /**
-    * @author 尹宣语
-    * @reason 尹宣语
-    */
-   @Overwrite
-   private void renderExperienceBar(GuiGraphics context, int n) {
+   @Inject(method = "renderContextualInfoBarBackground(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V", at = @At("HEAD"), cancellable = true)
+   private void onRenderContextualInfoBarBackground(GuiGraphics context, DeltaTracker deltaTracker, CallbackInfo ci) {
       HUD hud = Southside.INSTANCE.getModuleManager().getModule(HUD.class);
-      boolean flag = hud.hotbar.getValue();
-      if (this.minecraft.player.getXpNeededForNextLevel() > 0) {
-         Profiler.get().push("expBar");
+      if (hud.isEnabled() && hud.hotbar.getValue() && this.minecraft.gameMode != null && this.minecraft.gameMode.hasExperience() && this.minecraft.player != null && this.minecraft.player.getXpNeededForNextLevel() > 0) {
+         int n = context.guiWidth() / 2 - 91;
          int n2 = (int)(this.minecraft.player.experienceProgress * 183.0F);
          int n3 = context.guiHeight() - 32;
-         if (!flag) {
-            n3 += 3;
-         }
+         this.renderCustomExperienceBar(n, n3, n2, this.minecraft.player.experienceLevel);
+         ci.cancel();
+      }
+   }
 
-         if (flag) {
-            this.renderCustomExperienceBar(n, n3, n2, this.minecraft.player.experienceLevel);
-         } else {
-            context.blitSprite(RenderType::guiTextured, EXPERIENCE_BAR_BACKGROUND_SPRITE, n, n3, 182, 5);
-            if (n2 > 0) {
-               context.blitSprite(RenderType::guiTextured, EXPERIENCE_BAR_PROGRESS_SPRITE, 182, 5, 0, 0, n, n3, n2, 5);
-            }
+   @Inject(method = "renderContextualInfoBar(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V", at = @At("HEAD"), cancellable = true)
+   private void onRenderContextualInfoBar(GuiGraphics context, DeltaTracker deltaTracker, CallbackInfo ci) {
+      HUD hud = Southside.INSTANCE.getModuleManager().getModule(HUD.class);
+      if (hud.isEnabled() && hud.hotbar.getValue() && this.minecraft.gameMode != null && this.minecraft.gameMode.hasExperience() && this.minecraft.player != null && this.minecraft.player.getXpNeededForNextLevel() > 0) {
+         ci.cancel();
+      }
+   }
 
-            this.renderVanillaExperienceLevel(context);
-         }
-
-         Profiler.get().pop();
+   @Inject(method = "renderExperienceLevel(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V", at = @At("HEAD"), cancellable = true)
+   private void onRenderExperienceLevel(GuiGraphics context, DeltaTracker deltaTracker, CallbackInfo ci) {
+      HUD hud = Southside.INSTANCE.getModuleManager().getModule(HUD.class);
+      if (hud.isEnabled() && hud.hotbar.getValue() && this.minecraft.gameMode != null && this.minecraft.gameMode.hasExperience()) {
+         ci.cancel();
       }
    }
 
    @Unique
    private void renderCustomExperienceBar(int n, int n2, int n3, int n4) {
+      dev.southside.utils.IGameRendererExt.flushGui();
       NanoVGHelper.INSTANCE.performAction(true, l -> {
          NanoVGHelper.INSTANCE.drawRoundedRect(l, n, n2, 182.0F, 4.0F, -13421773, 1.0F);
          if (n3 > 0) {

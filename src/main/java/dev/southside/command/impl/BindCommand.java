@@ -39,7 +39,7 @@ public class BindCommand extends Command {
          if (!keyBinds.isEmpty()) {
             int first = (Integer)keyBinds.getFirst();
             if (first != 0 && first != -1) {
-               this.applyTextImpl("- {}: {}", module.getNameKey(), InputConstants.getKey(first, 0).getDisplayName().getString());
+               this.applyTextImpl("- {}: {}", module.getNameKey(), InputConstants.getKey(new net.minecraft.client.input.KeyEvent(first, 0, 0)).getDisplayName().getString());
                flag = true;
             }
          }

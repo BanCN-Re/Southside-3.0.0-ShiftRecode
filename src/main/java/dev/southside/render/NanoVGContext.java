@@ -6,6 +6,10 @@ public class NanoVGContext {
    public static long timestamp;
 
    public static void delete() {
-      NanoVGGL3.nvgDelete(timestamp);
+      if (timestamp != 0L) {
+         long ctx = timestamp;
+         timestamp = 0L;
+         NanoVGGL3.nvgDelete(ctx);
+      }
    }
 }

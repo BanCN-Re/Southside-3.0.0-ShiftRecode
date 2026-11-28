@@ -21,6 +21,7 @@ import net.minecraft.world.scores.Objective;
 import net.minecraft.world.scores.PlayerScoreEntry;
 import net.minecraft.world.scores.PlayerTeam;
 import net.minecraft.world.scores.Scoreboard;
+import org.joml.Matrix3x2fStack;
 
 public class ScoreBoardHud extends Hud {
    private static final Component COLON_TEXT = Component.literal(": ");

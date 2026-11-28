@@ -1,15 +1,17 @@
 package dev.southside.utils;
 
 import dev.southside.module.impl.world.Scaffold;
+import java.util.List;
 import java.util.Objects;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.ItemTags;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ArrowItem;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BlockItem;
@@ -19,10 +21,8 @@ import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.PlayerHeadItem;
 import net.minecraft.world.item.ShovelItem;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.equipment.EquipmentAssets;
@@ -64,8 +64,38 @@ public class InventoryUtils {
       return !stack.isEmpty() && stack.getItem() == item;
    }
 
+   public static boolean isSword(ItemStack stack) {
+      return stack != null && !stack.isEmpty() && stack.is(ItemTags.SWORDS);
+   }
+
+   public static boolean isSword(Item item) {
+      return item != null && item.getDefaultInstance().is(ItemTags.SWORDS);
+   }
+
+   public static boolean isPickaxe(ItemStack stack) {
+      return stack != null && !stack.isEmpty() && stack.is(ItemTags.PICKAXES);
+   }
+
+   public static boolean isPickaxe(Item item) {
+      return item != null && item.getDefaultInstance().is(ItemTags.PICKAXES);
+   }
+
+   public static boolean isArmor(ItemStack stack) {
+      return stack != null
+         && !stack.isEmpty()
+         && (stack.is(ItemTags.HEAD_ARMOR) || stack.is(ItemTags.CHEST_ARMOR) || stack.is(ItemTags.LEG_ARMOR) || stack.is(ItemTags.FOOT_ARMOR));
+   }
+
+   public static boolean isArmor(Item item) {
+      return item != null && isArmor(item.getDefaultInstance());
+   }
+
+   public static List<ItemStack> getArmorItems(Inventory inventory) {
+      return List.of(inventory.getItem(36), inventory.getItem(37), inventory.getItem(38), inventory.getItem(39));
+   }
+
    public static boolean isEmptyEx(ItemStack stack) {
-      return !stack.isEmpty() && stack.getItem() instanceof SwordItem;
+      return isSword(stack);
    }
 
    public static boolean isEmptyAlt(ItemStack stack) {
@@ -77,7 +107,7 @@ public class InventoryUtils {
    }
 
    public static boolean isEmptyDirect(ItemStack stack) {
-      return !stack.isEmpty() && stack.getItem() instanceof PickaxeItem && isEmpty(stack);
+      return isPickaxe(stack) && isEmpty(stack);
    }
 
    public static boolean isEmptySafe(ItemStack stack) {
@@ -113,8 +143,7 @@ public class InventoryUtils {
    }
 
    public static boolean isValid(EquipmentSlot equipmentSlot, ItemStack stack) {
-      return !stack.isEmpty()
-         && stack.getItem() instanceof ArmorItem
+      return isArmor(stack)
          && ((Equippable)Objects.requireNonNull((Equippable)stack.get(DataComponents.EQUIPPABLE))).slot() == equipmentSlot;
    }
 
@@ -184,7 +213,7 @@ public class InventoryUtils {
    public static float computeFloat(ItemStack stack) {
       if (stack != null && !stack.isEmpty()) {
          int n = 0;
-         if (stack.getItem() instanceof ArmorItem) {
+         if (isArmor(stack)) {
             Equippable equippableComponent = (Equippable)stack.get(DataComponents.EQUIPPABLE);
             ResourceKey registryKey = equippableComponent == null ? null : (ResourceKey)equippableComponent.assetId().orElse(null);
             if (EquipmentAssets.LEATHER.equals(registryKey)) {
@@ -212,7 +241,7 @@ public class InventoryUtils {
    public static float computeFloatEx(ItemStack stack) {
       if (stack != null && !stack.isEmpty() && !isValidItemSafe(stack) && !isEmptyV3(stack)) {
          float f = 0.0F;
-         if (stack.getItem() instanceof PickaxeItem) {
+         if (isPickaxe(stack)) {
             f += stack.getDestroySpeed(Blocks.STONE.defaultBlockState());
          } else if (stack.getItem() instanceof AxeItem) {
             f += stack.getDestroySpeed(Blocks.OAK_LOG.defaultBlockState());
@@ -245,13 +274,13 @@ public class InventoryUtils {
       ItemAttributeModifiers orDefault = (ItemAttributeModifiers)stack.getOrDefault(
          DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY
       );
-      return (float)orDefault.compute(d, EquipmentSlot.MAINHAND);
+      return (float)orDefault.compute(Attributes.ATTACK_DAMAGE, d, EquipmentSlot.MAINHAND);
    }
 
    public static float computeFloatImpl(ItemStack stack) {
       if (stack != null && !stack.isEmpty()) {
          float f = 0.0F;
-         if (stack.getItem() instanceof SwordItem) {
+         if (isSword(stack)) {
             f += computeFloatAlt(stack);
          }
 

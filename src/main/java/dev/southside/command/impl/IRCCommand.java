@@ -69,8 +69,7 @@ public class IRCCommand extends Command {
                   Style.EMPTY
                      .withColor(ChatFormatting.GREEN)
                      .withHoverEvent(
-                        new HoverEvent(
-                           Action.SHOW_TEXT,
+                        new HoverEvent.ShowText(
                            Component.literal("")
                               .withStyle(ChatFormatting.GRAY)
                               .append("name: ")

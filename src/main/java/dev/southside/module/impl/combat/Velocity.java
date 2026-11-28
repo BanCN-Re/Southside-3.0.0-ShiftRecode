@@ -420,7 +420,7 @@ public class Velocity extends Module {
          if (packet instanceof ClientboundSetEntityMotionPacket entityVelocityUpdateS2CPacket && entityVelocityUpdateS2CPacket.getId() == Module.mc.player.getId() && this.fireballCooldownTicks <= 0) {
             boolean flag = Southside.INSTANCE.getModuleManager().getModule(KillAura.class).isEnabled()
                && !AutoGApple.activeValue
-               && new Vec3(entityVelocityUpdateS2CPacket.getXa(), 0.0, entityVelocityUpdateS2CPacket.getZa()).length() >= this.targetHorizontalSpeed.getCurrentValue();
+               && new Vec3(entityVelocityUpdateS2CPacket.getMovement().x, 0.0, entityVelocityUpdateS2CPacket.getMovement().z).length() >= this.targetHorizontalSpeed.getCurrentValue();
             if (flag && !NoSlow.activeValue) {
                activeValue = true;
                this.heldVelocityPacket = entityVelocityUpdateS2CPacket;

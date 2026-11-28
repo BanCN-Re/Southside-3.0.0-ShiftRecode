@@ -3,6 +3,7 @@ package dev.southside;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.annotations.SerializedName;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import dev.southside.auth.IrcClient;
@@ -59,6 +60,7 @@ import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.loading.FMLPaths;
+import net.neoforged.neoforge.client.event.ConfigureMainRenderTargetEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.lwjgl.nanovg.NanoVG;
@@ -108,7 +110,9 @@ public class Southside implements IMinecraft {
 
          IrcClient.getINSTANCE().performAction();
          this.scheduler.shutdownNow();
-         NanoVGContext.delete();
+         if (RenderSystem.isOnRenderThread()) {
+            NanoVGContext.delete();
+         }
          OneConfigEventManager.INSTANCE.performActionEx();
       }
    }
@@ -225,6 +229,7 @@ public class Southside implements IMinecraft {
       modEventBus.addListener(SouthsideSounds::onRegister);
       modEventBus.addListener(HiddenItemsKit::onRegister);
       modEventBus.addListener(this::onClientSetup);
+      modEventBus.addListener((ConfigureMainRenderTargetEvent event) -> event.enableStencil());
    }
 
    public void setInitialized(boolean flag) {

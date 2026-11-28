@@ -2,11 +2,11 @@ package dev.southside.utils.network;
 
 import net.minecraft.ReportedException;
 import net.minecraft.network.PacketListener;
+import net.minecraft.network.PacketProcessor;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 import net.minecraft.server.RunningOnDifferentThreadException;
-import net.minecraft.util.thread.BlockableEventLoop;
 import org.slf4j.Logger;
 
 public class ProtectionUtils {
@@ -22,9 +22,9 @@ public class ProtectionUtils {
       }
    }
 
-   public static <T extends PacketListener> void onEnsureRunningOnSameThread(Logger logger, Packet<T> packet, T val, BlockableEventLoop<?> threadExecutor) throws RunningOnDifferentThreadException {
-      if (!threadExecutor.isSameThread()) {
-         threadExecutor.executeIfPossible(() -> handleTeamPacketSafely(val, packet, logger));
+   public static <T extends PacketListener> void onEnsureRunningOnSameThread(Logger logger, Packet<T> packet, T val, PacketProcessor packetProcessor) throws RunningOnDifferentThreadException {
+      if (!packetProcessor.isSameThread()) {
+         packetProcessor.scheduleIfPossible(() -> handleTeamPacketSafely(val, packet, logger));
          throw RunningOnDifferentThreadException.RUNNING_ON_DIFFERENT_THREAD;
       }
    }

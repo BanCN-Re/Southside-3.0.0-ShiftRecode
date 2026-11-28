@@ -1,6 +1,7 @@
 package dev.southside.utils;
 
 import com.google.gson.annotations.SerializedName;
+import java.awt.Color;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.player.AbstractClientPlayer;

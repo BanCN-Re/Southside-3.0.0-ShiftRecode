@@ -23,7 +23,7 @@ public class ReportUtils {
       if (mc.player != null && mc.player.connection != null) {
          active = true;
          Southside.INSTANCE.getEventBus().subscribeClass(ReportUtils.class);
-         mc.player.connection.sendUnsignedCommand("report " + text);
+         mc.player.connection.sendCommand("report " + text);
          applyText("Sending report for " + text + "...", null);
       } else {
          applyText("Player is not in game.", ChatFormatting.RED);

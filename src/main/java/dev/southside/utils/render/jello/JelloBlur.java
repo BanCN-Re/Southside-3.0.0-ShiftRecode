@@ -22,7 +22,7 @@ public class JelloBlur implements IMinecraft {
    }
 
    public static boolean isValid(RenderTarget framebuffer2) {
-      return framebuffer2 == null || framebuffer2.width != mc.getWindow().getScreenWidth() || framebuffer2.height != mc.getWindow().getScreenHeight();
+      return framebuffer2 == null || framebuffer2.width != mc.getWindow().getWidth() || framebuffer2.height != mc.getWindow().getHeight();
    }
 
    public static void startBlend() {
@@ -58,8 +58,8 @@ public class JelloBlur implements IMinecraft {
       framebufferList.add(framebuffer = getFramebuffer(null));
 
       for (int i = 1; i <= f; i++) {
-         int w = Math.max(1, (int)(mc.getWindow().getScreenWidth() / Math.pow(2.0, i)));
-         int h = Math.max(1, (int)(mc.getWindow().getScreenHeight() / Math.pow(2.0, i)));
+         int w = Math.max(1, (int)(mc.getWindow().getWidth() / Math.pow(2.0, i)));
+         int h = Math.max(1, (int)(mc.getWindow().getHeight() / Math.pow(2.0, i)));
          TextureTarget simpleFramebuffer = new TextureTarget("Southside JelloBlur " + i, w, h, false);
          GlStateManager._bindTexture(GlHelper.getColorTexId(simpleFramebuffer));
          GlStateManager._texParameter(3553, 10241, 9729);
@@ -72,12 +72,12 @@ public class JelloBlur implements IMinecraft {
    }
 
    public static RenderTarget createFrameBuffer(RenderTarget framebuffer2, boolean flag) {
-      if (isValid(framebuffer2) && mc.getWindow().getScreenWidth() != 0 && mc.getWindow().getScreenHeight() != 0) {
+      if (isValid(framebuffer2) && mc.getWindow().getWidth() != 0 && mc.getWindow().getHeight() != 0) {
          if (framebuffer2 != null) {
             framebuffer2.destroyBuffers();
          }
 
-         return new TextureTarget("Southside JelloBlur", mc.getWindow().getScreenWidth(), mc.getWindow().getScreenHeight(), flag);
+         return new TextureTarget("Southside JelloBlur", mc.getWindow().getWidth(), mc.getWindow().getHeight(), flag);
       } else {
          return framebuffer2;
       }
@@ -88,15 +88,15 @@ public class JelloBlur implements IMinecraft {
    }
 
    public static void renderRectBlur(float f, float f2, float f3, float f4, int n, int n2, float f5) {
-      if (mc.getWindow().getScreenWidth() != 0
-         && mc.getWindow().getScreenHeight() != 0
-         && (count != n2 || framebuffer.width != mc.getWindow().getScreenWidth() || framebuffer.height != mc.getWindow().getScreenHeight())) {
+      if (mc.getWindow().getWidth() != 0
+         && mc.getWindow().getHeight() != 0
+         && (count != n2 || framebuffer.width != mc.getWindow().getWidth() || framebuffer.height != mc.getWindow().getHeight())) {
          setProgress(n2);
          count = n2;
       }
 
       int n3 = (int)(f * mc.getWindow().getGuiScale());
-      int n4 = (int)((int)(mc.getWindow().getScreenHeight() - f4 * mc.getWindow().getGuiScale()) - f2 * mc.getWindow().getGuiScale());
+      int n4 = (int)((int)(mc.getWindow().getHeight() - f4 * mc.getWindow().getGuiScale()) - f2 * mc.getWindow().getGuiScale());
 
       try {
          renderFBO(framebufferList.get(1), GlHelper.getColorTexId(mc.getMainRenderTarget()), kawaseDown, f5);

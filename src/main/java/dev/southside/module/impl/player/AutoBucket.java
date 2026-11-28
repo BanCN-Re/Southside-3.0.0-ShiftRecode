@@ -186,21 +186,21 @@ public class AutoBucket extends Module {
       }
 
       float f = ((Number)this.minDistance.getValue()).floatValue();
-      if (mc2.player.hasEffect(MobEffects.JUMP)) {
-         MobEffectInstance statusEffect = mc2.player.getEffect(MobEffects.JUMP);
+      if (mc2.player.hasEffect(MobEffects.JUMP_BOOST)) {
+         MobEffectInstance statusEffect = mc2.player.getEffect(MobEffects.JUMP_BOOST);
          if (statusEffect != null) {
             f += statusEffect.getAmplifier() + 1;
          }
       }
 
-      return mc2.player.fallDistance > f && !mc2.player.isInWaterOrBubble();
+      return mc2.player.fallDistance > f && !mc2.player.isInWater();
    }
 
    private boolean isValidDirect() {
       return (Boolean)this.antiFire.getValue()
          && mc2.player.isOnFire()
          && !mc2.player.hasEffect(MobEffects.FIRE_RESISTANCE)
-         && !mc2.player.isInWaterOrBubble()
+         && !mc2.player.isInWater()
          && !this.isValidSafe()
          && this.fireballCooldownTicks <= 0;
    }

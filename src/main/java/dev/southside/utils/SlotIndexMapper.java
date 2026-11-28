@@ -6,6 +6,7 @@ import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen.ItemPickerMenu;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.equine.AbstractChestedHorse;
 import net.minecraft.world.entity.animal.equine.AbstractHorse;
 import net.minecraft.world.entity.animal.equine.Horse;
@@ -238,7 +239,8 @@ public class SlotIndexMapper implements IMinecraft {
    }
 
    public static int computeInt(AbstractContainerMenu handler, int n) {
-      AbstractHorse entity = ((IHorseScreenHandler)handler).getEntity();
+      LivingEntity mount = ((IHorseScreenHandler)handler).getMount();
+      AbstractHorse entity = mount instanceof AbstractHorse horse ? horse : null;
       if (entity instanceof Llama llamaEntity) {
          return computeInt(n, 3 + 3 * llamaEntity.getStrength());
       } else if (entity instanceof Horse || entity instanceof SkeletonHorse || entity instanceof ZombieHorse) {

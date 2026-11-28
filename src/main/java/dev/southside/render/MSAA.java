@@ -72,10 +72,19 @@ public class MSAA {
    }
 
    public static void runTask(Runnable action) {
+      RenderTarget mainTarget = Minecraft.getInstance().getMainRenderTarget();
       if ((Boolean)Renders.INSTANCE.msaa.getValue()) {
-         use(Math.min(16, DEFAULT_INT), Minecraft.getInstance().getMainRenderTarget(), action);
+         use(Math.min(16, DEFAULT_INT), mainTarget, action);
       } else {
-         action.run();
+         int prevDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+         int prevRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+         GlHelper.bindWrite(mainTarget, true);
+         try {
+            action.run();
+         } finally {
+            GlStateManager._glBindFramebuffer(36009, prevDraw);
+            GlStateManager._glBindFramebuffer(36008, prevRead);
+         }
       }
    }
 

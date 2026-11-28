@@ -37,7 +37,7 @@ public class KeybindingArgumentType implements ArgumentType<KeybindingArgumentTy
       try {
          MethodHandle methodHandle = MethodHandles.publicLookup().findStaticGetter(GLFW.class, "GLFW_KEY_" + text.toUpperCase(Locale.ENGLISH), int.class);
          int n = (int)methodHandle.invoke();
-         return new KeybindingArgumentType.Entry(n, InputConstants.getKey(n, 0).getDisplayName().getString());
+         return new KeybindingArgumentType.Entry(n, InputConstants.getKey(new net.minecraft.client.input.KeyEvent(n, 0, 0)).getDisplayName().getString());
       } catch (Throwable e) {
          throw INVALID_KEY.createWithContext(reader, text);
       }

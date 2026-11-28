@@ -168,7 +168,7 @@ public class InventoryMove extends Module {
          && !mc2.player.isShiftKeyDown()
          && !mc2.player.isUsingItem()
          && !mc2.player.horizontalCollision
-         && mc2.player.input.forwardImpulse > 0.0F
+         && mc2.player.input.getMoveVector().y > 0.0F
          && KeyBindHandler.isValid(mc2.options.keyUp);
    }
 

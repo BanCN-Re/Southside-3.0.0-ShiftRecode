@@ -65,7 +65,7 @@ public class MixinClientPlayNetworkHandler {
       method = "handlePlayerAbilities",
       at = @At(
          value = "INVOKE",
-         target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/util/thread/BlockableEventLoop;)V",
+         target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V",
          shift = Shift.AFTER
       )
    )
@@ -77,7 +77,7 @@ public class MixinClientPlayNetworkHandler {
       method = "handleGameEvent",
       at = @At(
          value = "INVOKE",
-         target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/util/thread/BlockableEventLoop;)V",
+         target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V",
          shift = Shift.AFTER
       )
    )
@@ -89,7 +89,7 @@ public class MixinClientPlayNetworkHandler {
       method = "handleRespawn",
       at = @At(
          value = "INVOKE",
-         target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/util/thread/BlockableEventLoop;)V",
+         target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V",
          shift = Shift.AFTER
       )
    )
@@ -101,7 +101,7 @@ public class MixinClientPlayNetworkHandler {
       method = "handleMovePlayer",
       at = @At(
          value = "INVOKE",
-         target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/util/thread/BlockableEventLoop;)V",
+         target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V",
          shift = Shift.AFTER
       ),
       cancellable = true
@@ -139,7 +139,7 @@ public class MixinClientPlayNetworkHandler {
       method = "handleConfigurationStart(Lnet/minecraft/network/protocol/game/ClientboundStartConfigurationPacket;)V",
       at = @At(
          value = "INVOKE",
-         target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/util/thread/BlockableEventLoop;)V",
+         target = "Lnet/minecraft/network/protocol/PacketUtils;ensureRunningOnSameThread(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V",
          shift = Shift.AFTER
       )
    )
@@ -198,11 +198,11 @@ public class MixinClientPlayNetworkHandler {
    private static void onSetPositionHead(PositionMoveRotation playerPosition, Set<Relative> set, Entity entity, boolean flag, CallbackInfoReturnable<Boolean> cir) {
       if (entity instanceof RemotePlayer otherClientPlayerEntity) {
          IEntityInterpolation ientityinterpolation = (IEntityInterpolation)otherClientPlayerEntity;
-         PositionMoveRotation playerPosition2 = PositionMoveRotation.ofEntityUsingLerpTarget(entity);
+         PositionMoveRotation playerPosition2 = PositionMoveRotation.of(entity);
          PositionMoveRotation playerPosition3 = PositionMoveRotation.calculateAbsolute(playerPosition2, playerPosition, set);
          boolean flag2 = playerPosition2.position().distanceToSqr(playerPosition3.position()) > 4096.0;
          if (flag && !flag2) {
-            entity.lerpTo(playerPosition3.position().x(), playerPosition3.position().y(), playerPosition3.position().z(), playerPosition3.yRot(), playerPosition3.xRot(), 3);
+            entity.getInterpolation().interpolateTo(playerPosition3.position(), playerPosition3.yRot(), playerPosition3.xRot());
             entity.setDeltaMovement(playerPosition3.deltaMovement());
             cir.setReturnValue(true);
          } else {

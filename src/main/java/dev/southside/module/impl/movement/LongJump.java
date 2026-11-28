@@ -105,10 +105,7 @@ public class LongJump extends Module {
                if (!(packet instanceof ClientboundPlayerPositionPacket)) {
                   if (flag) {
                      ClientboundSetEntityMotionPacket entityVelocityUpdateS2CPacket2 = (ClientboundSetEntityMotionPacket)packet;
-                     double velocityX = entityVelocityUpdateS2CPacket2.getXa();
-                     double velocityY = entityVelocityUpdateS2CPacket2.getYa();
-                     double velocityZ = entityVelocityUpdateS2CPacket2.getZa();
-                     this.knockbackMagnitudes.add(Math.sqrt(velocityX * velocityX + velocityY * velocityY + velocityZ * velocityZ));
+                     this.knockbackMagnitudes.add(entityVelocityUpdateS2CPacket2.getMovement().length());
                   }
 
                   this.bufferedPackets.addLast(new LongJump.Entry(packet, flag));
@@ -171,7 +168,7 @@ public class LongJump extends Module {
             this.checkInitialMovement = false;
          }
 
-         long handle = mc2.getWindow().getWindow();
+         long handle = mc2.getWindow().handle();
          boolean flag = GLFW.glfwGetMouseButton(handle, 3) == 1;
          if (flag && !this.mouse4WasPressed && !this.usingFireCharge && this.fireChargeStage == LongJump.Mode.IDLE) {
             int n = this.computeInt();

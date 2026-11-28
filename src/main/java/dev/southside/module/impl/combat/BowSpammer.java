@@ -408,7 +408,7 @@ public class BowSpammer extends Module {
    }
 
    public Rotation computeRotation(LivingEntity living) {
-      Vec3 vec = new Vec3(living.lerpTargetX(), living.lerpTargetY(), living.lerpTargetZ());
+      Vec3 vec = living.getInterpolation().position();
       double dist = Module.mc.player.distanceTo(living);
       double x = vec.x;
       double z = vec.z;

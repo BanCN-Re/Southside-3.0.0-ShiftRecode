@@ -192,7 +192,7 @@ public class NameTags extends Module {
    }
 
    private void draw(long l, LivingEntity living, float f, Vec2 vec2, String text) {
-      double dist = mc2.gameRenderer.getMainCamera().getPosition().distanceTo(living.getPosition(f));
+      double dist = mc2.gameRenderer.getMainCamera().position().distanceTo(living.getPosition(f));
       double d = this.customScale.getValue()
          ? this.scale.getCurrentValueEx()
          : (this.distanceScale.getValue() ? Mth.clamp(1.0 - dist * 0.01, 0.5, 2.147483647E9) : 1.0);

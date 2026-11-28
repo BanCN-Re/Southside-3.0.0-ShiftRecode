@@ -20,9 +20,7 @@ import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.ShovelItem;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.WritableBookItem;
 import net.minecraft.world.item.WrittenBookItem;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -53,7 +51,7 @@ public class InventorySlotClassifier {
 
    public static boolean matchesSlotImpl(Slot slot) {
       ItemStack stack = slot.getItem();
-      return !stack.isEmpty() && stack.getItem() instanceof SwordItem;
+      return InventoryUtils.isSword(stack);
    }
 
    public static boolean matchesSlotDirect(Slot slot) {
@@ -63,7 +61,7 @@ public class InventorySlotClassifier {
 
    public static boolean matchesSlotSafe(Slot slot) {
       ItemStack stack = slot.getItem();
-      return !stack.isEmpty() && stack.getItem() instanceof PickaxeItem && isValidItem(stack);
+      return InventoryUtils.isPickaxe(stack) && isValidItem(stack);
    }
 
    public static boolean matchesSlotCustom(Slot slot) {
@@ -161,7 +159,7 @@ public class InventorySlotClassifier {
    public static float computeFloatDirect(ItemStack stack) {
       if (stack != null && !stack.isEmpty()) {
          float f = 0.0F;
-         if (stack.getItem() instanceof SwordItem) {
+         if (InventoryUtils.isSword(stack)) {
             f += stack.getDamageValue() + 1.0F;
          }
 
@@ -190,10 +188,10 @@ public class InventorySlotClassifier {
       }
 
       return switch (equipmentSlot) {
-         case HEAD -> computeFloatCustom((ItemStack)mc.player.getInventory().armor.get(3));
-         case CHEST -> computeFloatCustom((ItemStack)mc.player.getInventory().armor.get(2));
-         case LEGS -> computeFloatCustom((ItemStack)mc.player.getInventory().armor.get(1));
-         case FEET -> computeFloatCustom((ItemStack)mc.player.getInventory().armor.get(0));
+         case HEAD -> computeFloatCustom(mc.player.getItemBySlot(EquipmentSlot.HEAD));
+         case CHEST -> computeFloatCustom(mc.player.getItemBySlot(EquipmentSlot.CHEST));
+         case LEGS -> computeFloatCustom(mc.player.getItemBySlot(EquipmentSlot.LEGS));
+         case FEET -> computeFloatCustom(mc.player.getItemBySlot(EquipmentSlot.FEET));
          default -> 0.0F;
       };
    }

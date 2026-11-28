@@ -7,7 +7,7 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -31,7 +31,7 @@ public abstract class MixinCamera {
    protected abstract void move(float x, float y, float z);
 
    @Shadow
-   public abstract Vec3 getPosition();
+   public abstract Vec3 position();
 
    @Shadow
    private float getMaxZoom(float f) {
@@ -46,14 +46,14 @@ public abstract class MixinCamera {
       },
       require = 2
    )
-   private void updateMotionCamera(BlockGetter blockView, Entity entity, boolean flag, boolean flag2, float f, CallbackInfo ci) {
+   private void updateMotionCamera(Level blockView, Entity entity, boolean flag, boolean flag2, float f, CallbackInfo ci) {
       this.southside$motionDistance = -1.0F;
       Minecraft instance = Minecraft.getInstance();
       if (instance.gameRenderer != null && (Object)this == instance.gameRenderer.getMainCamera()) {
          MotionCamera motionCamera = southside$motionCamera();
          if (motionCamera != null && motionCamera.isEnabled()) {
             if (blockView == instance.level && entity instanceof LocalPlayer player && player == instance.player && !player.isSleeping()) {
-               Vec3 vec = motionCamera.computePosition(blockView, entity, this.getPosition(), flag);
+               Vec3 vec = motionCamera.computePosition(blockView, entity, this.position(), flag);
                this.southside$motionDistance = motionCamera.getCurrentDistance();
                if (flag) {
                   this.setPosition(vec);

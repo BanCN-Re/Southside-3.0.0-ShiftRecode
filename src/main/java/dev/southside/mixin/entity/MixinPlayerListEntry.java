@@ -9,8 +9,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.core.ClientAsset;
+import net.minecraft.world.entity.player.PlayerModelType;
 import net.minecraft.world.entity.player.PlayerSkin;
-import net.minecraft.client.resources.PlayerSkin.Model;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.spongepowered.asm.mixin.Mixin;
@@ -49,13 +50,18 @@ public abstract class MixinPlayerListEntry {
             if (playerListEntry.getProfile().id().equals(Minecraft.getInstance().player.getGameProfile().id())) {
                if (playerAppearance.getCapeTexture() != null) {
                   PlayerSkin returnValue = (PlayerSkin)cir.getReturnValue();
-                  Identifier id = playerAppearance.playerSkin.getValue() ? playerAppearance.getSkinTexture() : returnValue.texture();
-                  String text = returnValue.textureUrl();
-                  Identifier id2 = playerAppearance.clientCape.getValue() ? playerAppearance.getCapeTexture() : returnValue.capeTexture();
-                  Identifier id3 = playerAppearance.clientCape.getValue() ? playerAppearance.getCapeTexture() : returnValue.capeTexture();
-                  Model model = playerAppearance.playerSkin.getValue() ? Model.SLIM : returnValue.model();
+                  ClientAsset.Texture body = playerAppearance.playerSkin.getValue()
+                     ? new ClientAsset.ResourceTexture(playerAppearance.getSkinTexture(), playerAppearance.getSkinTexture())
+                     : returnValue.body();
+                  ClientAsset.Texture cape = playerAppearance.clientCape.getValue()
+                     ? new ClientAsset.ResourceTexture(playerAppearance.getCapeTexture(), playerAppearance.getCapeTexture())
+                     : returnValue.cape();
+                  ClientAsset.Texture elytra = playerAppearance.clientCape.getValue()
+                     ? new ClientAsset.ResourceTexture(playerAppearance.getCapeTexture(), playerAppearance.getCapeTexture())
+                     : returnValue.elytra();
+                  PlayerModelType model = playerAppearance.playerSkin.getValue() ? PlayerModelType.SLIM : returnValue.model();
                   boolean flag = returnValue.secure();
-                  cir.setReturnValue(new PlayerSkin(id, text, id2, id3, model, flag));
+                  cir.setReturnValue(new PlayerSkin(body, cape, elytra, model, flag));
                }
             }
          }

@@ -20,7 +20,7 @@ public class KeyBindHandler {
 
    public static boolean isValid(KeyMapping keyBinding) {
       Key key = InputConstants.getKey(keyBinding.saveString());
-      long handle = Minecraft.getInstance().getWindow().getWindow();
+      long handle = Minecraft.getInstance().getWindow().handle();
       int code = key.getValue();
       if (key.getType() == Type.MOUSE) {
          return code >= 0 && code <= 7 && GLFW.glfwGetMouseButton(handle, code) == 1;

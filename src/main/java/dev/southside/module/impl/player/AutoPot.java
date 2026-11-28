@@ -213,8 +213,8 @@ public class AutoPot extends Module {
 
    private enum Mode {
       HEALING(null, List.of(Potions.HEALING, Potions.STRONG_HEALING)),
-      SPEED(MobEffects.MOVEMENT_SPEED, List.of(Potions.SWIFTNESS, Potions.LONG_SWIFTNESS, Potions.STRONG_SWIFTNESS)),
-      JUMP_BOOST(MobEffects.JUMP, List.of(Potions.LEAPING, Potions.LONG_LEAPING, Potions.STRONG_LEAPING)),
+      SPEED(MobEffects.SPEED, List.of(Potions.SWIFTNESS, Potions.LONG_SWIFTNESS, Potions.STRONG_SWIFTNESS)),
+      JUMP_BOOST(MobEffects.JUMP_BOOST, List.of(Potions.LEAPING, Potions.LONG_LEAPING, Potions.STRONG_LEAPING)),
       FIRE_RESISTANCE(MobEffects.FIRE_RESISTANCE, List.of(Potions.FIRE_RESISTANCE, Potions.LONG_FIRE_RESISTANCE));
 
       @SerializedName("effect")

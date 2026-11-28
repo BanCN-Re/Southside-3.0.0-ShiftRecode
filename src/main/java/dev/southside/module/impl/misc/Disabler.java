@@ -233,7 +233,7 @@ public class Disabler extends Module {
                this.performAction(playerMoveC2SPacket, directionEvent);
             }
 
-            if (packet instanceof ServerboundContainerClickPacket clickSlotC2SPacket && (Boolean)this.badPacketsP.getValue() && !normalizeYawDiff(clickSlotC2SPacket.getClickType(), clickSlotC2SPacket.getButtonNum())) {
+            if (packet instanceof ServerboundContainerClickPacket clickSlotC2SPacket && (Boolean)this.badPacketsP.getValue() && !normalizeYawDiff(clickSlotC2SPacket.clickType(), clickSlotC2SPacket.buttonNum())) {
                this.performAction(directionEvent, "§7BadPacketP detected!");
             }
 
@@ -407,7 +407,7 @@ public class Disabler extends Module {
 
    private boolean shouldHandlePacket(Packet<?> packet) {
       int syncId = mc2.player.inventoryMenu.containerId;
-      return packet instanceof ServerboundContainerClickPacket clickSlotC2SPacket && clickSlotC2SPacket.getContainerId() == syncId
+      return packet instanceof ServerboundContainerClickPacket clickSlotC2SPacket && clickSlotC2SPacket.containerId() == syncId
          || packet instanceof ServerboundContainerClosePacket closeHandledScreenC2SPacket && closeHandledScreenC2SPacket.getContainerId() == syncId;
    }
 

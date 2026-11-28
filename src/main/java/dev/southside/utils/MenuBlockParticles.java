@@ -17,7 +17,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.Shapes;
+import org.joml.Quaternionf;
 import org.joml.Quaternionfc;
+import org.joml.Vector3f;
 
 public final class MenuBlockParticles {
    private static final int DEFAULT_INT = 1024;
@@ -114,7 +116,7 @@ public final class MenuBlockParticles {
          float f = (float)this.remainder / 50.0F;
 
          for (MenuBlockParticles.Inner inner : this.particles) {
-            inner.render(entry, this.camera, f);
+            inner.renderToConsumer(entry, this.camera, f);
          }
       }
    }
@@ -136,6 +138,12 @@ public final class MenuBlockParticles {
          return this;
       }
 
+      @Override
+      public VertexConsumer setColor(int color) {
+         this.delegate.setColor(color);
+         return this;
+      }
+
       public VertexConsumer setUv(float x, float y) {
          this.delegate.setUv(x, y);
          return this;
@@ -153,6 +161,12 @@ public final class MenuBlockParticles {
 
       public VertexConsumer setNormal(float x, float y, float z) {
          this.delegate.setNormal(this.entry, x, y, z);
+         return this;
+      }
+
+      @Override
+      public VertexConsumer setLineWidth(float lineWidth) {
+         this.delegate.setLineWidth(lineWidth);
          return this;
       }
 
@@ -180,6 +194,39 @@ public final class MenuBlockParticles {
 
       public int getLightColor(float f) {
          return (int)DEFAULT_LONG;
+      }
+
+      public void renderToConsumer(VertexConsumer consumer, Camera camera, float partialTick) {
+         Quaternionf rot = new Quaternionf(camera.rotation());
+         if (this.roll != 0.0F) {
+            rot.rotateZ(Mth.lerp(partialTick, this.oRoll, this.roll));
+         }
+         float cx = (float)(Mth.lerp(partialTick, this.xo, this.x) - camera.position().x());
+         float cy = (float)(Mth.lerp(partialTick, this.yo, this.y) - camera.position().y());
+         float cz = (float)(Mth.lerp(partialTick, this.zo, this.z) - camera.position().z());
+         float size = this.getQuadSize(partialTick);
+         float u0 = this.getU0();
+         float u1 = this.getU1();
+         float v0 = this.getV0();
+         float v1 = this.getV1();
+         int light = this.getLightColor(partialTick);
+         int r = (int)(Mth.clamp(this.rCol, 0.0F, 1.0F) * 255.0F);
+         int g = (int)(Mth.clamp(this.gCol, 0.0F, 1.0F) * 255.0F);
+         int b = (int)(Mth.clamp(this.bCol, 0.0F, 1.0F) * 255.0F);
+         int a = (int)(Mth.clamp(this.alpha, 0.0F, 1.0F) * 255.0F);
+         Vector3f v = new Vector3f();
+         emitQuadVertex(consumer, rot, cx, cy, cz, 1.0F, -1.0F, size, u1, v1, r, g, b, a, light, v);
+         emitQuadVertex(consumer, rot, cx, cy, cz, 1.0F, 1.0F, size, u1, v0, r, g, b, a, light, v);
+         emitQuadVertex(consumer, rot, cx, cy, cz, -1.0F, 1.0F, size, u0, v0, r, g, b, a, light, v);
+         emitQuadVertex(consumer, rot, cx, cy, cz, -1.0F, -1.0F, size, u0, v1, r, g, b, a, light, v);
+      }
+
+      private static void emitQuadVertex(
+         VertexConsumer consumer, Quaternionf rot, float cx, float cy, float cz,
+         float ox, float oy, float size, float u, float v, int r, int g, int b, int a, int light, Vector3f tmp
+      ) {
+         tmp.set(ox, oy, 0.0F).rotate(rot).mul(size).add(cx, cy, cz);
+         consumer.addVertex(tmp.x, tmp.y, tmp.z).setUv(u, v).setColor(r, g, b, a).setLight(light);
       }
 
       public void move(double x, double y, double z) {

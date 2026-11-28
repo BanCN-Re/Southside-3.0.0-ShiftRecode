@@ -678,7 +678,7 @@ public final class NoteBot extends Module {
    }
 
    private boolean isValid(LocalPlayer player, BlockPos pos) {
-      if (mc2.level.getBlockState(pos).is(Blocks.NOTE_BLOCK) && player.canInteractWithBlock(pos, 0.0)) {
+      if (mc2.level.getBlockState(pos).is(Blocks.NOTE_BLOCK) && player.isWithinBlockInteractionRange(pos, 0.0)) {
          Rotation rotation = RotationManager.computeRotation(player.getEyePosition(), Vec3.atCenterOf(pos));
          if (BlockRaycastHelper.raycastHit(player, mc2.level, pos, rotation, (Boolean)this.wallCheck.getValue()) == null) {
             return false;
@@ -738,7 +738,7 @@ public final class NoteBot extends Module {
       return mc2.level.getBlockState(pos).is(Blocks.NOTE_BLOCK)
          && mc2.level.getBlockState(pos.above()).isAir()
          && mc2.level.getWorldBorder().isWithinBounds(pos)
-         && mc2.player.canInteractWithBlock(pos, 0.0);
+         && mc2.player.isWithinBlockInteractionRange(pos, 0.0);
    }
 
    private boolean isValidBlockEx(BlockPos pos) {

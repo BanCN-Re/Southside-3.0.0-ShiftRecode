@@ -1,6 +1,7 @@
 package dev.southside.render;
 
 import com.google.gson.annotations.SerializedName;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DrawContextEvent;
 import dev.southside.module.impl.client.ClientSettings;
@@ -22,6 +23,12 @@ import org.jetbrains.annotations.Nullable;
 import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
+import org.lwjgl.opengl.GL11C;
+import org.lwjgl.opengl.GL13C;
+import org.lwjgl.opengl.GL14C;
+import org.lwjgl.opengl.GL20C;
+import org.lwjgl.opengl.GL30C;
+import org.lwjgl.opengl.GL33C;
 
 public class ProgressBarOverlay implements IMinecraft {
    private static final float DEFAULT_FLOAT = 200.0F;
@@ -206,31 +213,53 @@ public class ProgressBarOverlay implements IMinecraft {
       float f2 = size > 0 ? 10.0F + size * 20.0F + (size - 1) * 8.0F + 10.0F : 0.0F;
       this.listHeightAnimation.setTarget(f2);
       float f3 = this.listHeightAnimation.getValue();
-      if (!(f3 < 1.0F)) {
+      if (!(f3 < 1.0F) && NanoVGContext.timestamp > 0L) {
          float f4 = (scaledWidth - 200.0F) / 2.0F;
          float f5 = ((Number)ClientSettings.progressBarYOffset.getValue()).floatValue();
          float f6 = scaledHeight / 2.0F + f5;
          GlStateStack.pushState();
-         NanoVG.nvgSave(NanoVGContext.timestamp);
-         NanoVG.nvgBeginFrame(
-            NanoVGContext.timestamp, Minecraft.getInstance().getWindow().getScreenWidth(), Minecraft.getInstance().getWindow().getScreenHeight(), 1.0F
-         );
-         NanoVGTransform.scale(0.0F, 0.0F, (float)Minecraft.getInstance().getWindow().getGuiScale());
-         f6 += (1.0F - f) * 8.0F;
-         drawDropShadow(f4, f6, f3, f);
-
-         for (ProgressBarOverlay.Entry entry : list) {
-            float f7 = f * entry.alpha;
-            if (!(f7 <= 0.01F)) {
-               float f8 = f6 + 10.0F + entry.index * 28.0F;
-               performAction(entry, f4, f8, f7);
+         try {
+            RenderTarget mainTarget = Minecraft.getInstance().getMainRenderTarget();
+            if (mainTarget != null) {
+               int fboId = GlHelper.getFboId(mainTarget);
+               if (fboId > 0) {
+                  GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, fboId);
+                  GL11C.glViewport(0, 0, mainTarget.width, mainTarget.height);
+                  if (mainTarget.useStencil) {
+                     GL11C.glDisable(GL11C.GL_SCISSOR_TEST);
+                     GL11C.glClearStencil(0);
+                     GL11C.glStencilMask(0xFF);
+                     GL11C.glClear(GL11C.GL_STENCIL_BUFFER_BIT);
+                  }
+               }
             }
-         }
+            GL13C.glActiveTexture(GL13C.GL_TEXTURE0);
+            GL33C.glBindSampler(0, 0);
+            GL20C.glBlendEquationSeparate(GL14C.GL_FUNC_ADD, GL14C.GL_FUNC_ADD);
+            GL11C.glPolygonMode(GL11C.GL_FRONT_AND_BACK, GL11C.GL_FILL);
 
-         NanoVGTransform.restore();
-         NanoVG.nvgEndFrame(NanoVGContext.timestamp);
-         NanoVG.nvgRestore(NanoVGContext.timestamp);
-         GlStateStack.popState();
+            NanoVG.nvgSave(NanoVGContext.timestamp);
+            NanoVG.nvgBeginFrame(
+               NanoVGContext.timestamp, Minecraft.getInstance().getWindow().getWidth(), Minecraft.getInstance().getWindow().getHeight(), 1.0F
+            );
+            NanoVGTransform.scale(0.0F, 0.0F, (float)Minecraft.getInstance().getWindow().getGuiScale());
+            f6 += (1.0F - f) * 8.0F;
+            drawDropShadow(f4, f6, f3, f);
+
+            for (ProgressBarOverlay.Entry entry : list) {
+               float f7 = f * entry.alpha;
+               if (!(f7 <= 0.01F)) {
+                  float f8 = f6 + 10.0F + entry.index * 28.0F;
+                  performAction(entry, f4, f8, f7);
+               }
+            }
+
+            NanoVGTransform.restore();
+            NanoVG.nvgEndFrame(NanoVGContext.timestamp);
+            NanoVG.nvgRestore(NanoVGContext.timestamp);
+         } finally {
+            GlStateStack.popState();
+         }
       }
    }
 

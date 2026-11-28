@@ -25,7 +25,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.item.ShieldItem;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.block.state.BlockState;
@@ -108,7 +107,7 @@ public class AutoTool extends Module {
          ItemStack stack = mc2.player.getInventory().getItem(i);
          if (!stack.isEmpty()) {
             float f2;
-            if (stack.getItem() instanceof SwordItem) {
+            if (InventoryUtils.isSword(stack)) {
                f2 = InventoryUtils.computeFloatImpl(stack);
             } else {
                if (!(stack.getItem() instanceof AxeItem) || isValidItem(stack) || !InventoryUtils.isEmptyV3(stack)) {
@@ -153,7 +152,7 @@ public class AutoTool extends Module {
             ? mc2.player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE)
             : 0.0;
          f = (float)((ItemAttributeModifiers)stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY))
-            .compute(d, EquipmentSlot.MAINHAND);
+            .compute(Attributes.ATTACK_DAMAGE, d, EquipmentSlot.MAINHAND);
       }
 
       int n = EnchantmentUtils.computeInt(Enchantments.SHARPNESS, stack);

@@ -16,7 +16,7 @@ public final class MovementFreezeManager {
    public static int count = 0;
    public static boolean active = false;
    public static Vec3 vector;
-   public static float factor = 0.0F;
+   public static double factor = 0.0;
    public static int countValue = 0;
    public static Minecraft mc = Minecraft.getInstance();
    public static boolean activeValue;
@@ -88,7 +88,7 @@ public final class MovementFreezeManager {
    public static void handlePacket(Packet<?> packet) {
       if (!isValid() && mc.player.getDeltaMovement() != null) {
          if (packet instanceof ClientboundSetEntityMotionPacket entityVelocityUpdateS2CPacket && active && mc.player.getId() == entityVelocityUpdateS2CPacket.getId()) {
-            vector = new Vec3(entityVelocityUpdateS2CPacket.getXa() / 8000.0, entityVelocityUpdateS2CPacket.getYa() / 8000.0, entityVelocityUpdateS2CPacket.getZa() / 8000.0);
+            vector = entityVelocityUpdateS2CPacket.getMovement();
          }
 
          if (packet instanceof ClientboundExplodePacket explosionS2CPacket && active) {

@@ -40,7 +40,6 @@ import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.inventory.ClickType;
-import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BowItem;
@@ -52,10 +51,8 @@ import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.PickaxeItem;
 import net.minecraft.world.item.PlayerHeadItem;
 import net.minecraft.world.item.ShovelItem;
-import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.WritableBookItem;
 import net.minecraft.world.item.WrittenBookItem;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
@@ -326,9 +323,9 @@ public class InvManager extends Module {
    }
 
    private void performActionAlt() {
-      for (int i = 0; i < mc2.player.getInventory().armor.size(); i++) {
-         ItemStack stack = (ItemStack)mc2.player.getInventory().armor.get(i);
-         if (!stack.isEmpty() && stack.getItem() instanceof ArmorItem) {
+      for (int i = 0; i < 4; i++) {
+         ItemStack stack = mc2.player.getInventory().getItem(36 + i);
+         if (InventoryUtils.isArmor(stack)) {
             EquipmentSlot equipmentSlot = ((Equippable)Objects.requireNonNull((Equippable)stack.get(DataComponents.EQUIPPABLE))).slot();
             if (computeFloat(equipmentSlot) > InventoryUtils.computeFloat(stack)) {
                this.sendPacket(8 - i, 1, ClickType.THROW);
@@ -338,7 +335,7 @@ public class InvManager extends Module {
 
       for (int j = 0; j < mc2.player.getInventory().items.size(); j++) {
          ItemStack stack2 = (ItemStack)mc2.player.getInventory().items.get(j);
-         if (!stack2.isEmpty() && stack2.getItem() instanceof ArmorItem) {
+         if (InventoryUtils.isArmor(stack2)) {
             EquipmentSlot equipmentSlot2 = ((Equippable)Objects.requireNonNull((Equippable)stack2.get(DataComponents.EQUIPPABLE))).slot();
             float f = InventoryUtils.computeFloat(stack2);
             if (computeFloat(equipmentSlot2) == f && InventorySlotClassifier.computeFloat(equipmentSlot2) < f) {
@@ -408,7 +405,7 @@ public class InvManager extends Module {
       }
 
       if ((Boolean)this.switchPickaxe.getValue()) {
-         this.performAction(this.pickaxeSlot, InventoryUtils::isEmptyDirect, InventoryUtils::computeInt, item -> item instanceof PickaxeItem);
+         this.performAction(this.pickaxeSlot, InventoryUtils::isEmptyDirect, InventoryUtils::computeInt, InventoryUtils::isPickaxe);
       }
 
       if ((Boolean)this.switchAxe.getValue()) {
@@ -594,17 +591,17 @@ public class InvManager extends Module {
          return false;
       }
 
-      if (item instanceof ArmorItem) {
+      if (InventoryUtils.isArmor(stack)) {
          EquipmentSlot equipmentSlot = ((Equippable)Objects.requireNonNull((Equippable)stack.get(DataComponents.EQUIPPABLE))).slot();
          float f = InventoryUtils.computeFloat(stack);
          return InventorySlotClassifier.computeFloat(equipmentSlot) >= f ? false : !(f < computeFloat(equipmentSlot));
       }
 
-      if (item instanceof SwordItem) {
+      if (InventoryUtils.isSword(stack)) {
          return getItemStack(InventoryUtils::isEmptyEx, InventoryUtils::computeIntEx) == stack;
       }
 
-      if (item instanceof PickaxeItem) {
+      if (InventoryUtils.isPickaxe(stack)) {
          return getItemStack(InventoryUtils::isEmptyDirect, InventoryUtils::computeInt) == stack;
       }
 
@@ -689,7 +686,7 @@ public class InvManager extends Module {
    }
 
    private static Stream<ItemStack> getStream() {
-      return Stream.concat(mc2.player.getInventory().items.stream(), mc2.player.getInventory().armor.stream());
+      return Stream.concat(mc2.player.getInventory().items.stream(), InventoryUtils.getArmorItems(mc2.player.getInventory()).stream());
    }
 
    private static ItemStack getItemStack(Predicate<ItemStack> predicate, ToIntFunction<ItemStack> toIntFunction) {
@@ -740,12 +737,12 @@ public class InvManager extends Module {
    private static float computeFloat(ItemStack stack) {
       if (stack != null && !stack.isEmpty()) {
          float f = 0.0F;
-         if (stack.getItem() instanceof SwordItem || InventoryUtils.isEmptyV3(stack)) {
+         if (InventoryUtils.isSword(stack) || InventoryUtils.isEmptyV3(stack)) {
             double d = mc2.player.getAttributes().hasAttribute(Attributes.ATTACK_DAMAGE)
                ? mc2.player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE)
                : 0.0;
             f += (float)((ItemAttributeModifiers)stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY))
-               .compute(d, EquipmentSlot.MAINHAND);
+               .compute(Attributes.ATTACK_DAMAGE, d, EquipmentSlot.MAINHAND);
          }
 
          int n2 = EnchantmentUtils.computeInt(Enchantments.SHARPNESS, stack);

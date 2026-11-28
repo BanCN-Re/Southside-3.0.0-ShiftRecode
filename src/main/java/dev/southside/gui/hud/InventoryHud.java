@@ -10,6 +10,7 @@ import dev.southside.utils.NumberValue;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix3x2fStack;
 
 public class InventoryHud extends Hud {
    private static final int DEFAULT_INT = 16;

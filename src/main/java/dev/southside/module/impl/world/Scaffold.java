@@ -776,8 +776,7 @@ public class Scaffold extends Module {
          && !(Boolean)this.noUptelly.getValue()
          && (Boolean)this.safeMode.getValue()
          && mc2.options.keyJump.isDown()) {
-         mc2.player.input.forwardImpulse *= 0.2F;
-         mc2.player.input.leftImpulse *= 0.2F;
+         mc2.player.input.moveVector = mc2.player.input.moveVector.scale(0.2F);
       }
    }
 

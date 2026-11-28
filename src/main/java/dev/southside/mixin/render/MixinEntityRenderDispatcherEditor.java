@@ -2,15 +2,17 @@ package dev.southside.mixin.render;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.module.impl.world.EntityEditor;
+import dev.southside.utils.IEntityStateHolder;
 import java.util.Map;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.state.CamelRenderState;
 import net.minecraft.client.renderer.entity.state.CreeperRenderState;
 import net.minecraft.client.renderer.entity.state.DonkeyRenderState;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.IronGolemRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.entity.state.PigRenderState;
@@ -18,6 +20,7 @@ import net.minecraft.client.renderer.entity.state.SheepRenderState;
 import net.minecraft.client.renderer.entity.state.SkeletonRenderState;
 import net.minecraft.client.renderer.entity.state.WolfRenderState;
 import net.minecraft.client.renderer.entity.state.ZombieRenderState;
+import net.minecraft.client.renderer.state.CameraRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -62,8 +65,17 @@ public abstract class MixinEntityRenderDispatcherEditor {
    public abstract <T extends Entity> EntityRenderer<? super T, ?> getRenderer(T val);
 
    @Unique
+   @SuppressWarnings("unchecked")
    private void renderReplacementEntity(
-      Entity entity, double d, double d2, double d3, float f, PoseStack matrices, MultiBufferSource vertexConsumers, int n, EntityRenderer entityRenderer
+      Entity entity,
+      CameraRenderState cameraRenderState,
+      double d,
+      double d2,
+      double d3,
+      float f,
+      PoseStack matrices,
+      SubmitNodeCollector nodeCollector,
+      EntityRenderer entityRenderer
    ) {
       LivingEntityRenderState livingEntityRenderState = this.createReplacementRenderState();
       livingEntityRenderState.x = Mth.lerp(f, entity.xOld, entity.getX());
@@ -74,7 +86,7 @@ public abstract class MixinEntityRenderDispatcherEditor {
       livingEntityRenderState.boundingBoxWidth = entity.getBbWidth();
       livingEntityRenderState.boundingBoxHeight = entity.getBbHeight();
       livingEntityRenderState.eyeHeight = entity.getEyeHeight();
-      livingEntityRenderState.distanceToCameraSq = entity.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+      livingEntityRenderState.distanceToCameraSq = entity.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().position());
       livingEntityRenderState.isDiscrete = entity.isDiscrete();
       livingEntityRenderState.displayFireAnimation = entity.displayFireAnimation();
       if (entity instanceof LivingEntity living) {
@@ -114,7 +126,7 @@ public abstract class MixinEntityRenderDispatcherEditor {
          double d5 = d2 + positionOffset.y();
          double d6 = d3 + positionOffset.z();
          matrices.translate(d4, d5, d6);
-         entityRenderer.render(livingEntityRenderState, matrices, vertexConsumers, n);
+         entityRenderer.submit(livingEntityRenderState, matrices, nodeCollector, cameraRenderState);
          matrices.translate(-positionOffset.x(), -positionOffset.y(), -positionOffset.z());
       } finally {
          matrices.popPose();
@@ -122,21 +134,25 @@ public abstract class MixinEntityRenderDispatcherEditor {
    }
 
    @Inject(
-      method = "render(Lnet/minecraft/world/entity/Entity;DDDFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+      method = "submit(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lnet/minecraft/client/renderer/state/CameraRenderState;DDDLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;)V",
       at = @At("HEAD"),
       cancellable = true
    )
-   private <E extends Entity> void onRenderHead(
-      E val, double d, double d2, double d3, float f, PoseStack matrices, MultiBufferSource vertexConsumers, int n, CallbackInfo ci
+   private <S extends EntityRenderState> void onRenderHead(
+      S renderState, CameraRenderState cameraRenderState, double d, double d2, double d3, PoseStack matrices, SubmitNodeCollector nodeCollector, CallbackInfo ci
    ) {
-      if (EntityEditor.shouldReplace(val)) {
-         EntityType entityType = EntityEditor.getEntityType();
-         EntityRenderer entityRenderer = this.renderers.get(entityType);
-         if (entityRenderer != null) {
-            try {
-               this.renderReplacementEntity(val, d, d2, d3, f, matrices, vertexConsumers, n, entityRenderer);
-               ci.cancel();
-            } catch (Exception e) {
+      if (renderState instanceof IEntityStateHolder holder) {
+         Entity val = holder.getEntity();
+         if (val != null && EntityEditor.shouldReplace(val)) {
+            EntityType entityType = EntityEditor.getEntityType();
+            EntityRenderer entityRenderer = this.renderers.get(entityType);
+            if (entityRenderer != null) {
+               try {
+                  float partialTick = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+                  this.renderReplacementEntity(val, cameraRenderState, d, d2, d3, partialTick, matrices, nodeCollector, entityRenderer);
+                  ci.cancel();
+               } catch (Exception e) {
+               }
             }
          }
       }

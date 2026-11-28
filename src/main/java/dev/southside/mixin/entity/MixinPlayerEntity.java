@@ -33,7 +33,7 @@ public abstract class MixinPlayerEntity extends Entity {
    }
 
    @ModifyArgs(
-      method = "Lnet/minecraft/world/entity/player/Player;attack(Lnet/minecraft/world/entity/Entity;)V",
+      method = "causeExtraKnockback(Lnet/minecraft/world/entity/Entity;FLnet/minecraft/world/phys/Vec3;)V",
       at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;setDeltaMovement(Lnet/minecraft/world/phys/Vec3;)V")
    )
    private void preserveAttackVelocity(Args args) {
@@ -43,7 +43,7 @@ public abstract class MixinPlayerEntity extends Entity {
    }
 
    @ModifyExpressionValue(
-      method = "attack(Lnet/minecraft/world/entity/Entity;)V",
+      method = "causeExtraKnockback(Lnet/minecraft/world/entity/Entity;FLnet/minecraft/world/phys/Vec3;)V",
       at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;getYRot()F")
    )
    private float modifyAttackYaw(float f) {
@@ -60,7 +60,7 @@ public abstract class MixinPlayerEntity extends Entity {
    }
 
    @ModifyArgs(
-      method = "Lnet/minecraft/world/entity/player/Player;attack(Lnet/minecraft/world/entity/Entity;)V",
+      method = "causeExtraKnockback(Lnet/minecraft/world/entity/Entity;FLnet/minecraft/world/phys/Vec3;)V",
       at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;setSprinting(Z)V")
    )
    private void preserveSprintState(Args args) {
@@ -86,7 +86,7 @@ public abstract class MixinPlayerEntity extends Entity {
    }
 
    @WrapWithCondition(
-      method = "attack(Lnet/minecraft/world/entity/Entity;)V",
+      method = "causeExtraKnockback(Lnet/minecraft/world/entity/Entity;FLnet/minecraft/world/phys/Vec3;)V",
       at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;setSprinting(Z)V", ordinal = 0)
    )
    private boolean shouldSetSprintingAfterAttack(Player player, boolean flag) {
@@ -94,7 +94,7 @@ public abstract class MixinPlayerEntity extends Entity {
    }
 
    @WrapWithCondition(
-      method = "attack(Lnet/minecraft/world/entity/Entity;)V",
+      method = "causeExtraKnockback(Lnet/minecraft/world/entity/Entity;FLnet/minecraft/world/phys/Vec3;)V",
       at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;setDeltaMovement(Lnet/minecraft/world/phys/Vec3;)V", ordinal = 0)
    )
    private boolean shouldApplyAttackVelocity(Player player, Vec3 vec) {

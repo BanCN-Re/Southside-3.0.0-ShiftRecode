@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import dev.southside.mixin.accessors.WorldRendererAccessor;
 import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.world.entity.Entity;
@@ -24,15 +23,18 @@ public final class FrustumUtils {
    public static boolean isBoxVisible(AABB box) {
       Camera camera = IMinecraft.mc.gameRenderer.getMainCamera();
       Frustum frustum = getFrustum();
-      frustum.prepare(camera.getPosition().x, camera.getPosition().y, camera.getPosition().z);
+      if (frustum == null) {
+         return false;
+      }
+      frustum.prepare(camera.position().x, camera.position().y, camera.position().z);
       return frustum.isVisible(box);
    }
 
    public static Vec3 computePosition(float f, float f2, float f3, float f4, float f5, float f6) {
       float tickDelta = IMinecraft.mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
-      double d = f + (f4 - f) * tickDelta - IMinecraft.mc.getEntityRenderDispatcher().camera.getPosition().x();
-      double d2 = f2 + (f5 - f2) * tickDelta - IMinecraft.mc.getEntityRenderDispatcher().camera.getPosition().y();
-      double d3 = f3 + (f6 - f3) * tickDelta - IMinecraft.mc.getEntityRenderDispatcher().camera.getPosition().z();
+      double d = f + (f4 - f) * tickDelta - IMinecraft.mc.getEntityRenderDispatcher().camera.position().x();
+      double d2 = f2 + (f5 - f2) * tickDelta - IMinecraft.mc.getEntityRenderDispatcher().camera.position().y();
+      double d3 = f3 + (f6 - f3) * tickDelta - IMinecraft.mc.getEntityRenderDispatcher().camera.position().z();
       return new Vec3(d, d2, d3);
    }
 }

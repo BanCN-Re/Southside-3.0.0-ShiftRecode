@@ -82,7 +82,7 @@ public class MatchingBypass extends Module {
             && this.isInGlassCage()
             && this.currentGameCount < this.maxGameCount
             && this.currentGameCount <= (int)DEFAULT_LONG_DATA) {
-            mc2.player.connection.sendUnsignedCommand("play swrsolo");
+            mc2.player.connection.sendCommand("play swrsolo");
             IText.applyText("bypass");
          }
 

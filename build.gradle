@@ -51,9 +51,20 @@ dependencies {
     jarJar(implementation('org.apache.httpcomponents:httpclient:4.5.14'))
     jarJar(implementation('org.apache.httpcomponents:httpcore:4.4.16'))
     jarJar(implementation('commons-logging:commons-logging:1.2'))
-    jarJar(implementation(files('libs/jlayer-1.0.1.jar')))
-    jarJar(implementation(files('libs/lwjgl-nanovg-3.3.3.jar')))
-    jarJar(implementation(files('libs/lwjgl-nanovg-3.3.3-natives-windows.jar')))
+    jarJar(implementation('javazoom:jlayer:1.0.1'))
+    jarJar(implementation('org.lwjgl:lwjgl-nanovg:3.3.3')) {
+        transitive = false
+    }
+    runtimeOnly('org.lwjgl:lwjgl-nanovg:3.3.3:natives-windows') {
+        transitive = false
+    }
+}
+
+tasks.named('jar', Jar).configure {
+    from(zipTree(file('libs/lwjgl-nanovg-3.3.3-natives-windows.jar'))) {
+        include 'windows/**'
+        include 'META-INF/windows/**'
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {

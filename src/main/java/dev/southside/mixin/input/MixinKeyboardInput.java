@@ -9,6 +9,7 @@ import net.minecraft.client.Options;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.KeyboardInput;
 import net.minecraft.world.entity.player.Input;
+import net.minecraft.world.phys.Vec2;
 import dev.southside.utils.MovementUtils;
 import dev.southside.utils.Rotation;
 import org.spongepowered.asm.mixin.Final;
@@ -71,8 +72,10 @@ public abstract class MixinKeyboardInput extends ClientInput {
          && RotationManager.isValid()
          && RotationManager.getCurrentRotation() != null) {
          Rotation activeRotation = RotationManager.getActiveRotation();
-         float f = Math.max(Math.abs(this.forwardImpulse), Math.abs(this.leftImpulse));
-         double d = MovementUtils.evaluate(MovementUtils.computeFloat(this.forwardImpulse, this.leftImpulse) - activeRotation.yaw);
+         float rawForward = calculateImpulse(this.keyPresses.forward(), this.keyPresses.backward());
+         float rawLeft = calculateImpulse(this.keyPresses.left(), this.keyPresses.right());
+         float f = Math.max(Math.abs(rawForward), Math.abs(rawLeft));
+         double d = MovementUtils.evaluate(MovementUtils.computeFloat(rawForward, rawLeft) - activeRotation.yaw);
          double d2 = Math.abs(d);
          float f2 = 0.0F;
          float f3 = 0.0F;
@@ -98,7 +101,8 @@ public abstract class MixinKeyboardInput extends ClientInput {
 
    @Unique
    private void updateMovementFromInput() {
-      this.forwardImpulse = calculateImpulse(this.keyPresses.forward(), this.keyPresses.backward());
-      this.leftImpulse = calculateImpulse(this.keyPresses.left(), this.keyPresses.right());
+      float forward = calculateImpulse(this.keyPresses.forward(), this.keyPresses.backward());
+      float left = calculateImpulse(this.keyPresses.left(), this.keyPresses.right());
+      this.moveVector = new Vec2(left, forward).normalized();
    }
 }
