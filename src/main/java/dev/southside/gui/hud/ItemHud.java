@@ -64,7 +64,7 @@ public class ItemHud extends Hud {
 
    @Override
    public void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
-      if (mc.font != null && this.isValidImpl()) {
+      if (mc.isGameLoadFinished() && mc.font != null && this.isValidImpl()) {
          List list = this.collectItems(flag);
          if (!list.isEmpty()) {
             float f4 = this.computeFloat(list);

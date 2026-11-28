@@ -189,6 +189,9 @@ public abstract class MixinGameRenderer implements IGameRendererExt {
       at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Minecraft;getOverlay()Lnet/minecraft/client/gui/screens/Overlay;", ordinal = 0, shift = Shift.BEFORE)
    )
    public void renderScreenOverlays(DeltaTracker renderTickCounter, boolean flag, CallbackInfo ci) {
+      if (!this.minecraft.isGameLoadFinished()) {
+         return;
+      }
       GpuBufferSlice noFog = this.fogRenderer.getBuffer(FogRenderer.FogMode.NONE);
       this.guiRenderer.render(noFog);
       int mouseX = (int)this.minecraft.mouseHandler.getScaledXPos(this.minecraft.getWindow());

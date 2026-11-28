@@ -36,7 +36,9 @@ import org.lwjgl.nanovg.NanoVGGL3;
 import org.lwjgl.opengl.GL11C;
 import org.lwjgl.opengl.GL13C;
 import org.lwjgl.opengl.GL14C;
+import org.lwjgl.opengl.GL15C;
 import org.lwjgl.opengl.GL20C;
+import org.lwjgl.opengl.GL21C;
 import org.lwjgl.opengl.GL30C;
 import org.lwjgl.opengl.GL33C;
 
@@ -127,6 +129,11 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
          }
          GL13C.glActiveTexture(GL13C.GL_TEXTURE0);
          GL33C.glBindSampler(0, 0);
+         GL15C.glBindBuffer(GL21C.GL_PIXEL_UNPACK_BUFFER, 0);
+         GL11C.glPixelStorei(GL11C.GL_UNPACK_ALIGNMENT, 4);
+         GL11C.glPixelStorei(GL11C.GL_UNPACK_ROW_LENGTH, 0);
+         GL11C.glPixelStorei(GL11C.GL_UNPACK_SKIP_PIXELS, 0);
+         GL11C.glPixelStorei(GL11C.GL_UNPACK_SKIP_ROWS, 0);
          GL20C.glBlendEquationSeparate(GL14C.GL_FUNC_ADD, GL14C.GL_FUNC_ADD);
          GL11C.glPolygonMode(GL11C.GL_FRONT_AND_BACK, GL11C.GL_FILL);
 
@@ -154,18 +161,54 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
 
    private void performAction() {
       if (values != null) {
-         int n = values[2] * values[3];
-         valuesValue = new int[n];
-         ByteBuffer buffer = BufferUtils.createByteBuffer(values[2] * values[3] * 4);
-         GL11C.glReadPixels(values[0], values[1], values[2], values[3], 6408, 5121, buffer);
+         int w = values[2];
+         int h = values[3];
+         if (w > 0 && h > 0) {
+            int n = w * h;
+            valuesValue = new int[n];
+            ByteBuffer buffer = BufferUtils.createByteBuffer(n * 4);
+            int prevReadFbo = GL11C.glGetInteger(GL30C.GL_READ_FRAMEBUFFER_BINDING);
+            int prevPackBuffer = GL11C.glGetInteger(GL21C.GL_PIXEL_PACK_BUFFER_BINDING);
+            int prevPackAlign = GL11C.glGetInteger(GL11C.GL_PACK_ALIGNMENT);
+            int prevPackRowLen = GL11C.glGetInteger(GL11C.GL_PACK_ROW_LENGTH);
+            int prevPackSkipRows = GL11C.glGetInteger(GL11C.GL_PACK_SKIP_ROWS);
+            int prevPackSkipPixels = GL11C.glGetInteger(GL11C.GL_PACK_SKIP_PIXELS);
+            RenderTarget mainTarget = Minecraft.getInstance().getMainRenderTarget();
+            int fboId = mainTarget != null ? GlHelper.getFboId(mainTarget) : 0;
 
-         for (int i = 0; i < n; i++) {
-            int[] values2 = valuesValue;
-            byte b = buffer.get();
-            byte b2 = buffer.get();
-            byte b3 = buffer.get();
-            byte b4 = buffer.get();
-            values2[i] = ArgbColorUtils.rgbaBytes(b, b2, b3, b4);
+            try {
+               if (fboId > 0) {
+                  GL30C.glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, fboId);
+               }
+               if (prevPackBuffer != 0) {
+                  GL15C.glBindBuffer(GL21C.GL_PIXEL_PACK_BUFFER, 0);
+               }
+               GL11C.glPixelStorei(GL11C.GL_PACK_ALIGNMENT, 1);
+               GL11C.glPixelStorei(GL11C.GL_PACK_ROW_LENGTH, 0);
+               GL11C.glPixelStorei(GL11C.GL_PACK_SKIP_ROWS, 0);
+               GL11C.glPixelStorei(GL11C.GL_PACK_SKIP_PIXELS, 0);
+               GL11C.glReadPixels(values[0], values[1], w, h, GL11C.GL_RGBA, GL11C.GL_UNSIGNED_BYTE, buffer);
+            } finally {
+               GL11C.glPixelStorei(GL11C.GL_PACK_SKIP_PIXELS, prevPackSkipPixels);
+               GL11C.glPixelStorei(GL11C.GL_PACK_SKIP_ROWS, prevPackSkipRows);
+               GL11C.glPixelStorei(GL11C.GL_PACK_ROW_LENGTH, prevPackRowLen);
+               GL11C.glPixelStorei(GL11C.GL_PACK_ALIGNMENT, prevPackAlign);
+               if (prevPackBuffer != 0) {
+                  GL15C.glBindBuffer(GL21C.GL_PIXEL_PACK_BUFFER, prevPackBuffer);
+               }
+               if (fboId > 0) {
+                  GL30C.glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, prevReadFbo);
+               }
+            }
+
+            for (int i = 0; i < n; i++) {
+               int[] values2 = valuesValue;
+               byte b = buffer.get();
+               byte b2 = buffer.get();
+               byte b3 = buffer.get();
+               byte b4 = buffer.get();
+               values2[i] = ArgbColorUtils.rgbaBytes(b, b2, b3, b4);
+            }
          }
 
          values = null;

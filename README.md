@@ -72,7 +72,7 @@
 1. 安装 **Minecraft 1.21.11** 及对应 **NeoForge 21.11.48+**（建议使用 Java 21 启动）。
 2. 将构建产物 `build/libs/southside-3.0.0.jar` 复制到游戏目录的 `mods/` 文件夹中。
    > `southside-3.0.0.jar` 已通过 Jar-in-Jar 自动打包 `lwjgl-nanovg`（含 Windows natives）、`jlayer` 与 `httpclient/httpcore`，无需额外安装前置 Mod。
-3. 启动游戏，窗口标题显示为 `southside.exe - 3.0.0` 即加载成功。
+3. 启动游戏，窗口标题显示为 `杀不死我的 只会让我更强大` 即加载成功。
 
 ### 默认快捷键与界面交互
 

@@ -424,7 +424,7 @@ public abstract class MixinMinecraftClient implements IMinecraftClientExt {
 
    @Inject(method = "createTitle()Ljava/lang/String;", at = @At("RETURN"), cancellable = true)
    private void onGetWindowTitleReturn(CallbackInfoReturnable<String> cir) {
-      cir.setReturnValue("southside.exe - " + Southside.labelValue);
+      cir.setReturnValue("杀不死我的 只会让我更强大");
    }
 
    @Inject(method = "tick()V", at = @At("HEAD"))

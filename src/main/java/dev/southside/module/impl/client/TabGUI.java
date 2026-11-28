@@ -25,7 +25,10 @@ import net.minecraft.util.Mth;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
-import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL11C;
+import org.lwjgl.opengl.GL15C;
+import org.lwjgl.opengl.GL21C;
+import org.lwjgl.opengl.GL30C;
 
 public class TabGUI extends Module {
    private static final float DEFAULT_FLOAT = 2.0F;
@@ -316,8 +319,12 @@ public class TabGUI extends Module {
       }
 
       private void performActionEx() {
-         int framebufferWidth = TabGUI.mc2.getWindow().getWidth();
-         int framebufferHeight = TabGUI.mc2.getWindow().getHeight();
+         com.mojang.blaze3d.pipeline.RenderTarget mainTarget = TabGUI.mc2.getMainRenderTarget();
+         if (mainTarget == null) {
+            return;
+         }
+         int framebufferWidth = mainTarget.width;
+         int framebufferHeight = mainTarget.height;
          int clamped = Mth.clamp(this.x, 0, framebufferWidth);
          int clamped2 = Mth.clamp(this.y, 0, framebufferHeight);
          int clamped3 = Mth.clamp(this.x + this.width, 0, framebufferWidth);
@@ -331,16 +338,38 @@ public class TabGUI extends Module {
             }
 
             this.pixels.clear();
-            short s = 7277;
             this.pixels.limit(n3);
-            long l = 2201784892600646002L;
-            int n4 = GL11.glGetInteger(3333);
+            int prevReadFbo = GL11C.glGetInteger(GL30C.GL_READ_FRAMEBUFFER_BINDING);
+            int prevPackBuffer = GL11C.glGetInteger(GL21C.GL_PIXEL_PACK_BUFFER_BINDING);
+            int prevPackAlign = GL11C.glGetInteger(GL11C.GL_PACK_ALIGNMENT);
+            int prevPackRowLen = GL11C.glGetInteger(GL11C.GL_PACK_ROW_LENGTH);
+            int prevPackSkipRows = GL11C.glGetInteger(GL11C.GL_PACK_SKIP_ROWS);
+            int prevPackSkipPixels = GL11C.glGetInteger(GL11C.GL_PACK_SKIP_PIXELS);
+            int fboId = dev.southside.render.GlHelper.getFboId(mainTarget);
 
             try {
-               GL11.glPixelStorei(3333, 1);
-               GL11.glReadPixels(clamped, framebufferHeight - clamped4, n, n2, 32993, 33639, this.pixels);
+               if (fboId > 0) {
+                  GL30C.glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, fboId);
+               }
+               if (prevPackBuffer != 0) {
+                  GL15C.glBindBuffer(GL21C.GL_PIXEL_PACK_BUFFER, 0);
+               }
+               GL11C.glPixelStorei(GL11C.GL_PACK_ALIGNMENT, 1);
+               GL11C.glPixelStorei(GL11C.GL_PACK_ROW_LENGTH, 0);
+               GL11C.glPixelStorei(GL11C.GL_PACK_SKIP_ROWS, 0);
+               GL11C.glPixelStorei(GL11C.GL_PACK_SKIP_PIXELS, 0);
+               GL11C.glReadPixels(clamped, framebufferHeight - clamped4, n, n2, 32993, 33639, this.pixels);
             } finally {
-               GL11.glPixelStorei(3333, n4);
+               GL11C.glPixelStorei(GL11C.GL_PACK_SKIP_PIXELS, prevPackSkipPixels);
+               GL11C.glPixelStorei(GL11C.GL_PACK_SKIP_ROWS, prevPackSkipRows);
+               GL11C.glPixelStorei(GL11C.GL_PACK_ROW_LENGTH, prevPackRowLen);
+               GL11C.glPixelStorei(GL11C.GL_PACK_ALIGNMENT, prevPackAlign);
+               if (prevPackBuffer != 0) {
+                  GL15C.glBindBuffer(GL21C.GL_PIXEL_PACK_BUFFER, prevPackBuffer);
+               }
+               if (fboId > 0) {
+                  GL30C.glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, prevReadFbo);
+               }
             }
 
             Color color = RainbowColorUtils.blendColor(new Color(this.pixels.get(n3 - 1)), new Color(this.pixels.get(n * (n2 - 1))));
