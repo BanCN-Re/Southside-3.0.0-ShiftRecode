@@ -19,18 +19,18 @@ import dev.southside.utils.Rotation;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Map.Entry;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class AntiLiquid extends Module {
    private static final int DEFAULT_INT = 15;
@@ -78,7 +78,7 @@ public class AntiLiquid extends Module {
    @Override
    public void onDisable() {
       if (this.previousSlot != -1 && Module.mc.player != null) {
-         Module.mc.player.getInventory().selectedSlot = this.previousSlot;
+         Module.mc.player.getInventory().selected = this.previousSlot;
       }
 
       this.performActionAlt();
@@ -107,7 +107,7 @@ public class AntiLiquid extends Module {
 
    @EventTarget
    public void onDisableRotation(DisableRotationEvent disableRotationEvent) {
-      if (Module.mc.player != null && Module.mc.world != null && Module.mc.interactionManager != null) {
+      if (Module.mc.player != null && Module.mc.level != null && Module.mc.gameMode != null) {
          switch (this.state) {
             case SCAN:
                this.performActionCustom();
@@ -124,7 +124,7 @@ public class AntiLiquid extends Module {
                break;
             case RESTORE:
                if (this.previousSlot != -1) {
-                  Module.mc.player.getInventory().selectedSlot = this.previousSlot;
+                  Module.mc.player.getInventory().selected = this.previousSlot;
                   this.previousSlot = -1;
                }
 
@@ -135,7 +135,7 @@ public class AntiLiquid extends Module {
 
    private int computeInt() {
       for (int i = 0; i < 9; i++) {
-         ItemStack stack = Module.mc.player.getInventory().getStack(i);
+         ItemStack stack = Module.mc.player.getInventory().getItem(i);
          if (!stack.isEmpty() && stack.getItem() instanceof BlockItem && SlotIndexMapper.isValid(stack.getItem())) {
             return i;
          }
@@ -146,9 +146,9 @@ public class AntiLiquid extends Module {
 
    private boolean isValidBlock(BlockPos pos) {
       for (Direction direction : DIRECTION_ARRAY) {
-         BlockPos pos2 = pos.offset(direction);
-         BlockState blockState = Module.mc.world.getBlockState(pos2);
-         if (!blockState.isAir() && !blockState.isLiquid() && !blockState.isReplaceable()) {
+         BlockPos pos2 = pos.relative(direction);
+         BlockState blockState = Module.mc.level.getBlockState(pos2);
+         if (!blockState.isAir() && !blockState.liquid() && !blockState.canBeReplaced()) {
             this.supportBlock = pos2;
             this.supportFace = direction.getOpposite();
             return true;
@@ -169,8 +169,8 @@ public class AntiLiquid extends Module {
                this.cooldowns.put(this.liquidSource, 15);
                this.state = AntiLiquid.Mode.SCAN;
             } else {
-               this.previousSlot = Module.mc.player.getInventory().selectedSlot;
-               Module.mc.player.getInventory().selectedSlot = n;
+               this.previousSlot = Module.mc.player.getInventory().selected;
+               Module.mc.player.getInventory().selected = n;
                RotationManager.rotationRequests.add(new ValuePair<>(rotationToBlockFace, this.getHeightAlt()));
                this.placePending = true;
                this.state = AntiLiquid.Mode.PLACE;
@@ -184,8 +184,8 @@ public class AntiLiquid extends Module {
    @EventTarget
    public void onMinecraftClient(MinecraftClientEvent minecraftClientEvent) {
       if (Module.mc.player != null
-         && Module.mc.world != null
-         && Module.mc.interactionManager != null
+         && Module.mc.level != null
+         && Module.mc.gameMode != null
          && this.state == AntiLiquid.Mode.PLACE
          && this.placePending) {
          this.placePending = false;
@@ -200,9 +200,9 @@ public class AntiLiquid extends Module {
             if (hitResult == null) {
                this.performActionDirect();
             } else {
-               ActionResult actionResult = Module.mc.interactionManager.interactBlock(Module.mc.player, Hand.MAIN_HAND, hitResult);
-               if (actionResult.isAccepted()) {
-                  Module.mc.player.swingHand(Hand.MAIN_HAND);
+               InteractionResult actionResult = Module.mc.gameMode.useItemOn(Module.mc.player, InteractionHand.MAIN_HAND, hitResult);
+               if (actionResult.consumesAction()) {
+                  Module.mc.player.swing(InteractionHand.MAIN_HAND);
                }
 
                this.performActionDirect();
@@ -222,27 +222,27 @@ public class AntiLiquid extends Module {
    }
 
    private void performActionSafe() {
-      if (MinecraftClient.getInstance().player != null) {
-         BlockLookUtils.vector = MinecraftClient.getInstance().player.getEyePos();
+      if (Minecraft.getInstance().player != null) {
+         BlockLookUtils.vector = Minecraft.getInstance().player.getEyePosition();
       }
    }
 
    private void performActionCustom() {
       this.cooldowns.entrySet().removeIf(AntiLiquid::isValid);
       this.performActionSafe();
-      BlockPos blockPos = Module.mc.player.getBlockPos();
+      BlockPos blockPos = Module.mc.player.blockPosition();
       int n = (int)Math.ceil(((Number)this.range.getValue()).floatValue());
-      Vec3d eyePos = Module.mc.player.getEyePos();
+      Vec3 eyePos = Module.mc.player.getEyePosition();
 
       for (int i = -n; i <= n; i++) {
          for (int j = -n; j <= n; j++) {
             for (int k = -n; k <= n; k++) {
-               BlockPos pos = blockPos.add(i, j, k);
-               if (!this.cooldowns.containsKey(pos) && !(eyePos.distanceTo(Vec3d.ofCenter(pos)) > ((Number)this.range.getValue()).floatValue())) {
-                  FluidState fluidState = Module.mc.world.getFluidState(pos);
-                  if (fluidState.isStill()) {
-                     boolean flag = Module.mc.world.getBlockState(pos).getBlock() == Blocks.WATER;
-                     boolean flag2 = Module.mc.world.getBlockState(pos).getBlock() == Blocks.LAVA;
+               BlockPos pos = blockPos.offset(i, j, k);
+               if (!this.cooldowns.containsKey(pos) && !(eyePos.distanceTo(Vec3.atCenterOf(pos)) > ((Number)this.range.getValue()).floatValue())) {
+                  FluidState fluidState = Module.mc.level.getFluidState(pos);
+                  if (fluidState.isSource()) {
+                     boolean flag = Module.mc.level.getBlockState(pos).getBlock() == Blocks.WATER;
+                     boolean flag2 = Module.mc.level.getBlockState(pos).getBlock() == Blocks.LAVA;
                      if ((!flag || (Boolean)this.water.getValue())
                         && (!flag2 || (Boolean)this.lava.getValue())
                         && (flag || flag2)
@@ -264,7 +264,7 @@ public class AntiLiquid extends Module {
 
    private boolean isValidBlockEx(BlockPos pos) {
       for (Direction direction : Direction.values()) {
-         if (direction != Direction.UP && direction != Direction.DOWN && Module.mc.world.getFluidState(pos.offset(direction)).isStill()) {
+         if (direction != Direction.UP && direction != Direction.DOWN && Module.mc.level.getFluidState(pos.relative(direction)).isSource()) {
             return true;
          }
       }
@@ -277,12 +277,12 @@ public class AntiLiquid extends Module {
       return autoBucket.isEnabled() && autoBucket.isValidEx();
    }
 
-   private boolean canSeeFluid(BlockPos pos, Vec3d vec) {
-      Vec3d vec2 = Vec3d.ofCenter(pos);
+   private boolean canSeeFluid(BlockPos pos, Vec3 vec) {
+      Vec3 vec2 = Vec3.atCenterOf(pos);
       Rotation rotationToPos = RotationManager.getRotationToPos(vec2);
-      double dist = vec.squaredDistanceTo(vec2);
+      double dist = vec.distanceToSqr(vec2);
       BlockHitResult hitResult = BlockLookUtils.raycast(rotationToPos.yaw, rotationToPos.pitch, BlockLookUtils::isValidBlock);
-      return hitResult == null || vec.squaredDistanceTo(hitResult.getPos()) >= dist;
+      return hitResult == null || vec.distanceToSqr(hitResult.getLocation()) >= dist;
    }
 
    private enum Mode {

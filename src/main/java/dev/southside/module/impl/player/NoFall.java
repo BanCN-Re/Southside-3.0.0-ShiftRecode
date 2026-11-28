@@ -8,17 +8,17 @@ import dev.southside.event.events.DirectionEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.utils.PacketUtils;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.tags.EntityTypeTags;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import dev.southside.utils.NumberValue;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.c2s.play.TeleportConfirmC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Full;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.registry.tag.EntityTypeTags;
 
 public class NoFall extends Module {
    private static final double DEFAULT_DOUBLE = 1.0E-8;
@@ -27,7 +27,7 @@ public class NoFall extends Module {
    @SerializedName("fallDistance")
    public final NumberValue fallDistance = new NumberValue("Fall Distance", 3.0F, 1.0F, 15.0F, 1.0F);
    @SerializedName("trackedPlayer")
-   private ClientPlayerEntity trackedPlayer;
+   private LocalPlayer trackedPlayer;
    @SerializedName("state")
    private volatile NoFall.Mode state = NoFall.Mode.IDLE;
    @SerializedName("stateTicks")
@@ -50,7 +50,7 @@ public class NoFall extends Module {
    @Override
    public void onDisable() {
       if (mc2.player != null && mc2.player == this.trackedPlayer && (this.isValidEx() || this.forcePositionUpdate)) {
-         mc2.player.ticksSinceLastPositionPacketSent = 20;
+         mc2.player.positionReminder = 20;
       }
 
       this.performActionImpl();
@@ -69,21 +69,21 @@ public class NoFall extends Module {
 
    @EventTarget
    public void onClientPlayerEntity(ClientPlayerEntityEvent clientPlayerEntityEvent) {
-      ClientPlayerEntity player = mc2.player;
-      if (player != null && mc2.world != null && player.isAlive()) {
+      LocalPlayer player = mc2.player;
+      if (player != null && mc2.level != null && player.isAlive()) {
          if (player != this.trackedPlayer) {
             this.performActionImpl();
             this.trackedPlayer = player;
          }
 
          if (this.forcePositionUpdate) {
-            player.ticksSinceLastPositionPacketSent = 20;
+            player.positionReminder = 20;
             this.forcePositionUpdate = false;
          }
 
          if (this.isValidEx()) {
             if (++this.stateTicks > 40) {
-               player.ticksSinceLastPositionPacketSent = 20;
+               player.positionReminder = 20;
                this.performActionAlt();
             }
          } else if (isValid(player) && this.isValidEx(player)) {
@@ -104,18 +104,18 @@ public class NoFall extends Module {
    public void onDirection(DirectionEvent directionEvent) {
       if (!directionEvent.isCancelled()) {
          if (!directionEvent.isValid()) {
-            if (directionEvent.getPacket() instanceof PlayerPositionLookS2CPacket playerPositionLookS2CPacket) {
-               ClientPlayerEntity player = mc2.player;
+            if (directionEvent.getPacket() instanceof ClientboundPlayerPositionPacket playerPositionLookS2CPacket) {
+               LocalPlayer player = mc2.player;
                mc2.execute(
                   () -> {
                      if (this.isEnabled()
                         && player != null
                         && player == mc2.player
                         && player == this.trackedPlayer
-                        && mc2.getNetworkHandler() != null
-                        && mc2.getNetworkHandler().getConnection() == directionEvent.getClientConnection()
+                        && mc2.getConnection() != null
+                        && mc2.getConnection().getConnection() == directionEvent.getClientConnection()
                         && this.isValidEx()) {
-                        this.correctionId = playerPositionLookS2CPacket.teleportId();
+                        this.correctionId = playerPositionLookS2CPacket.id();
                         this.stateTicks = 0;
                         this.state = NoFall.Mode.WAIT_CONFIRM;
                      }
@@ -123,24 +123,24 @@ public class NoFall extends Module {
                );
             }
          } else {
-            ClientPlayerEntity player2 = mc2.player;
+            LocalPlayer player2 = mc2.player;
             if (player2 != null
                && player2 == this.trackedPlayer
-               && mc2.world != null
-               && mc2.getNetworkHandler() != null
-               && mc2.getNetworkHandler().getConnection() == directionEvent.getClientConnection()
-               && directionEvent.getClientConnection().isOpen()) {
-               if (directionEvent.getPacket() instanceof PlayerMoveC2SPacket playerMoveC2SPacket) {
+               && mc2.level != null
+               && mc2.getConnection() != null
+               && mc2.getConnection().getConnection() == directionEvent.getClientConnection()
+               && directionEvent.getClientConnection().isConnected()) {
+               if (directionEvent.getPacket() instanceof ServerboundMovePlayerPacket playerMoveC2SPacket) {
                   if (this.state == NoFall.Mode.WAIT_CONTACT && playerMoveC2SPacket.isOnGround()) {
                      this.performAction(directionEvent, player2);
-                  } else if (this.state == NoFall.Mode.REPLACE_POSITION && playerMoveC2SPacket instanceof Full) {
+                  } else if (this.state == NoFall.Mode.REPLACE_POSITION && playerMoveC2SPacket instanceof PosRot) {
                      this.performAction(directionEvent, playerMoveC2SPacket, player2);
                   } else if (this.isValidEx()) {
                      directionEvent.setCancelled(true);
                   }
                } else if (this.state == NoFall.Mode.WAIT_CONFIRM
-                  && directionEvent.getPacket() instanceof TeleportConfirmC2SPacket teleportConfirmC2SPacket
-                  && teleportConfirmC2SPacket.getTeleportId() == this.correctionId) {
+                  && directionEvent.getPacket() instanceof ServerboundAcceptTeleportationPacket teleportConfirmC2SPacket
+                  && teleportConfirmC2SPacket.getId() == this.correctionId) {
                   try {
                      PacketUtils.sendPacketDirect(teleportConfirmC2SPacket);
                      directionEvent.setCancelled(true);
@@ -158,15 +158,15 @@ public class NoFall extends Module {
       }
    }
 
-   private void performAction(DirectionEvent directionEvent, ClientPlayerEntity player) {
-      if (LivingEntity.canGlideWith(player.getEquippedStack(EquipmentSlot.CHEST), EquipmentSlot.CHEST)) {
+   private void performAction(DirectionEvent directionEvent, LocalPlayer player) {
+      if (LivingEntity.canGlideUsing(player.getItemBySlot(EquipmentSlot.CHEST), EquipmentSlot.CHEST)) {
          this.performActionAlt();
       } else {
          this.state = NoFall.Mode.WAIT_CORRECTION;
          this.stateTicks = 0;
 
          try {
-            PacketUtils.sendPacketDirect(new ClientCommandC2SPacket(player, net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode.START_FALL_FLYING));
+            PacketUtils.sendPacketDirect(new ServerboundPlayerCommandPacket(player, net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action.START_FALL_FLYING));
             directionEvent.setCancelled(true);
          } catch (RuntimeException e) {
             this.performActionAlt();
@@ -175,52 +175,52 @@ public class NoFall extends Module {
       }
    }
 
-   private void performAction(DirectionEvent directionEvent, PlayerMoveC2SPacket playerMoveC2SPacket, ClientPlayerEntity player) {
+   private void performAction(DirectionEvent directionEvent, ServerboundMovePlayerPacket playerMoveC2SPacket, LocalPlayer player) {
       double x = playerMoveC2SPacket.getX(player.getX());
       double d = playerMoveC2SPacket.getY(player.getY()) + 1.0E-8;
       double z = playerMoveC2SPacket.getZ(player.getZ());
-      Full full = new Full(x, d, z, playerMoveC2SPacket.getYaw(player.getYaw()), playerMoveC2SPacket.getPitch(player.getPitch()), false, false);
+      PosRot full = new PosRot(x, d, z, playerMoveC2SPacket.getYRot(player.getYRot()), playerMoveC2SPacket.getXRot(player.getXRot()), false, false);
 
       try {
          PacketUtils.sendPacketDirect(full);
          directionEvent.setCancelled(true);
-         player.setPosition(x, d, z);
+         player.setPos(x, d, z);
          player.setOnGround(false);
          player.horizontalCollision = false;
-         player.collidedSoftly = false;
+         player.minorHorizontalCollision = false;
          player.verticalCollision = false;
-         player.groundCollision = false;
-         player.onLanding();
+         player.verticalCollisionBelow = false;
+         player.resetFallDistance();
          this.forcePositionUpdate = true;
       } finally {
          this.performActionAlt();
       }
    }
 
-   private static boolean isValid(ClientPlayerEntity player) {
-      return !player.isOnGround()
-         && !player.hasVehicle()
-         && !player.getAbilities().allowFlying
+   private static boolean isValid(LocalPlayer player) {
+      return !player.onGround()
+         && !player.isPassenger()
+         && !player.getAbilities().mayfly
          && !player.getAbilities().flying
-         && !player.isGliding()
-         && !player.isTouchingWater()
+         && !player.isFallFlying()
+         && !player.isInWater()
          && !player.isInLava()
-         && !player.isClimbing()
-         && player.getVelocity().y < 0.0;
+         && !player.onClimbable()
+         && player.getDeltaMovement().y < 0.0;
    }
 
-   private boolean isValidEx(ClientPlayerEntity player) {
-      if (player.getType().isIn(EntityTypeTags.FALL_DAMAGE_IMMUNE)) {
+   private boolean isValidEx(LocalPlayer player) {
+      if (player.getType().is(EntityTypeTags.FALL_DAMAGE_IMMUNE)) {
          return false;
       }
 
-      float f = (float)(player.fallDistance + Math.max(0.0, -player.getVelocity().y));
+      float f = (float)(player.fallDistance + Math.max(0.0, -player.getDeltaMovement().y));
       if (f < ((Number)this.fallDistance.getValue()).floatValue()) {
          return false;
       }
 
-      float f2 = f - (float)player.getAttributeValue(EntityAttributes.SAFE_FALL_DISTANCE);
-      return Math.ceil(f2 * player.getAttributeValue(EntityAttributes.FALL_DAMAGE_MULTIPLIER)) > 0.0;
+      float f2 = f - (float)player.getAttributeValue(Attributes.SAFE_FALL_DISTANCE);
+      return Math.ceil(f2 * player.getAttributeValue(Attributes.FALL_DAMAGE_MULTIPLIER)) > 0.0;
    }
 
    private void performActionAlt() {

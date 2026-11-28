@@ -1,15 +1,15 @@
 package dev.southside.utils;
 
 import com.google.gson.annotations.SerializedName;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.VertexConsumerProvider.Immediate;
-import net.minecraft.client.util.BufferAllocator;
-import net.minecraft.client.util.math.MatrixStack;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import org.joml.Matrix4f;
 
 public class RenderDrawBuffer {
    @SerializedName("vertexConsumers")
-   public final Immediate vertexConsumers;
+   public final BufferSource vertexConsumers;
    @SerializedName("matrix")
    public Matrix4f matrix = new Matrix4f().identity();
 
@@ -17,8 +17,8 @@ public class RenderDrawBuffer {
       return this.matrix;
    }
 
-   public RenderDrawBuffer getRenderDrawBuffer(MatrixStack matrices) {
-      return this.getRenderDrawBuffer(matrices.peek().getPositionMatrix());
+   public RenderDrawBuffer getRenderDrawBuffer(PoseStack matrices) {
+      return this.getRenderDrawBuffer(matrices.last().pose());
    }
 
    public RenderDrawBuffer getRenderDrawBuffer(Matrix4f matrix2) {
@@ -27,11 +27,11 @@ public class RenderDrawBuffer {
    }
 
    public RenderDrawBuffer(int n) {
-      BufferAllocator bufferAllocator = new BufferAllocator(n);
-      this.vertexConsumers = VertexConsumerProvider.immediate(bufferAllocator);
+      ByteBufferBuilder bufferAllocator = new ByteBufferBuilder(n);
+      this.vertexConsumers = MultiBufferSource.immediate(bufferAllocator);
    }
 
-   public Immediate getVertexConsumers() {
+   public BufferSource getVertexConsumers() {
       return this.vertexConsumers;
    }
 }

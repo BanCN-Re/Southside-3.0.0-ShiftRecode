@@ -1,8 +1,8 @@
 package cc.polyfrost.oneconfig.libs.universal;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.southside.utils.MinecraftAccess;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.util.InputUtil;
+import net.minecraft.client.input.KeyEvent;
 import org.lwjgl.glfw.GLFW;
 
 public final class UKeyboard {
@@ -18,20 +18,20 @@ public final class UKeyboard {
          int n2 = n - -100;
          return GLFW.glfwGetMouseButton(MinecraftAccess.getWindowHandle(), n2) == 1;
       } else {
-         return InputUtil.isKeyPressed(MinecraftAccess.getWindowHandle(), n);
+         return InputConstants.isKeyDown(MinecraftAccess.getMc().getWindow(), n);
       }
    }
 
    public static boolean hasControlDown() {
-      return Screen.hasControlDown();
+      return MinecraftAccess.getMc().hasControlDown();
    }
 
    public static boolean hasShiftDown() {
-      return Screen.hasShiftDown();
+      return MinecraftAccess.getMc().hasShiftDown();
    }
 
    public static boolean hasAltDown() {
-      return Screen.hasAltDown();
+      return MinecraftAccess.getMc().hasAltDown();
    }
 
    public static boolean isKeyDownEx(int n) {
@@ -49,7 +49,7 @@ public final class UKeyboard {
             default -> "Mouse " + (n3 + 1);
          };
       } else {
-         return InputUtil.fromKeyCode(n, n2).getLocalizedText().getString();
+         return InputConstants.getKey(new KeyEvent(n, n2, 0)).getDisplayName().getString();
       }
    }
 }

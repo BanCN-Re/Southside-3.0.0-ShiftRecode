@@ -9,13 +9,13 @@ import dev.southside.utils.NanoVGHelper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.LongConsumer;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.ScreenRect;
-import net.minecraft.client.gui.widget.CheckboxWidget;
-import net.minecraft.client.gui.widget.PressableWidget;
-import net.minecraft.client.gui.widget.SliderWidget;
-import org.joml.Matrix4f;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.Checkbox;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import org.joml.Matrix3x2f;
 import org.lwjgl.nanovg.NanoVG;
 
 public final class MenuOverlayRenderer {
@@ -24,7 +24,7 @@ public final class MenuOverlayRenderer {
    private static final int DEFAULT_INT_DATA = 922155775;
    private static final int DEFAULT_INT_REF = -1963525377;
    private static final List<MenuOverlayRenderer.Entry> entries = new ArrayList<>();
-   private static ScreenRect screenRect;
+   private static ScreenRectangle screenRect;
 
    private MenuOverlayRenderer() {
    }
@@ -34,18 +34,16 @@ public final class MenuOverlayRenderer {
       screenRect = null;
    }
 
-   public static void setScreenRect(ScreenRect screenRect2) {
+   public static void setScreenRect(ScreenRectangle screenRect2) {
       screenRect = screenRect2;
    }
 
-   public static void render(DrawContext context, LongConsumer callback) {
-      entries.add(new MenuOverlayRenderer.Entry(new Matrix4f(context.getMatrices().peek().getPositionMatrix()), screenRect, callback));
+   public static void render(GuiGraphics context, LongConsumer callback) {
+      entries.add(new MenuOverlayRenderer.Entry(new Matrix3x2f(context.pose()), screenRect, callback));
    }
 
-   public static void save(DrawContext context) {
+   public static void save(GuiGraphics context) {
       if (!entries.isEmpty()) {
-         context.draw();
-
          try {
             NanoVGHelper.INSTANCE.performAction(true, l -> {
                for (MenuOverlayRenderer.Entry entry : entries) {
@@ -54,11 +52,11 @@ public final class MenuOverlayRenderer {
                   try {
                      NanoVG.nvgResetTransform(l);
                      if (entry.clip != null) {
-                        NanoVG.nvgScissor(l, entry.clip.getLeft(), entry.clip.getTop(), entry.clip.width(), entry.clip.height());
+                        NanoVG.nvgScissor(l, entry.clip.left(), entry.clip.top(), entry.clip.width(), entry.clip.height());
                      }
 
-                     Matrix4f matrix = entry.matrix;
-                     NanoVG.nvgTransform(l, matrix.m00(), matrix.m01(), matrix.m10(), matrix.m11(), matrix.m30(), matrix.m31());
+                     Matrix3x2f matrix = entry.matrix;
+                     NanoVG.nvgTransform(l, matrix.m00(), matrix.m01(), matrix.m10(), matrix.m11(), matrix.m20(), matrix.m21());
                      entry.painter.accept(l);
                   } finally {
                      NanoVG.nvgRestore(l);
@@ -71,16 +69,16 @@ public final class MenuOverlayRenderer {
       }
    }
 
-   public static void render(DrawContext context, float f, float f2) {
+   public static void render(GuiGraphics context, float f, float f2) {
       render(context, l -> NanoVGHelper.INSTANCE.drawTextEx(l, "Southside", f, f2, -12363413, 19.0F, OneConfigFonts.SEMIBOLD));
    }
 
-   public static void render(DrawContext context, PressableWidget widget) {
+   public static void render(GuiGraphics context, AbstractButton widget) {
       render(context, widget, widget.isHovered());
    }
 
-   public static void render(DrawContext context, PressableWidget widget, boolean flag) {
-      if (MinecraftClient.getInstance().currentScreen instanceof SouthsideTitleScreen) {
+   public static void render(GuiGraphics context, AbstractButton widget, boolean flag) {
+      if (Minecraft.getInstance().screen instanceof SouthsideTitleScreen) {
          renderEx(context, widget, flag);
       } else {
          boolean flag2 = widget.active && (flag || widget.isFocused());
@@ -104,11 +102,11 @@ public final class MenuOverlayRenderer {
                OneConfigFont oneConfigFont = getOneConfigFont(string);
                NanoVG.nvgIntersectScissor(l, x + 6, y, width - 12, height);
                String text = formatText(l, string, width - 12, f, oneConfigFont);
-               if (widget instanceof CheckboxWidget checkboxWidget) {
+               if (widget instanceof Checkbox checkboxWidget) {
                   nvg.drawRoundedRect(
-                     l, x + 10, y + height / 2.0F - 6.0F, 12.0F, 12.0F, checkboxWidget.isChecked() ? OneConfigColors.PRIMARY_400 : OneConfigColors.GRAY_850, 3.0F
+                     l, x + 10, y + height / 2.0F - 6.0F, 12.0F, 12.0F, checkboxWidget.selected() ? OneConfigColors.PRIMARY_400 : OneConfigColors.GRAY_850, 3.0F
                   );
-                  if (checkboxWidget.isChecked()) {
+                  if (checkboxWidget.selected()) {
                      nvg.drawLine(l, x + 13, y + height / 2.0F, x + 16, y + height / 2.0F + 3.0F, 1.5F, OneConfigColors.WHITE);
                      nvg.drawLine(l, x + 16, y + height / 2.0F + 3.0F, x + 20, y + height / 2.0F - 3.0F, 1.5F, OneConfigColors.WHITE);
                   }
@@ -122,7 +120,7 @@ public final class MenuOverlayRenderer {
       }
    }
 
-   private static void renderEx(DrawContext context, PressableWidget widget, boolean flag) {
+   private static void renderEx(GuiGraphics context, AbstractButton widget, boolean flag) {
       int x = widget.getX();
       int y = widget.getY();
       int width = widget.getWidth();
@@ -144,7 +142,7 @@ public final class MenuOverlayRenderer {
       });
    }
 
-   public static void render(DrawContext context, float f, float f2, float f3, float f4, String text, boolean flag, float f5) {
+   public static void render(GuiGraphics context, float f, float f2, float f3, float f4, String text, boolean flag, float f5) {
       render(context, l -> {
          NanoVGHelper nvg = NanoVGHelper.INSTANCE;
          if (flag) {
@@ -155,7 +153,7 @@ public final class MenuOverlayRenderer {
       });
    }
 
-   public static void render(DrawContext context, SliderWidget sliderWidget, double d) {
+   public static void render(GuiGraphics context, AbstractSliderButton sliderWidget, double d) {
       int x = sliderWidget.getX();
       int y = sliderWidget.getY();
       int width = sliderWidget.getWidth();
@@ -193,15 +191,15 @@ public final class MenuOverlayRenderer {
       return text.codePoints().anyMatch(n -> n > 255) ? OneConfigFonts.WQY_MICROHEI : OneConfigFonts.REGULAR;
    }
 
-   public static void render(DrawContext context, String text, float f, float f2, float f3, int n) {
+   public static void render(GuiGraphics context, String text, float f, float f2, float f3, int n) {
       render(context, l -> NanoVGHelper.INSTANCE.drawTextEx(l, text, f, f2, n, f3, getOneConfigFont(text)));
    }
 
-   public static void render(DrawContext context, String text, float f, float f2, float f3) {
+   public static void render(GuiGraphics context, String text, float f, float f2, float f3) {
       render(context, l -> NanoVGHelper.INSTANCE.drawWrappedText(l, text, f, f2, f3, OneConfigColors.WHITE_80, 13.0F, 1.3F, getOneConfigFont(text)));
    }
 
-   public static void render(DrawContext context, float f, float f2, boolean flag) {
+   public static void render(GuiGraphics context, float f, float f2, boolean flag) {
       render(context, l -> {
          float f3 = flag ? 1.0F : -1.0F;
          NanoVGHelper nvg = NanoVGHelper.INSTANCE;
@@ -211,7 +209,7 @@ public final class MenuOverlayRenderer {
       });
    }
 
-   public static void render(DrawContext context, String text, String text2, int n, int n2, int n3, int n4, boolean flag, boolean flag2) {
+   public static void render(GuiGraphics context, String text, String text2, int n, int n2, int n3, int n4, boolean flag, boolean flag2) {
       render(
          context,
          l -> {
@@ -246,7 +244,7 @@ public final class MenuOverlayRenderer {
       );
    }
 
-   public static void render(DrawContext context, float f, float f2, float f3, float f4, float f5) {
+   public static void render(GuiGraphics context, float f, float f2, float f3, float f4, float f5) {
       render(context, l -> {
          float f6 = Math.max(22.0F, f3 * f3 / f4);
          float f7 = (f3 - f6) * f5 / Math.max(1.0F, f4 - f3);
@@ -273,13 +271,13 @@ public final class MenuOverlayRenderer {
       return "";
    }
 
-   private record Entry(Matrix4f matrix, ScreenRect clip, LongConsumer painter) {
+   private record Entry(Matrix3x2f matrix, ScreenRectangle clip, LongConsumer painter) {
 
-      public Matrix4f getMatrix() {
+      public Matrix3x2f getMatrix() {
          return this.matrix;
       }
 
-      public ScreenRect getClip() {
+      public ScreenRectangle getClip() {
          return this.clip;
       }
 

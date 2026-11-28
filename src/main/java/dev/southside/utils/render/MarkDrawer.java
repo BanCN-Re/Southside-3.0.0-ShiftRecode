@@ -1,33 +1,33 @@
 package dev.southside.utils.render;
 
-import com.mojang.blaze3d.platform.GlStateManager.DstFactor;
-import com.mojang.blaze3d.platform.GlStateManager.SrcFactor;
+import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat.Mode;
+import com.mojang.math.Axis;
 import dev.southside.module.impl.client.Theme;
+import dev.southside.render.GlHelper;
+import dev.southside.render.ProjectionUtils;
 import dev.southside.utils.MillisTimer;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgramKeys;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.render.VertexFormat.DrawMode;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.NotNull;
 import org.joml.Matrix4f;
 
 public class MarkDrawer {
-   public static MinecraftClient mc = MinecraftClient.getInstance();
+   private static final Identifier FIREFLY_TEXTURE = Identifier.fromNamespaceAndPath("southside", "hud/firefly.png");
+   private static final Identifier CAPTURE_TEXTURE = Identifier.fromNamespaceAndPath("southside", "hud/capture.png");
+   public static Minecraft mc = Minecraft.getInstance();
    public static float factor;
    public static float factorValue;
    public static MillisTimer lastTimeUtil = new MillisTimer();
@@ -36,11 +36,12 @@ public class MarkDrawer {
    public static float factorPrimary = 1.0F;
    public static boolean active;
 
+   public static void render(BufferBuilder bufferBuilder, boolean textured) {
+      GlHelper.drawMesh(bufferBuilder.build(), textured, ProjectionUtils.getProjectionMatrix(), new Matrix4f(RenderSystem.getModelViewMatrix()));
+   }
+
    public static void render(BufferBuilder bufferBuilder) {
-      BuiltBuffer builtBuffer = bufferBuilder.endNullable();
-      if (builtBuffer != null) {
-         BufferRenderer.drawWithGlobalProgram(builtBuffer);
-      }
+      render(bufferBuilder, false);
    }
 
    public static double computeDouble(double d) {
@@ -48,16 +49,16 @@ public class MarkDrawer {
    }
 
    public static float getTickDelta() {
-      return mc.getRenderTickCounter().getTickDelta(false);
+      return mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
    }
 
    public static void disableBlend() {
-      RenderSystem.disableBlend();
+      GlStateManager._disableBlend();
    }
 
    public static void performAction() {
-      RenderSystem.enableBlend();
-      RenderSystem.defaultBlendFunc();
+      GlStateManager._enableBlend();
+      GlStateManager._blendFuncSeparate(770, 771, 1, 771);
    }
 
    public static double computeDouble(double x, double y, double z) {
@@ -69,7 +70,7 @@ public class MarkDrawer {
    }
 
    public static Color blendColor(Color color, int n) {
-      return new Color(color.getRed(), color.getGreen(), color.getBlue(), MathHelper.clamp(n, 0, 255));
+      return new Color(color.getRed(), color.getGreen(), color.getBlue(), Mth.clamp(n, 0, 255));
    }
 
    public static Color blendColor(Color color, float f) {
@@ -78,22 +79,22 @@ public class MarkDrawer {
    }
 
    public static void renderTH(int n, int n2, float f, float f2, Entity entity) {
-      Camera camera = mc.gameRenderer.getCamera();
-      double d = computeDouble(entity.prevX, entity.getX(), getTickDelta()) - camera.getPos().x;
-      double d2 = computeDouble(entity.prevY, entity.getY(), getTickDelta()) - camera.getPos().y;
-      double d3 = computeDouble(entity.prevZ, entity.getZ(), getTickDelta()) - camera.getPos().z;
-      float f3 = (float)computeDouble(entity.age - 1, entity.age, getTickDelta());
-      RenderSystem.enableBlend();
-      RenderSystem.blendFunc(SrcFactor.SRC_ALPHA, DstFactor.ONE);
-      RenderSystem.setShaderTexture(0, Identifier.of("southside", "hud/firefly.png"));
-      RenderSystem.setShader(ShaderProgramKeys.POSITION_TEX_COLOR);
-      BufferBuilder bufferBuilder = Tessellator.getInstance().begin(DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
-      boolean canSee = mc.player.canSee(entity);
+      Camera camera = mc.gameRenderer.getMainCamera();
+      double d = computeDouble(entity.xo, entity.getX(), getTickDelta()) - camera.position().x;
+      double d2 = computeDouble(entity.yo, entity.getY(), getTickDelta()) - camera.position().y;
+      double d3 = computeDouble(entity.zo, entity.getZ(), getTickDelta()) - camera.position().z;
+      float f3 = (float)computeDouble(entity.tickCount - 1, entity.tickCount, getTickDelta());
+      GlStateManager._enableBlend();
+      GlStateManager._blendFuncSeparate(770, 1, 770, 1);
+      GlStateManager._activeTexture(33984);
+      GlStateManager._bindTexture(GlHelper.getGlId(FIREFLY_TEXTURE));
+      BufferBuilder bufferBuilder = Tesselator.getInstance().begin(Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+      boolean canSee = mc.player.hasLineOfSight(entity);
       if (canSee) {
-         RenderSystem.enableDepthTest();
-         RenderSystem.depthMask(false);
+         GlStateManager._enableDepthTest();
+         GlStateManager._depthMask(false);
       } else {
-         RenderSystem.disableDepthTest();
+         GlStateManager._disableDepthTest();
       }
 
       for (int i = 0; i < 3; i++) {
@@ -101,151 +102,148 @@ public class MarkDrawer {
             double d4 = Math.toRadians(((j / 1.5F + f3) * n2 + i * 120) % (n2 * 360));
             double d5 = Math.sin(Math.toRadians(f3 * 2.5F + j * (i + 1)) * f2) / f;
             float f4 = (float)j / n;
-            MatrixStack matrices = new MatrixStack();
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(camera.getYaw() + 180.0F));
-            matrices.translate(d + Math.cos(d4) * entity.getWidth(), d2 + 1.0 + d5, d3 + Math.sin(d4) * entity.getWidth());
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-camera.getYaw()));
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
-            Matrix4f positionMatrix = matrices.peek().getPositionMatrix();
+            PoseStack matrices = new PoseStack();
+            matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
+            matrices.mulPose(Axis.YP.rotationDegrees(camera.yRot() + 180.0F));
+            matrices.translate(d + Math.cos(d4) * entity.getBbWidth(), d2 + 1.0 + d5, d3 + Math.sin(d4) * entity.getBbWidth());
+            matrices.mulPose(Axis.YP.rotationDegrees(-camera.yRot()));
+            matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
+            Matrix4f positionMatrix = matrices.last().pose();
             int n3 = (int)(180.0F * f4);
             int rgb = blendColor(Theme.blendColor(n3), f4).getRGB();
             float f5 = Math.max(0.24F * f4, 0.2F);
-            bufferBuilder.vertex(positionMatrix, -f5, f5, 0.0F).texture(0.0F, 1.0F).color(rgb);
-            bufferBuilder.vertex(positionMatrix, f5, f5, 0.0F).texture(1.0F, 1.0F).color(rgb);
-            bufferBuilder.vertex(positionMatrix, f5, -f5, 0.0F).texture(1.0F, 0.0F).color(rgb);
-            bufferBuilder.vertex(positionMatrix, -f5, -f5, 0.0F).texture(0.0F, 0.0F).color(rgb);
+            bufferBuilder.addVertex(positionMatrix, -f5, f5, 0.0F).setUv(0.0F, 1.0F).setColor(rgb);
+            bufferBuilder.addVertex(positionMatrix, f5, f5, 0.0F).setUv(1.0F, 1.0F).setColor(rgb);
+            bufferBuilder.addVertex(positionMatrix, f5, -f5, 0.0F).setUv(1.0F, 0.0F).setColor(rgb);
+            bufferBuilder.addVertex(positionMatrix, -f5, -f5, 0.0F).setUv(0.0F, 0.0F).setColor(rgb);
          }
       }
 
-      BufferRenderer.drawWithGlobalProgram(bufferBuilder.end());
+      render(bufferBuilder, true);
       if (canSee) {
-         RenderSystem.depthMask(true);
-         RenderSystem.disableDepthTest();
+         GlStateManager._depthMask(true);
+         GlStateManager._disableDepthTest();
       } else {
-         RenderSystem.enableDepthTest();
+         GlStateManager._enableDepthTest();
       }
 
-      RenderSystem.disableBlend();
+      GlStateManager._disableBlend();
    }
 
    public static void updateEntity(Entity entity) {
-      Camera camera = mc.gameRenderer.getCamera();
-      double d = computeDouble(entity.prevX, entity.getX(), getTickDelta()) - camera.getPos().x;
-      double d2 = computeDouble(entity.prevY, entity.getY(), getTickDelta()) - camera.getPos().y;
-      double d3 = computeDouble(entity.prevZ, entity.getZ(), getTickDelta()) - camera.getPos().z;
-      MatrixStack matrices = new MatrixStack();
-      RenderSystem.disableDepthTest();
-      RenderSystem.disableCull();
-      matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
-      matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(camera.getYaw() + 180.0F));
+      Camera camera = mc.gameRenderer.getMainCamera();
+      double d = computeDouble(entity.xo, entity.getX(), getTickDelta()) - camera.position().x;
+      double d2 = computeDouble(entity.yo, entity.getY(), getTickDelta()) - camera.position().y;
+      double d3 = computeDouble(entity.zo, entity.getZ(), getTickDelta()) - camera.position().z;
+      PoseStack matrices = new PoseStack();
+      GlStateManager._disableDepthTest();
+      GlStateManager._disableCull();
+      matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
+      matrices.mulPose(Axis.YP.rotationDegrees(camera.yRot() + 180.0F));
       matrices.translate(d, d2 + entity.getEyeHeight(entity.getPose()) / 2.0F, d3);
-      matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-camera.getYaw()));
-      matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(camera.getPitch()));
-      matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(computeFloat(factorRef, factorData, getTickDelta())));
-      RenderSystem.enableBlend();
-      RenderSystem.blendFunc(SrcFactor.SRC_ALPHA, DstFactor.ONE);
-      RenderSystem.setShaderTexture(0, Identifier.of("southside", "hud/capture.png"));
+      matrices.mulPose(Axis.YP.rotationDegrees(-camera.yRot()));
+      matrices.mulPose(Axis.XP.rotationDegrees(camera.xRot()));
+      matrices.mulPose(Axis.ZP.rotationDegrees(computeFloat(factorRef, factorData, getTickDelta())));
+      GlStateManager._enableBlend();
+      GlStateManager._blendFuncSeparate(770, 1, 770, 1);
+      GlStateManager._activeTexture(33984);
+      GlStateManager._bindTexture(GlHelper.getGlId(CAPTURE_TEXTURE));
       matrices.translate(-0.75, -0.75, -0.01);
-      Matrix4f positionMatrix = matrices.peek().getPositionMatrix();
-      RenderSystem.setShader(ShaderProgramKeys.POSITION_TEX_COLOR);
-      BufferBuilder bufferBuilder = Tessellator.getInstance().begin(DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
-      bufferBuilder.vertex(positionMatrix, 0.0F, 1.5F, 0.0F).texture(0.0F, 1.0F).color(Theme.blendColor(90).getRGB());
-      bufferBuilder.vertex(positionMatrix, 1.5F, 1.5F, 0.0F).texture(1.0F, 1.0F).color(Theme.blendColor(0).getRGB());
-      bufferBuilder.vertex(positionMatrix, 1.5F, 0.0F, 0.0F).texture(1.0F, 0.0F).color(Theme.blendColor(180).getRGB());
-      bufferBuilder.vertex(positionMatrix, 0.0F, 0.0F, 0.0F).texture(0.0F, 0.0F).color(Theme.blendColor(270).getRGB());
-      BufferRenderer.drawWithGlobalProgram(bufferBuilder.end());
-      RenderSystem.enableCull();
-      RenderSystem.enableDepthTest();
-      RenderSystem.blendFunc(SrcFactor.SRC_ALPHA, DstFactor.ONE_MINUS_SRC_ALPHA);
-      RenderSystem.disableBlend();
-      RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+      Matrix4f positionMatrix = matrices.last().pose();
+      BufferBuilder bufferBuilder = Tesselator.getInstance().begin(Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+      bufferBuilder.addVertex(positionMatrix, 0.0F, 1.5F, 0.0F).setUv(0.0F, 1.0F).setColor(Theme.blendColor(90).getRGB());
+      bufferBuilder.addVertex(positionMatrix, 1.5F, 1.5F, 0.0F).setUv(1.0F, 1.0F).setColor(Theme.blendColor(0).getRGB());
+      bufferBuilder.addVertex(positionMatrix, 1.5F, 0.0F, 0.0F).setUv(1.0F, 0.0F).setColor(Theme.blendColor(180).getRGB());
+      bufferBuilder.addVertex(positionMatrix, 0.0F, 0.0F, 0.0F).setUv(0.0F, 0.0F).setColor(Theme.blendColor(270).getRGB());
+      render(bufferBuilder, true);
+      GlStateManager._enableCull();
+      GlStateManager._enableDepthTest();
+      GlStateManager._blendFuncSeparate(770, 771, 770, 771);
+      GlStateManager._disableBlend();
    }
 
-   public static void render(MatrixStack matrices, Entity entity) {
+   public static void render(PoseStack matrices, Entity entity) {
       double d = factor + (factorValue - factor) * getTickDelta();
       double d2 = computeDouble(d - 0.45F);
       double d3 = computeDouble(d);
-      double d4 = entity.prevX + (entity.getX() - entity.prevX) * getTickDelta() - mc.getEntityRenderDispatcher().camera.getPos().getX();
-      double denom = entity.prevY + (entity.getY() - entity.prevY) * getTickDelta() - mc.getEntityRenderDispatcher().camera.getPos().getY() + d2 * entity.getHeight();
-      double d5 = entity.prevZ + (entity.getZ() - entity.prevZ) * getTickDelta() - mc.getEntityRenderDispatcher().camera.getPos().getZ();
-      double denom2 = entity.prevY + (entity.getY() - entity.prevY) * getTickDelta() - mc.getEntityRenderDispatcher().camera.getPos().getY() + d3 * entity.getHeight();
-      matrices.push();
+      Camera camera = mc.gameRenderer.getMainCamera();
+      double d4 = entity.xo + (entity.getX() - entity.xo) * getTickDelta() - camera.position().x();
+      double denom = entity.yo + (entity.getY() - entity.yo) * getTickDelta() - camera.position().y() + d2 * entity.getBbHeight();
+      double d5 = entity.zo + (entity.getZ() - entity.zo) * getTickDelta() - camera.position().z();
+      double denom2 = entity.yo + (entity.getY() - entity.yo) * getTickDelta() - camera.position().y() + d3 * entity.getBbHeight();
+      matrices.pushPose();
       performAction();
-      RenderSystem.disableCull();
-      RenderSystem.disableDepthTest();
-      RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
-      BufferBuilder bufferBuilder = Tessellator.getInstance().begin(DrawMode.TRIANGLE_STRIP, VertexFormats.POSITION_COLOR);
+      GlStateManager._disableCull();
+      GlStateManager._disableDepthTest();
+      BufferBuilder bufferBuilder = Tesselator.getInstance().begin(Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
 
       for (int i = 0; i <= 30; i++) {
-         float f = (float)(d4 + Math.cos(i * 6.28 / 30.0) * entity.getWidth() * 0.8);
-         float f2 = (float)(d5 + Math.sin(i * 6.28 / 30.0) * entity.getWidth() * 0.8);
-         bufferBuilder.vertex(matrices.peek().getPositionMatrix(), f, (float)denom2, f2).color(blendColor(Theme.blendColor(i), 170).getRGB());
-         bufferBuilder.vertex(matrices.peek().getPositionMatrix(), f, (float)denom, f2).color(blendColor(Theme.blendColor(i), 0).getRGB());
+         float f = (float)(d4 + Math.cos(i * 6.28 / 30.0) * entity.getBbWidth() * 0.8);
+         float f2 = (float)(d5 + Math.sin(i * 6.28 / 30.0) * entity.getBbWidth() * 0.8);
+         bufferBuilder.addVertex(matrices.last().pose(), f, (float)denom2, f2).setColor(blendColor(Theme.blendColor(i), 170).getRGB());
+         bufferBuilder.addVertex(matrices.last().pose(), f, (float)denom, f2).setColor(blendColor(Theme.blendColor(i), 0).getRGB());
       }
 
-      render(bufferBuilder);
-      RenderSystem.enableCull();
+      render(bufferBuilder, false);
+      GlStateManager._enableCull();
       disableBlend();
-      RenderSystem.enableDepthTest();
-      matrices.pop();
+      GlStateManager._enableDepthTest();
+      matrices.popPose();
    }
 
-   public static void renderEx(MatrixStack matrices, @NotNull Entity entity) {
+   public static void renderEx(PoseStack matrices, @NotNull Entity entity) {
       ArrayList list = new ArrayList();
       ArrayList list2 = new ArrayList();
       ArrayList list3 = new ArrayList();
-      double d = entity.prevX + (entity.getX() - entity.prevX) * getTickDelta() - mc.getEntityRenderDispatcher().camera.getPos().getX();
-      double d2 = entity.prevY + (entity.getY() - entity.prevY) * getTickDelta() - mc.getEntityRenderDispatcher().camera.getPos().getY();
-      double d3 = entity.prevZ + (entity.getZ() - entity.prevZ) * getTickDelta() - mc.getEntityRenderDispatcher().camera.getPos().getZ();
-      double height = entity.getHeight();
+      Camera camera = mc.gameRenderer.getMainCamera();
+      double d = entity.xo + (entity.getX() - entity.xo) * getTickDelta() - camera.position().x();
+      double d2 = entity.yo + (entity.getY() - entity.yo) * getTickDelta() - camera.position().y();
+      double d3 = entity.zo + (entity.getZ() - entity.zo) * getTickDelta() - camera.position().z();
+      double height = entity.getBbHeight();
 
       for (int i = 0; i <= 361; i++) {
          double d4 = Math.sin(Math.toRadians(i));
          double d5 = Math.cos(Math.toRadians(i));
-         list.add(new Vec3d((float)(d5 * 0.5), height, (float)(d4 * 0.5)));
+         list.add(new Vec3((float)(d5 * 0.5), height, (float)(d4 * 0.5)));
          double d6 = Math.sin(Math.toRadians((i + 120) % 360));
          double d7 = Math.cos(Math.toRadians(i + 120) % 360.0);
-         list2.add(new Vec3d((float)(d7 * 0.5), height, (float)(d6 * 0.5)));
+         list2.add(new Vec3((float)(d7 * 0.5), height, (float)(d6 * 0.5)));
          double d8 = Math.sin(Math.toRadians((i + 240) % 360));
          double d9 = Math.cos(Math.toRadians((i + 240) % 360));
-         list3.add(new Vec3d((float)(d9 * 0.5), height, (float)(d8 * 0.5)));
+         list3.add(new Vec3((float)(d9 * 0.5), height, (float)(d8 * 0.5)));
          height -= 0.004F;
       }
 
-      matrices.push();
+      matrices.pushPose();
       matrices.translate(d, d2, d3);
       performAction();
-      RenderSystem.disableCull();
-      RenderSystem.disableDepthTest();
-      RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
-      Matrix4f positionMatrix = matrices.peek().getPositionMatrix();
-      BufferBuilder bufferBuilder = Tessellator.getInstance().begin(DrawMode.TRIANGLE_STRIP, VertexFormats.POSITION_COLOR);
+      GlStateManager._disableCull();
+      GlStateManager._disableDepthTest();
+      Matrix4f positionMatrix = matrices.last().pose();
+      BufferBuilder bufferBuilder = Tesselator.getInstance().begin(Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
       performAction(bufferBuilder, positionMatrix, list);
-      RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
-      bufferBuilder = Tessellator.getInstance().begin(DrawMode.TRIANGLE_STRIP, VertexFormats.POSITION_COLOR);
+      bufferBuilder = Tesselator.getInstance().begin(Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
       performAction(bufferBuilder, positionMatrix, list2);
-      RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
-      bufferBuilder = Tessellator.getInstance().begin(DrawMode.TRIANGLE_STRIP, VertexFormats.POSITION_COLOR);
+      bufferBuilder = Tesselator.getInstance().begin(Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
       performAction(bufferBuilder, positionMatrix, list3);
-      RenderSystem.enableCull();
+      GlStateManager._enableCull();
       matrices.translate(-d, -d2, -d3);
       disableBlend();
-      RenderSystem.enableDepthTest();
-      matrices.pop();
+      GlStateManager._enableDepthTest();
+      matrices.popPose();
    }
 
-   private static void performAction(BufferBuilder bufferBuilder, Matrix4f matrix, List<Vec3d> list) {
+   private static void performAction(BufferBuilder bufferBuilder, Matrix4f matrix, List<Vec3> list) {
       for (int i = 0; i < list.size() - 1; i++) {
          float f = 1.0F - (i + (float)lastTimeUtil.getElapsed() / 5.0F) % 360.0F / 60.0F;
-         Vec3d vec = (Vec3d)list.get(i);
-         bufferBuilder.vertex(matrix, (float)vec.x, (float)vec.y, (float)vec.z).color(blendColor(Theme.blendColor((int)(i / 20.0F)), (int)(f * 255.0F)).getRGB());
-         Vec3d vec2 = (Vec3d)list.get(i + 1);
-         bufferBuilder.vertex(matrix, (float)vec2.x, (float)vec2.y + 0.1F, (float)vec2.z)
-            .color(blendColor(Theme.blendColor((int)(i / 20.0F)), (int)(f * 255.0F)).getRGB());
+         Vec3 vec = (Vec3)list.get(i);
+         bufferBuilder.addVertex(matrix, (float)vec.x, (float)vec.y, (float)vec.z).setColor(blendColor(Theme.blendColor((int)(i / 20.0F)), (int)(f * 255.0F)).getRGB());
+         Vec3 vec2 = (Vec3)list.get(i + 1);
+         bufferBuilder.addVertex(matrix, (float)vec2.x, (float)vec2.y + 0.1F, (float)vec2.z)
+            .setColor(blendColor(Theme.blendColor((int)(i / 20.0F)), (int)(f * 255.0F)).getRGB());
       }
 
-      render(bufferBuilder);
+      render(bufferBuilder, false);
    }
 
    public static void performActionEx() {

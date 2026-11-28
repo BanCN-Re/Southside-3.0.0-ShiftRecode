@@ -1,10 +1,10 @@
 package dev.southside.utils;
 
 import com.google.gson.annotations.SerializedName;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.PlayerSkinDrawer;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.player.AbstractClientPlayer;
+import org.joml.Matrix3x2fStack;
 
 public class TargetHudSimple {
    private static final float DEFAULT_FLOAT = 170.0F;
@@ -19,20 +19,20 @@ public class TargetHudSimple {
    @SerializedName("healthAnimation")
    public final SmoothFloat healthAnimation = new SmoothFloat(3.0F, 1.0F);
    @SerializedName("player")
-   public AbstractClientPlayerEntity player;
+   public AbstractClientPlayer player;
 
-   public TargetHudSimple(AbstractClientPlayerEntity player2) {
+   public TargetHudSimple(AbstractClientPlayer player2) {
       this.player = player2;
    }
 
-   public void render(DrawContext context, float f, float f2, float f3) {
-      MatrixStack matrices = context.getMatrices();
-      matrices.push();
-      matrices.translate(f2, f3 + this.offsetAnimation.getValue(), 0.0F);
+   public void render(GuiGraphics context, float f, float f2, float f3) {
+      Matrix3x2fStack matrices = context.pose();
+      matrices.pushMatrix();
+      matrices.translate(f2, f3 + this.offsetAnimation.getValue());
       float f4 = 32.0F * f;
       float f5 = (44.0F * f - f4) / 2.0F;
-      PlayerSkinDrawer.draw(context, this.player.getSkinTextures(), (int)f5, (int)f5, (int)f4);
-      matrices.pop();
+      PlayerFaceRenderer.draw(context, this.player.getSkin(), (int)f5, (int)f5, (int)f4);
+      matrices.popMatrix();
    }
 
    public void draw(long l, float f, float f2, float f3) {

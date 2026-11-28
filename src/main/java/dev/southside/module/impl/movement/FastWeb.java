@@ -13,7 +13,7 @@ public class FastWeb extends Module {
 
    @EventTarget
    public void onBlockState(BlockStateEvent blockStateEvent) {
-      if (mc2.player != null && mc2.world != null && blockStateEvent.getEntity().getId() == mc2.player.getId()) {
+      if (mc2.player != null && mc2.level != null && blockStateEvent.getEntity().getId() == mc2.player.getId()) {
          if (MovementUtils.isValid()) {
             double d = MovementUtils.countData >= 2 ? 0.5 : 0.35F;
             double d2 = Math.toRadians(MovementUtils.getProgress());
@@ -25,12 +25,12 @@ public class FastWeb extends Module {
                d4 /= dist;
             }
 
-            mc2.player.setVelocity(d3 * d, mc2.player.getVelocity().y, d4 * d);
+            mc2.player.setDeltaMovement(d3 * d, mc2.player.getDeltaMovement().y, d4 * d);
          } else {
             MovementUtils.performAction();
          }
 
-         mc2.player.setVelocity(mc2.player.getVelocity().x, mc2.options.jumpKey.isPressed() ? 1.4 : -3.6, mc2.player.getVelocity().z);
+         mc2.player.setDeltaMovement(mc2.player.getDeltaMovement().x, mc2.options.keyJump.isDown() ? 1.4 : -3.6, mc2.player.getDeltaMovement().z);
       }
    }
 }

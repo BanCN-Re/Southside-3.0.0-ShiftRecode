@@ -1,16 +1,16 @@
 package dev.southside.utils;
 
+import com.mojang.blaze3d.platform.Window;
 import dev.southside.render.MenuOverlayRenderer;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.util.Window;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
 
 public final class SkyblockJoinButton {
    private SkyblockJoinButton() {
    }
 
-   public static void render(DrawContext context, Screen screen, float f, float f2) {
+   public static void render(GuiGraphics context, Screen screen, float f, float f2) {
       SkyblockJoinButton.Entry entry = getEntry(screen);
       boolean isValid = SkyblockPreviewWorld.isValid();
       MenuOverlayRenderer.render(context, entry.x, entry.y, entry.width, entry.height, isValid ? "正在进入…" : "加入空岛", !isValid && entry.isValid(f, f2), entry.fontSize);
@@ -22,19 +22,19 @@ public final class SkyblockJoinButton {
       }
 
       if (!SkyblockPreviewWorld.isValid()) {
-         SkyblockPreviewWorld.openScreen(MinecraftClient.getInstance().currentScreen);
+         SkyblockPreviewWorld.openScreen(Minecraft.getInstance().screen);
       }
 
       return true;
    }
 
    private static SkyblockJoinButton.Entry getEntry(Screen screen) {
-      Window window = MinecraftClient.getInstance().getWindow();
+      Window window = Minecraft.getInstance().getWindow();
       CustomMenuController.Entry entryExEx = CustomMenuController.getEntryExEx(screen);
       float scale = entryExEx.getScale();
       float f = 124.0F * scale;
       float f2 = 36.0F * scale;
-      return new SkyblockJoinButton.Entry(window.getScaledWidth() - entryExEx.getX() - f, window.getScaledHeight() - entryExEx.getY() - f2, f, f2, 14.0F * scale);
+      return new SkyblockJoinButton.Entry(window.getGuiScaledWidth() - entryExEx.getX() - f, window.getGuiScaledHeight() - entryExEx.getY() - f2, f, f2, 14.0F * scale);
    }
 
    private record Entry(float x, float y, float width, float height, float fontSize) {

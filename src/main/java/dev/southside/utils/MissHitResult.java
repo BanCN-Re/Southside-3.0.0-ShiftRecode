@@ -1,11 +1,10 @@
 package dev.southside.utils;
 
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class MissHitResult extends HitResult {
-   public MissHitResult(Vec3d vec) {
+   public MissHitResult(Vec3 vec) {
       super(vec);
    }
 

@@ -14,10 +14,10 @@ import dev.southside.utils.PacketUtils;
 import dev.southside.utils.NumberValue;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
 
 public class BalanceHitSelect extends Module {
    private static final long DEFAULT_LONG_VALUE = 750L;
@@ -53,8 +53,8 @@ public class BalanceHitSelect extends Module {
    @EventTarget
    public void onState(StateEvent stateEvent) {
       if (stateEvent.state == Stage.PRE) {
-         if (Module.mc.player != null && Module.mc.player.isAlive() && !Module.mc.player.isDead()) {
-            PlayerEntity closestPlayer = getClosestPlayer();
+         if (Module.mc.player != null && Module.mc.player.isAlive() && !Module.mc.player.isDeadOrDying()) {
+            Player closestPlayer = getClosestPlayer();
             if (closestPlayer != null && !Teams.isValidTarget(closestPlayer)) {
                double d = ((Number)this.startReach.getValue()).doubleValue();
                double d2 = ((Number)this.attackReach.getValue()).doubleValue();
@@ -123,29 +123,29 @@ public class BalanceHitSelect extends Module {
    }
 
    private void isInFOV(String text, Object... objArray) {
-      if (Module.mc.world != null && Module.mc.player != null && (Boolean)this.debug.getValue()) {
+      if (Module.mc.level != null && Module.mc.player != null && (Boolean)this.debug.getValue()) {
          this.applyTextImpl(String.format(text, objArray));
       }
    }
 
-   public boolean isInFOV(PlayerEntity player, double d) {
+   public boolean isInFOV(Player player, double d) {
       if (Module.mc.player != null && player != null) {
          double dx = player.getX() - Module.mc.player.getX();
          double dz = player.getZ() - Module.mc.player.getZ();
-         double d2 = Math.toDegrees(Math.atan2(dz, dx)) - Module.mc.player.getYaw() - 90.0;
-         d2 = MathHelper.wrapDegrees(d2);
+         double d2 = Math.toDegrees(Math.atan2(dz, dx)) - Module.mc.player.getYRot() - 90.0;
+         d2 = Mth.wrapDegrees(d2);
          return Math.abs(d2) <= d / 2.0;
       } else {
          return false;
       }
    }
 
-   public static PlayerEntity getClosestPlayer() {
-      PlayerEntity player = null;
+   public static Player getClosestPlayer() {
+      Player player = null;
       double max_value = Double.MAX_VALUE;
-      MinecraftClient instance = MinecraftClient.getInstance();
-      if (instance.world != null) {
-         for (PlayerEntity player2 : instance.world.getPlayers()) {
+      Minecraft instance = Minecraft.getInstance();
+      if (instance.level != null) {
+         for (Player player2 : instance.level.players()) {
             if (player2 != instance.player) {
                double d = instance.player == null ? 0.0 : instance.player.distanceTo(player2);
                if (d < max_value) {

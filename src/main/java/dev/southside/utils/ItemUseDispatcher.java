@@ -3,16 +3,16 @@ package dev.southside.utils;
 import dev.southside.Southside;
 import dev.southside.event.events.ItemUseEvent;
 import dev.southside.event.events.RightClickEvent;
-import net.minecraft.entity.Entity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.ActionResult.Fail;
-import net.minecraft.util.ActionResult.Success;
-import net.minecraft.util.ActionResult.SwingSource;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult.Type;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResult.Fail;
+import net.minecraft.world.InteractionResult.Success;
+import net.minecraft.world.InteractionResult.SwingSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult.Type;
 
 public class ItemUseDispatcher implements IMinecraft {
    public static boolean isValid() {
@@ -22,46 +22,46 @@ public class ItemUseDispatcher implements IMinecraft {
    }
 
    public static void performAction() {
-      if (!isValid() && !mc.interactionManager.isBreakingBlock()) {
-         mc.itemUseCooldown = 4;
-         if (!mc.player.isRiding()) {
-            for (Hand hand : Hand.values()) {
-               ItemStack stackInHand = mc.player.getStackInHand(hand);
-               if (!stackInHand.isItemEnabled(mc.world.getEnabledFeatures())) {
+      if (!isValid() && !mc.gameMode.isDestroying()) {
+         mc.rightClickDelay = 4;
+         if (!mc.player.isHandsBusy()) {
+            for (InteractionHand hand : InteractionHand.values()) {
+               ItemStack stackInHand = mc.player.getItemInHand(hand);
+               if (!stackInHand.isItemEnabled(mc.level.enabledFeatures())) {
                   return;
                }
 
-               if (mc.crosshairTarget != null) {
-                  if (mc.crosshairTarget.getType().equals(Type.ENTITY)) {
-                     EntityHitResult crosshairTarget = (EntityHitResult)mc.crosshairTarget;
+               if (mc.hitResult != null) {
+                  if (mc.hitResult.getType().equals(Type.ENTITY)) {
+                     EntityHitResult crosshairTarget = (EntityHitResult)mc.hitResult;
                      Entity entity = crosshairTarget.getEntity();
-                     if (!mc.world.getWorldBorder().contains(entity.getBlockPos())) {
+                     if (!mc.level.getWorldBorder().isWithinBounds(entity.blockPosition())) {
                         return;
                      }
 
-                     ActionResult actionResult = mc.interactionManager.interactEntityAtLocation(mc.player, entity, crosshairTarget, hand);
-                     if (!actionResult.isAccepted()) {
-                        actionResult = mc.interactionManager.interactEntity(mc.player, entity, hand);
+                     InteractionResult actionResult = mc.gameMode.interactAt(mc.player, entity, crosshairTarget, hand);
+                     if (!actionResult.consumesAction()) {
+                        actionResult = mc.gameMode.interact(mc.player, entity, hand);
                      }
 
                      if (actionResult instanceof Success success) {
                         if (success.swingSource() == SwingSource.CLIENT) {
-                           mc.player.swingHand(hand);
+                           mc.player.swing(hand);
                         }
 
                         return;
                      }
                   }
 
-                  if (mc.crosshairTarget.getType().equals(Type.BLOCK)) {
-                     BlockHitResult crosshairTarget2 = (BlockHitResult)mc.crosshairTarget;
+                  if (mc.hitResult.getType().equals(Type.BLOCK)) {
+                     BlockHitResult crosshairTarget2 = (BlockHitResult)mc.hitResult;
                      int count = stackInHand.getCount();
-                     ActionResult actionResult2 = mc.interactionManager.interactBlock(mc.player, hand, crosshairTarget2);
+                     InteractionResult actionResult2 = mc.gameMode.useItemOn(mc.player, hand, crosshairTarget2);
                      if (actionResult2 instanceof Success success2) {
                         if (success2.swingSource() == SwingSource.CLIENT) {
-                           mc.player.swingHand(hand);
-                           if (!stackInHand.isEmpty() && (stackInHand.getCount() != count || mc.interactionManager.hasCreativeInventory())) {
-                              mc.gameRenderer.firstPersonRenderer.resetEquipProgress(hand);
+                           mc.player.swing(hand);
+                           if (!stackInHand.isEmpty() && (stackInHand.getCount() != count || mc.gameMode.hasInfiniteItems())) {
+                              mc.gameRenderer.itemInHandRenderer.itemUsed(hand);
                            }
                         }
 
@@ -74,12 +74,12 @@ public class ItemUseDispatcher implements IMinecraft {
                   }
                }
 
-               if (!stackInHand.isEmpty() && !isValid(hand, stackInHand) && mc.interactionManager.interactItem(mc.player, hand) instanceof Success success3) {
+               if (!stackInHand.isEmpty() && !isValid(hand, stackInHand) && mc.gameMode.useItem(mc.player, hand) instanceof Success success3) {
                   if (success3.swingSource() == SwingSource.CLIENT) {
-                     mc.player.swingHand(hand);
+                     mc.player.swing(hand);
                   }
 
-                  mc.gameRenderer.firstPersonRenderer.resetEquipProgress(hand);
+                  mc.gameRenderer.itemInHandRenderer.itemUsed(hand);
                   return;
                }
             }
@@ -87,7 +87,7 @@ public class ItemUseDispatcher implements IMinecraft {
       }
    }
 
-   public static boolean isValid(Hand hand, ItemStack stack) {
+   public static boolean isValid(InteractionHand hand, ItemStack stack) {
       ItemUseEvent itemUseEvent = new ItemUseEvent(hand, stack);
       Southside.INSTANCE.getEventBus().postCancellable(itemUseEvent);
       return itemUseEvent.isCancelled();

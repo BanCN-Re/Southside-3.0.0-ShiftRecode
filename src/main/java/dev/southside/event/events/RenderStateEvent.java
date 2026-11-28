@@ -1,23 +1,23 @@
 package dev.southside.event.events;
 
 import com.google.gson.annotations.SerializedName;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.utils.CancellableEvent;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.state.ItemEntityRenderState;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.state.ItemEntityRenderState;
 
 public class RenderStateEvent extends CancellableEvent {
    private static final RenderStateEvent INSTANCE = new RenderStateEvent();
    @SerializedName("renderState")
    public ItemEntityRenderState renderState;
    @SerializedName("matrixStack")
-   public MatrixStack matrixStack;
+   public PoseStack matrixStack;
    @SerializedName("vertexConsumerProvider")
-   public VertexConsumerProvider vertexConsumerProvider;
+   public MultiBufferSource vertexConsumerProvider;
    @SerializedName("light")
    public int light;
 
-   public static RenderStateEvent getRenderStateEvent(ItemEntityRenderState itemEntityRenderState, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int n) {
+   public static RenderStateEvent getRenderStateEvent(ItemEntityRenderState itemEntityRenderState, PoseStack matrices, MultiBufferSource vertexConsumers, int n) {
       INSTANCE.setCancelled(false);
       INSTANCE.renderState = itemEntityRenderState;
       INSTANCE.matrixStack = matrices;

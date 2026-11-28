@@ -1,6 +1,5 @@
 {
   "package": "dev.southside.mixin",
-  "refmap": "southside-refmap.json",
   "mixinPriority": 3,
   "minVersion": "0.8",
   "injectors": {

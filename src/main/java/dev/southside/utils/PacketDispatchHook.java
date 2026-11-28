@@ -2,17 +2,17 @@ package dev.southside.utils;
 
 import dev.southside.Southside;
 import io.netty.channel.ChannelFuture;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.network.ClientConnection;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.world.phys.Vec3;
 
 public final class PacketDispatchHook {
    private static volatile long timestamp;
    private static volatile boolean active;
-   private static ClientConnection clientConnection;
-   private static Vec3d vector;
+   private static Connection clientConnection;
+   private static Vec3 vector;
    private static Rotation rotation;
 
    private PacketDispatchHook() {
@@ -28,15 +28,15 @@ public final class PacketDispatchHook {
       return active;
    }
 
-   public static void performAction(ClientConnection connection, Packet<?> packet, ChannelFuture channelFuture) {
+   public static void performAction(Connection connection, Packet<?> packet, ChannelFuture channelFuture) {
       long l = timestamp;
       if (active) {
-         PlayerMoveC2SPacket playerMoveC2SPacket = packet instanceof PlayerMoveC2SPacket playerMoveC2SPacket2 ? playerMoveC2SPacket2 : null;
-         Vec3d vec = playerMoveC2SPacket != null && playerMoveC2SPacket.changesPosition() ? new Vec3d(playerMoveC2SPacket.getX(0.0), playerMoveC2SPacket.getY(0.0), playerMoveC2SPacket.getZ(0.0)) : null;
-         Rotation rotation2 = playerMoveC2SPacket != null && playerMoveC2SPacket.changesLook() ? new Rotation(playerMoveC2SPacket.getYaw(0.0F), playerMoveC2SPacket.getPitch(0.0F)) : null;
-         channelFuture.addListener(future -> MinecraftClient.getInstance().execute(() -> {
-            MinecraftClient instance = MinecraftClient.getInstance();
-            if (active && l == timestamp && instance.getNetworkHandler() != null && instance.getNetworkHandler().getConnection() == connection) {
+         ServerboundMovePlayerPacket playerMoveC2SPacket = packet instanceof ServerboundMovePlayerPacket playerMoveC2SPacket2 ? playerMoveC2SPacket2 : null;
+         Vec3 vec = playerMoveC2SPacket != null && playerMoveC2SPacket.hasPosition() ? new Vec3(playerMoveC2SPacket.getX(0.0), playerMoveC2SPacket.getY(0.0), playerMoveC2SPacket.getZ(0.0)) : null;
+         Rotation rotation2 = playerMoveC2SPacket != null && playerMoveC2SPacket.hasRotation() ? new Rotation(playerMoveC2SPacket.getYRot(0.0F), playerMoveC2SPacket.getXRot(0.0F)) : null;
+         channelFuture.addListener(future -> Minecraft.getInstance().execute(() -> {
+            Minecraft instance = Minecraft.getInstance();
+            if (active && l == timestamp && instance.getConnection() != null && instance.getConnection().getConnection() == connection) {
                if (clientConnection != connection) {
                   clientConnection = connection;
                   vector = null;
@@ -72,7 +72,7 @@ public final class PacketDispatchHook {
       return rotation;
    }
 
-   public static Vec3d getVector() {
+   public static Vec3 getVector() {
       return vector;
    }
 

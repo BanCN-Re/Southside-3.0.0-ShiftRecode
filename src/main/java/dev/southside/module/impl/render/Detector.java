@@ -21,41 +21,41 @@ import dev.southside.utils.FakePlayerEntity;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.math.Vec2f;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.Holder;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.phys.Vec2;
+import net.minecraft.world.phys.Vec3;
 
 public class Detector extends Module {
    private static final List<EquipmentSlot> lines = List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
    private static final OneConfigFont ONE_CONFIG_FONT = OneConfigFonts.REGULAR;
-   private static final Map<RegistryEntry<StatusEffect>, String> EFFECT_SHORT_NAMES = Map.of(
-      StatusEffects.SPEED,
+   private static final Map<Holder<MobEffect>, String> EFFECT_SHORT_NAMES = Map.of(
+      MobEffects.MOVEMENT_SPEED,
       "Spd",
-      StatusEffects.STRENGTH,
+      MobEffects.DAMAGE_BOOST,
       "Str",
-      StatusEffects.RESISTANCE,
+      MobEffects.DAMAGE_RESISTANCE,
       "Res",
-      StatusEffects.REGENERATION,
+      MobEffects.REGENERATION,
       "Reg",
-      StatusEffects.FIRE_RESISTANCE,
+      MobEffects.FIRE_RESISTANCE,
       "FRes",
-      StatusEffects.ABSORPTION,
+      MobEffects.ABSORPTION,
       "Abs",
-      StatusEffects.INVISIBILITY,
+      MobEffects.INVISIBILITY,
       "Inv",
-      StatusEffects.JUMP_BOOST,
+      MobEffects.JUMP,
       "Jump",
-      StatusEffects.SLOWNESS,
+      MobEffects.MOVEMENT_SLOWDOWN,
       "Slow",
-      StatusEffects.WEAKNESS,
+      MobEffects.WEAKNESS,
       "Weak"
    );
    @SerializedName("distanceScale")
@@ -91,10 +91,10 @@ public class Detector extends Module {
 
    @EventTarget
    public void onDrawContext(DrawContextEvent drawContextEvent) {
-      if (mc2.player != null && mc2.world != null) {
+      if (mc2.player != null && mc2.level != null) {
          NanoVGHelper nvg = NanoVGHelper.INSTANCE;
          nvg.performAction(true, l -> {
-            for (PlayerEntity player : mc2.world.getPlayers()) {
+            for (Player player : mc2.level.players()) {
                if (this.isValidTarget(player) && mc2.player.distanceTo(player) <= ((Number)this.range.getValue()).floatValue()) {
                   this.getMaxWidth(nvg, l, player, drawContextEvent.getTickDelta());
                }
@@ -103,16 +103,16 @@ public class Detector extends Module {
       }
    }
 
-   private boolean isValidTarget(PlayerEntity player) {
+   private boolean isValidTarget(Player player) {
       return player != mc2.player
          && player.isAlive()
          && !player.isSpectator()
          && (!(Boolean)this.respectTargets.getValue() || !(player instanceof FakePlayerEntity) && (Boolean)Targets.INSTANCE.players.getValue());
    }
 
-   private void getMaxWidth(NanoVGHelper nvg, long l, PlayerEntity player, float f) {
-      Vec3d vec = player.getLerpedPos(f).add(0.0, 0.05, 0.0);
-      Vec2f vec2f = ProjectionUtils.getVec2f(vec.x, vec.y, vec.z, 0.0, 0.0);
+   private void getMaxWidth(NanoVGHelper nvg, long l, Player player, float f) {
+      Vec3 vec = player.getPosition(f).add(0.0, 0.05, 0.0);
+      Vec2 vec2f = ProjectionUtils.getVec2f(vec.x, vec.y, vec.z, 0.0, 0.0);
       if (vec2f != null) {
          List list = this.collectItems(player);
          if (!list.isEmpty()) {
@@ -129,7 +129,7 @@ public class Detector extends Module {
             float f6 = f3 * list.size() + 12.0F;
             float f7 = vec2f.x - f5 / 2.0F;
             float f8 = vec2f.y + ((Number)this.offsetY.getValue()).floatValue() - f6;
-            double dist = mc2.gameRenderer.getCamera().getPos().distanceTo(player.getLerpedPos(f));
+            double dist = mc2.gameRenderer.getMainCamera().getPosition().distanceTo(player.getPosition(f));
             float f9 = this.customScale.getValue()
                ? (float)this.scale.getCurrentValue()
                : (this.distanceScale.getValue() ? (float)Math.max(0.5, 1.0 - dist * 0.01) : 1.0F);
@@ -151,7 +151,7 @@ public class Detector extends Module {
       }
    }
 
-   private List<String> collectItems(PlayerEntity player) {
+   private List<String> collectItems(Player player) {
       ArrayList list = new ArrayList();
       List list2 = this.collectItemsEx(player);
       if (!list2.isEmpty()) {
@@ -159,8 +159,8 @@ public class Detector extends Module {
       }
 
       if ((Boolean)this.showDistance.getValue()) {
-         String text = String.valueOf(Formatting.GRAY);
-         String text2 = String.valueOf(Formatting.WHITE);
+         String text = String.valueOf(ChatFormatting.GRAY);
+         String text2 = String.valueOf(ChatFormatting.WHITE);
          String formatted = String.format("%.1fm", mc2.player.distanceTo(player));
          String text3 = text2;
          list.add(text + "Dist " + text3 + formatted);
@@ -168,10 +168,10 @@ public class Detector extends Module {
 
       if ((Boolean)this.showProtection.getValue()) {
          list.add(this.formatText(player));
-         int n = EnchantmentUtils.computeInt(Enchantments.SHARPNESS, player.getMainHandStack());
-         if (!player.getMainHandStack().isEmpty() && n > 0) {
-            Formatting formatting = n >= 5 ? Formatting.RED : (n >= 3 ? Formatting.YELLOW : Formatting.WHITE);
-            String text4 = String.valueOf(Formatting.GRAY);
+         int n = EnchantmentUtils.computeInt(Enchantments.SHARPNESS, player.getMainHandItem());
+         if (!player.getMainHandItem().isEmpty() && n > 0) {
+            ChatFormatting formatting = n >= 5 ? ChatFormatting.RED : (n >= 3 ? ChatFormatting.YELLOW : ChatFormatting.WHITE);
+            String text4 = String.valueOf(ChatFormatting.GRAY);
             String text5 = String.valueOf(formatting);
             int n2 = n;
             String text6 = text5;
@@ -179,13 +179,13 @@ public class Detector extends Module {
          }
       }
 
-      if ((Boolean)this.showPotions.getValue() && !player.getStatusEffects().isEmpty()) {
+      if ((Boolean)this.showPotions.getValue() && !player.getActiveEffects().isEmpty()) {
          ArrayList list3 = new ArrayList();
 
-         for (StatusEffectInstance statusEffectInstance : player.getStatusEffects()) {
-            String text7 = EFFECT_SHORT_NAMES.get(statusEffectInstance.getEffectType());
+         for (MobEffectInstance statusEffectInstance : player.getActiveEffects()) {
+            String text7 = EFFECT_SHORT_NAMES.get(statusEffectInstance.getEffect());
             if (text7 == null) {
-               String string = ((StatusEffect)statusEffectInstance.getEffectType().value()).getName().getString();
+               String string = ((MobEffect)statusEffectInstance.getEffect().value()).getDisplayName().getString();
                text7 = string.length() > 4 ? string.substring(0, 3) : string;
             }
 
@@ -193,18 +193,18 @@ public class Detector extends Module {
             list3.add(n3 > 1 ? text7 + n3 : text7);
          }
 
-         list.add(Formatting.AQUA + String.join(" ", list3));
+         list.add(ChatFormatting.AQUA + String.join(" ", list3));
       }
 
       return list;
    }
 
-   private String formatText(PlayerEntity player) {
+   private String formatText(Player player) {
       boolean flag = false;
       int n = 0;
 
       for (EquipmentSlot equipmentSlot : lines) {
-         ItemStack equippedStack = player.getEquippedStack(equipmentSlot);
+         ItemStack equippedStack = player.getItemBySlot(equipmentSlot);
          if (!equippedStack.isEmpty()) {
             flag = true;
             n = Math.max(n, EnchantmentUtils.computeInt(Enchantments.PROTECTION, equippedStack));
@@ -212,22 +212,22 @@ public class Detector extends Module {
       }
 
       if (!flag) {
-         return Formatting.GRAY + "Prot " + Formatting.RED + "None";
+         return ChatFormatting.GRAY + "Prot " + ChatFormatting.RED + "None";
       }
 
-      Formatting formatting = n >= 4 ? Formatting.RED : (n >= 2 ? Formatting.YELLOW : Formatting.GREEN);
-      String text = String.valueOf(Formatting.GRAY);
+      ChatFormatting formatting = n >= 4 ? ChatFormatting.RED : (n >= 2 ? ChatFormatting.YELLOW : ChatFormatting.GREEN);
+      String text = String.valueOf(ChatFormatting.GRAY);
       String text2 = String.valueOf(formatting);
       int n2 = n;
       String text3 = text2;
       return text + "Prot " + text3 + n2;
    }
 
-   private List<String> collectItemsEx(PlayerEntity player) {
+   private List<String> collectItemsEx(Player player) {
       ArrayList list = new ArrayList();
       HackerDetector hackerDetector = Southside.INSTANCE.getModuleManager().getModule(HackerDetector.class);
       if (hackerDetector.isEnabled() && hackerDetector.isValidTarget(player)) {
-         list.add(Formatting.DARK_RED + "[Hacker]" + Formatting.RESET);
+         list.add(ChatFormatting.DARK_RED + "[Hacker]" + ChatFormatting.RESET);
       }
 
       GodItemDetector godItemDetector = GodItemDetector.getGodItemDetector();
@@ -238,19 +238,19 @@ public class Detector extends Module {
          }
 
          if (GodItemDetector.notifiedPlayers.contains(player)) {
-            list.add(Formatting.GOLD + "[GodAxe]" + Formatting.RESET);
+            list.add(ChatFormatting.GOLD + "[GodAxe]" + ChatFormatting.RESET);
          }
 
          if (GodItemDetector.godAxeHolders.contains(player)) {
-            list.add(Formatting.YELLOW + "[Mace]" + Formatting.RESET);
+            list.add(ChatFormatting.YELLOW + "[Mace]" + ChatFormatting.RESET);
          }
 
          if (GodItemDetector.maceHolders.contains(player)) {
-            list.add(Formatting.DARK_PURPLE + "[Crystal]" + Formatting.RESET);
+            list.add(ChatFormatting.DARK_PURPLE + "[Crystal]" + ChatFormatting.RESET);
          }
 
          if (GodItemDetector.endCrystalHolders.contains(player)) {
-            list.add(Formatting.LIGHT_PURPLE + "[GApple]" + Formatting.RESET);
+            list.add(ChatFormatting.LIGHT_PURPLE + "[GApple]" + ChatFormatting.RESET);
          }
 
          return list;

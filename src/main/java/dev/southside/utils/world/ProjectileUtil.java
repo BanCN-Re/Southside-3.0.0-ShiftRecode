@@ -5,20 +5,20 @@ import dev.southside.utils.IMinecraft;
 import dev.southside.utils.IText;
 import dev.southside.utils.Rotation;
 import java.util.Optional;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
 
 public class ProjectileUtil {
    @SerializedName("startX")
@@ -34,13 +34,13 @@ public class ProjectileUtil {
 
    public double computeDouble(BlockPos pos) {
       for (int i = 0; i >= -5; i--) {
-         BlockPos pos2 = pos.add(0, i, 0);
-         BlockState blockState = IMinecraft.mc.world.getBlockState(pos2);
-         if (blockState.isSolidBlock(IMinecraft.mc.world, pos2)) {
+         BlockPos pos2 = pos.offset(0, i, 0);
+         BlockState blockState = IMinecraft.mc.level.getBlockState(pos2);
+         if (blockState.isRedstoneConductor(IMinecraft.mc.level, pos2)) {
             return i == 0 ? 0.4 : 1.0;
          }
 
-         if (blockState.isOpaque()) {
+         if (blockState.canOcclude()) {
             return 0.99;
          }
       }
@@ -57,13 +57,13 @@ public class ProjectileUtil {
          rotation.pitch = -90.0F;
       }
 
-      double d2 = this.startX - MathHelper.cos(rotation.yaw / 180.0F * (float) Math.PI) * 0.16F;
+      double d2 = this.startX - Mth.cos(rotation.yaw / 180.0F * (float) Math.PI) * 0.16F;
       double d3 = this.startY + IMinecraft.mc.player.getEyeHeight(IMinecraft.mc.player.getPose()) - 0.1F;
-      double d4 = this.startZ - MathHelper.sin(rotation.yaw / 180.0F * (float) Math.PI) * 0.16F;
-      double d5 = -MathHelper.sin(rotation.yaw / 180.0F * (float) Math.PI) * MathHelper.cos(rotation.pitch / 180.0F * (float) Math.PI) * 0.4;
-      double d6 = -MathHelper.sin(rotation.pitch / 180.0F * (float) Math.PI) * 0.4;
-      double d7 = MathHelper.cos(rotation.yaw / 180.0F * (float) Math.PI) * MathHelper.cos(rotation.pitch / 180.0F * (float) Math.PI) * 0.4;
-      float dist = MathHelper.sqrt((float)(d5 * d5 + d6 * d6 + d7 * d7));
+      double d4 = this.startZ - Mth.sin(rotation.yaw / 180.0F * (float) Math.PI) * 0.16F;
+      double d5 = -Mth.sin(rotation.yaw / 180.0F * (float) Math.PI) * Mth.cos(rotation.pitch / 180.0F * (float) Math.PI) * 0.4;
+      double d6 = -Mth.sin(rotation.pitch / 180.0F * (float) Math.PI) * 0.4;
+      double d7 = Mth.cos(rotation.yaw / 180.0F * (float) Math.PI) * Mth.cos(rotation.pitch / 180.0F * (float) Math.PI) * 0.4;
+      float dist = Mth.sqrt((float)(d5 * d5 + d6 * d6 + d7 * d7));
       d5 /= dist;
       d6 /= dist;
       d7 /= dist;
@@ -90,25 +90,25 @@ public class ProjectileUtil {
 
       while (!flag && d12 > -60.0) {
          n++;
-         Vec3d vec = new Vec3d(d11, d12, d13);
-         Vec3d vec2 = new Vec3d(d11 + d14, d12 + d15, d13 + d16);
-         BlockHitResult hitResult2 = IMinecraft.mc.world.raycast(new RaycastContext(vec, vec2, ShapeType.COLLIDER, FluidHandling.ANY, IMinecraft.mc.player));
+         Vec3 vec = new Vec3(d11, d12, d13);
+         Vec3 vec2 = new Vec3(d11 + d14, d12 + d15, d13 + d16);
+         BlockHitResult hitResult2 = IMinecraft.mc.level.clip(new ClipContext(vec, vec2, Block.COLLIDER, Fluid.ANY, IMinecraft.mc.player));
          if (hitResult2 != null && hitResult2.getType() == Type.BLOCK) {
             flag = true;
             hitResult = hitResult2;
-            vec2 = hitResult2.getPos();
+            vec2 = hitResult2.getLocation();
          }
 
-         Box box = new Box(d11 - d18, d12 - d18, d13 - d18, d11 + d18, d12 + d18, d13 + d18);
+         AABB box = new AABB(d11 - d18, d12 - d18, d13 - d18, d11 + d18, d12 + d18, d13 + d18);
 
-         for (Entity entity : IMinecraft.mc.world.getOtherEntities(null, box.expand(d14, d15, d16).expand(1.0, 1.0, 1.0))) {
-            if (entity.canHit() && entity != IMinecraft.mc.player) {
-               Box box2 = entity.getBoundingBox().expand(d18, d18, d18);
-               Optional hitResult3 = box2.raycast(vec, vec2);
+         for (Entity entity : IMinecraft.mc.level.getEntities(null, box.inflate(d14, d15, d16).inflate(1.0, 1.0, 1.0))) {
+            if (entity.isPickable() && entity != IMinecraft.mc.player) {
+               AABB box2 = entity.getBoundingBox().inflate(d18, d18, d18);
+               Optional hitResult3 = box2.clip(vec, vec2);
                if (hitResult3.isPresent()) {
                   flag2 = true;
                   flag = true;
-                  hitResult = new BlockHitResult((Vec3d)hitResult3.get(), null, BlockPos.ORIGIN, false);
+                  hitResult = new BlockHitResult((Vec3)hitResult3.get(), null, BlockPos.ZERO, false);
                }
             }
          }
@@ -117,8 +117,8 @@ public class ProjectileUtil {
          d12 += d15;
          d13 += d16;
          BlockPos pos = new BlockPos((int)Math.floor(d11), (int)Math.floor(d12), (int)Math.floor(d13));
-         BlockState blockState = IMinecraft.mc.world.getBlockState(pos);
-         if (blockState.isOf(Blocks.WATER)) {
+         BlockState blockState = IMinecraft.mc.level.getBlockState(pos);
+         if (blockState.is(Blocks.WATER)) {
             d14 *= 0.6;
             d15 *= 0.6;
             d16 *= 0.6;
@@ -156,8 +156,8 @@ public class ProjectileUtil {
          BlockHitResult blockHitResult = hitResult.getBlockHitResult();
          if (blockHitResult != null && !hitResult.isHitEntity()) {
             BlockPos blockPos = blockHitResult.getBlockPos();
-            BlockPos pos = blockPos.offset(blockHitResult.getSide());
-            Direction side = blockHitResult.getSide();
+            BlockPos pos = blockPos.relative(blockHitResult.getDirection());
+            Direction side = blockHitResult.getDirection();
             double d2;
             if (side == Direction.UP) {
                d2 = this.computeDouble(pos) * this.computeDouble(hitResult.steps);
@@ -211,14 +211,14 @@ public class ProjectileUtil {
    }
 
    public double computeDouble(BlockPos pos, BlockPos pos2) {
-      if (IMinecraft.mc.world.getBlockState(pos).isSolidBlock(IMinecraft.mc.world, pos) && IMinecraft.mc.world.getBlockState(pos.up()).isAir()) {
+      if (IMinecraft.mc.level.getBlockState(pos).isRedstoneConductor(IMinecraft.mc.level, pos) && IMinecraft.mc.level.getBlockState(pos.above()).isAir()) {
          return 0.85;
       }
 
-      if (IMinecraft.mc.world.getBlockState(pos).isSolidBlock(IMinecraft.mc.world, pos)) {
+      if (IMinecraft.mc.level.getBlockState(pos).isRedstoneConductor(IMinecraft.mc.level, pos)) {
          for (int i = 1; i <= 5; i++) {
-            BlockPos pos3 = pos.up(i);
-            if (IMinecraft.mc.world.getBlockState(pos3).isAir()) {
+            BlockPos pos3 = pos.above(i);
+            if (IMinecraft.mc.level.getBlockState(pos3).isAir()) {
                return 0.75;
             }
          }
@@ -226,8 +226,8 @@ public class ProjectileUtil {
          return 0.6;
       } else {
          for (int j = 0; j >= -5; j--) {
-            BlockPos pos4 = pos2.add(0, j, 0);
-            if (IMinecraft.mc.world.getBlockState(pos4).isSolidBlock(IMinecraft.mc.world, pos4)) {
+            BlockPos pos4 = pos2.offset(0, j, 0);
+            if (IMinecraft.mc.level.getBlockState(pos4).isRedstoneConductor(IMinecraft.mc.level, pos4)) {
                return j == 0 ? 0.3 : 0.7;
             }
          }
@@ -236,8 +236,8 @@ public class ProjectileUtil {
             for (int m = -1; m <= 1; m++) {
                if (k != 0 || m != 0) {
                   for (int n = -1; n <= 2; n++) {
-                     BlockPos pos5 = pos2.add(k, n, m);
-                     if (IMinecraft.mc.world.getBlockState(pos5).isSolidBlock(IMinecraft.mc.world, pos5)) {
+                     BlockPos pos5 = pos2.offset(k, n, m);
+                     if (IMinecraft.mc.level.getBlockState(pos5).isRedstoneConductor(IMinecraft.mc.level, pos5)) {
                         return 0.55;
                      }
                   }
@@ -275,7 +275,7 @@ public class ProjectileUtil {
    }
 
    private static void applyText(String text) {
-      MinecraftClient.getInstance().execute(() -> IText.applyText(text));
+      Minecraft.getInstance().execute(() -> IText.applyText(text));
    }
 
    public record Entry(double endX, double endY, double endZ, boolean hitEntity, boolean hitBlock, BlockHitResult blockHitResult, int steps) {

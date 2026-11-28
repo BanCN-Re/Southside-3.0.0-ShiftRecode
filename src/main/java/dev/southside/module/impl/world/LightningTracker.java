@@ -10,10 +10,10 @@ import dev.southside.module.impl.client.Notification;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.utils.EaseInOutCubicAnimation;
 import dev.southside.utils.OneConfigScreen;
-import net.minecraft.entity.EntityType;
-import net.minecraft.network.packet.s2c.play.EntitySpawnS2CPacket;
-import net.minecraft.network.packet.s2c.play.PlaySoundS2CPacket;
-import net.minecraft.sound.SoundEvents;
+import net.minecraft.network.protocol.game.ClientboundAddEntityPacket;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.entity.EntityType;
 
 public class LightningTracker extends Module {
    private static final int DEFAULT_INT = 10000;
@@ -28,13 +28,13 @@ public class LightningTracker extends Module {
 
    @EventTarget
    public void onDirection(DirectionEvent directionEvent) {
-      if ((Boolean)this.useAddEntity.getValue() && directionEvent.getPacket() instanceof EntitySpawnS2CPacket entitySpawnS2CPacket && entitySpawnS2CPacket.getEntityType() == EntityType.LIGHTNING_BOLT) {
+      if ((Boolean)this.useAddEntity.getValue() && directionEvent.getPacket() instanceof ClientboundAddEntityPacket entitySpawnS2CPacket && entitySpawnS2CPacket.getType() == EntityType.LIGHTNING_BOLT) {
          this.onMouseClick(entitySpawnS2CPacket.getX(), entitySpawnS2CPacket.getY(), entitySpawnS2CPacket.getZ());
       }
 
       if ((Boolean)this.useSound.getValue()
-         && directionEvent.getPacket() instanceof PlaySoundS2CPacket playSoundS2CPacket
-         && (playSoundS2CPacket.getSound().equals(SoundEvents.ENTITY_LIGHTNING_BOLT_THUNDER) || playSoundS2CPacket.getSound().equals(SoundEvents.ENTITY_LIGHTNING_BOLT_IMPACT))) {
+         && directionEvent.getPacket() instanceof ClientboundSoundPacket playSoundS2CPacket
+         && (playSoundS2CPacket.getSound().equals(SoundEvents.LIGHTNING_BOLT_THUNDER) || playSoundS2CPacket.getSound().equals(SoundEvents.LIGHTNING_BOLT_IMPACT))) {
          this.onMouseClick(playSoundS2CPacket.getX(), playSoundS2CPacket.getY(), playSoundS2CPacket.getZ());
       }
    }
@@ -42,7 +42,7 @@ public class LightningTracker extends Module {
    private void onMouseClick(double x, double y, double z) {
       String formatted = String.format("[Lightning Tracker] X=%.1f, Y=%.1f, Z=%.1f", x, y, z);
       this.applyTextCustom(formatted);
-      if (Module.mc.world != null || Module.mc.currentScreen instanceof OneConfigScreen) {
+      if (Module.mc.level != null || Module.mc.screen instanceof OneConfigScreen) {
          EaseInOutCubicAnimation easeInOutCubicAnimation = new EaseInOutCubicAnimation(10000, 0.0F, 1.0F, false);
          Notifications.INSTANCE.send("LightningTracker", formatted, Notification.iconUtil4, 10000.0F, () -> Notification.computeFloat(easeInOutCubicAnimation));
       }

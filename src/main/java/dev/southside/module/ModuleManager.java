@@ -140,7 +140,7 @@ import java.io.IOException;
 import java.io.PrintWriter;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
 
 public class ModuleManager {
    public static File CONFIG = Southside.FOLDER.toPath().resolve("module.json").toFile();
@@ -330,7 +330,7 @@ public class ModuleManager {
 
    public String formatText(Module module) {
       if ((Boolean)ArrayListHud.showSuffix.getValue()) {
-         return module.getSuffix().isEmpty() ? module.getNameKey() : String.format("%s %s%s", module.getNameKey(), Formatting.GRAY, module.getSuffix());
+         return module.getSuffix().isEmpty() ? module.getNameKey() : String.format("%s %s%s", module.getNameKey(), ChatFormatting.GRAY, module.getSuffix());
       } else {
          return module.getNameKey();
       }

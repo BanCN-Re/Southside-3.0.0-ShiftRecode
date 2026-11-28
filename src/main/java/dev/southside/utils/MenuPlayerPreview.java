@@ -1,27 +1,27 @@
 package dev.southside.utils;
 
 import com.google.gson.annotations.SerializedName;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.utils.misc.StartRecord;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.model.ModelPart.Quad;
-import net.minecraft.client.model.ModelPart.Vertex;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.model.EntityModelLayers;
-import net.minecraft.client.render.entity.model.LoadedEntityModels;
-import net.minecraft.client.render.entity.model.PlayerEntityModel;
-import net.minecraft.client.util.SkinTextures;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Util;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.model.player.PlayerModel;
+import net.minecraft.client.model.geom.EntityModelSet;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.ModelPart.Polygon;
+import net.minecraft.client.model.geom.ModelPart.Vertex;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -45,9 +45,9 @@ public final class MenuPlayerPreview {
    @SerializedName("hitParts")
    private final List<MenuPlayerPreview.Entry> hitParts = new ArrayList<>();
    @SerializedName("loadedModels")
-   private LoadedEntityModels loadedModels;
+   private EntityModelSet loadedModels;
    @SerializedName("slimModel")
-   private PlayerEntityModel slimModel;
+   private PlayerModel slimModel;
    @SerializedName("unit")
    private float unit = 1.0F;
    @SerializedName("pointerX")
@@ -93,7 +93,7 @@ public final class MenuPlayerPreview {
       this.showPlayer = flag;
       this.pointerX = f;
       this.pointerY = f2;
-      float f4 = Float.isFinite(f3) ? MathHelper.clamp(f3, 0.0F, 0.05F) : 0.0F;
+      float f4 = Float.isFinite(f3) ? Mth.clamp(f3, 0.0F, 0.05F) : 0.0F;
       this.follow = 1.0F - (float)Math.exp(-f4 * 9.0F);
       this.visibility = this.visibility + ((flag ? 1 : 0) - this.visibility) * this.follow;
       this.hitBoxValid = false;
@@ -102,51 +102,51 @@ public final class MenuPlayerPreview {
       }
    }
 
-   public void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers, float f, long l, float f2) {
+   public void render(PoseStack matrices, MultiBufferSource vertexConsumers, float f, long l, float f2) {
       this.unit = Math.max(1.0F, f2);
       this.hitBoxValid = false;
       this.hitParts.clear();
       if (!(this.visibility <= 0.005F)) {
-         LoadedEntityModels loadedEntityModels = MinecraftClient.getInstance().getLoadedEntityModels();
+         EntityModelSet loadedEntityModels = Minecraft.getInstance().getEntityModels();
          if (loadedEntityModels != this.loadedModels) {
             this.loadedModels = loadedEntityModels;
-            this.slimModel = new PlayerEntityModel(loadedEntityModels.getModelPart(EntityModelLayers.PLAYER_SLIM), true);
+            this.slimModel = new PlayerModel(loadedEntityModels.bakeLayer(ModelLayers.PLAYER_SLIM), true);
          }
 
-         SkinTextures skinTextures = this.skin.getSkinTextures();
-         PlayerEntityModel slimModel2 = this.slimModel;
-         slimModel2.resetTransforms();
-         slimModel2.setVisible(true);
+         PlayerSkin skinTextures = this.skin.getSkinTextures();
+         PlayerModel slimModel2 = this.slimModel;
+         slimModel2.resetPose();
+         slimModel2.setAllVisible(true);
          performAction(slimModel2);
-         slimModel2.leftLeg.pitch = -0.7F + (float)Math.sin(f * 1.6F) * 0.035F;
-         slimModel2.rightLeg.pitch = -0.7F + (float)Math.sin(f * 1.6F + Math.PI) * 0.035F;
-         slimModel2.leftLeg.yaw = (float) (-Math.PI / 10);
-         slimModel2.rightLeg.yaw = (float) (Math.PI / 10);
-         slimModel2.leftLeg.roll = -0.07853982F;
-         slimModel2.rightLeg.roll = 0.07853982F;
+         slimModel2.leftLeg.xRot = -0.7F + (float)Math.sin(f * 1.6F) * 0.035F;
+         slimModel2.rightLeg.xRot = -0.7F + (float)Math.sin(f * 1.6F + Math.PI) * 0.035F;
+         slimModel2.leftLeg.yRot = (float) (-Math.PI / 10);
+         slimModel2.rightLeg.yRot = (float) (Math.PI / 10);
+         slimModel2.leftLeg.zRot = -0.07853982F;
+         slimModel2.rightLeg.zRot = 0.07853982F;
          performAction(slimModel2.rightArm, l - this.waveStarted);
-         matrices.push();
+         matrices.pushPose();
 
          try {
             matrices.translate(0.55F, 0.82F - (1.0F - this.visibility) * 0.35F, 1.1F);
             matrices.scale(this.visibility, -this.visibility, -this.visibility);
-            this.headPose.set(matrices.peek().getPositionMatrix()).translate(slimModel2.head.pivotX / 16.0F, slimModel2.head.pivotY / 16.0F, slimModel2.head.pivotZ / 16.0F);
+            this.headPose.set(matrices.last().pose()).translate(slimModel2.head.x / 16.0F, slimModel2.head.y / 16.0F, slimModel2.head.z / 16.0F);
             this.look.performAction(this.headPose, this.pointerX, this.pointerY, this.unit, this.follow);
-            slimModel2.head.yaw = this.look.getYaw();
-            slimModel2.head.pitch = this.look.getPitch();
-            this.performAction(matrices.peek().getPositionMatrix());
+            slimModel2.head.yRot = this.look.getYaw();
+            slimModel2.head.xRot = this.look.getPitch();
+            this.performAction(matrices.last().pose());
             this.render(matrices, slimModel2.head);
             this.forEachCuboid(matrices, slimModel2);
-            int n = l - this.hurtAt < 450L ? OverlayTexture.getUv(0.0F, true) : OverlayTexture.DEFAULT_UV;
-            slimModel2.render(matrices, vertexConsumers.getBuffer(RenderLayer.getEntityCutoutNoCull(skinTextures.texture())), 15728880, n, -1);
+            int n = l - this.hurtAt < 450L ? OverlayTexture.pack(0.0F, true) : OverlayTexture.NO_OVERLAY;
+            slimModel2.renderToBuffer(matrices, vertexConsumers.getBuffer(RenderTypes.entityCutoutNoCull(skinTextures.body().texturePath())), 15728880, n, -1);
             this.hitBoxValid = true;
          } finally {
-            matrices.pop();
+            matrices.popPose();
          }
       }
    }
 
-   public void render(DrawContext context, long l) {
+   public void render(GuiGraphics context, long l) {
       if (this.showPlayer && this.hitBoxValid) {
          this.hearts.render(context, l, (this.headLeft + this.headRight) * 0.5F, this.headTop, this.unit);
       }
@@ -157,34 +157,34 @@ public final class MenuPlayerPreview {
          float f = evaluate((float)l / 300.0F);
          float f2 = 1.0F - evaluate((float)(l - 1350L) / 450.0F);
          float f3 = f * f2;
-         float clamped = MathHelper.clamp((float)(l - 300L) / 1050.0F, 0.0F, 1.0F);
-         modelPart.pitch = MathHelper.lerp(f3, 0.28F, -2.4F);
-         modelPart.roll = modelPart.roll + f3 * (0.28F + (float)Math.sin(clamped * Math.PI * 6.0) * 0.24F);
+         float clamped = Mth.clamp((float)(l - 300L) / 1050.0F, 0.0F, 1.0F);
+         modelPart.xRot = Mth.lerp(f3, 0.28F, -2.4F);
+         modelPart.zRot = modelPart.zRot + f3 * (0.28F + (float)Math.sin(clamped * Math.PI * 6.0) * 0.24F);
       }
    }
 
    private static float evaluate(float f) {
-      float clamped = MathHelper.clamp(f, 0.0F, 1.0F);
+      float clamped = Mth.clamp(f, 0.0F, 1.0F);
       return clamped * clamped * (3.0F - 2.0F * clamped);
    }
 
-   private static void performAction(PlayerEntityModel playerEntityModel) {
+   private static void performAction(PlayerModel playerEntityModel) {
       performAction(playerEntityModel.body);
       performAction(playerEntityModel.head);
       performAction(playerEntityModel.leftArm);
       performAction(playerEntityModel.rightArm);
-      playerEntityModel.body.pitch = -0.16F;
-      playerEntityModel.leftArm.roll = -0.08F;
-      playerEntityModel.rightArm.roll = 0.08F;
-      playerEntityModel.leftArm.pitch = 0.28F;
-      playerEntityModel.rightArm.pitch = 0.28F;
+      playerEntityModel.body.xRot = -0.16F;
+      playerEntityModel.leftArm.zRot = -0.08F;
+      playerEntityModel.rightArm.zRot = 0.08F;
+      playerEntityModel.leftArm.xRot = 0.28F;
+      playerEntityModel.rightArm.xRot = 0.28F;
    }
 
    private static void performAction(ModelPart modelPart) {
-      float f = modelPart.pivotY - 12.0F;
-      float pivotZ = modelPart.pivotZ;
-      modelPart.pivotY = 12.0F + f * DEFAULT_FLOAT_DATA - pivotZ * DEFAULT_FLOAT_VALUE;
-      modelPart.pivotZ = f * DEFAULT_FLOAT_VALUE + pivotZ * DEFAULT_FLOAT_DATA;
+      float f = modelPart.y - 12.0F;
+      float pivotZ = modelPart.z;
+      modelPart.y = 12.0F + f * DEFAULT_FLOAT_DATA - pivotZ * DEFAULT_FLOAT_VALUE;
+      modelPart.z = f * DEFAULT_FLOAT_VALUE + pivotZ * DEFAULT_FLOAT_DATA;
    }
 
    public float getVisibility() {
@@ -208,14 +208,14 @@ public final class MenuPlayerPreview {
       }
    }
 
-   private void render(MatrixStack matrices, ModelPart modelPart) {
+   private void render(PoseStack matrices, ModelPart modelPart) {
       this.headLeft = this.headTop = Float.POSITIVE_INFINITY;
       this.headRight = this.headBottom = Float.NEGATIVE_INFINITY;
-      matrices.push();
+      matrices.pushPose();
 
       try {
-         modelPart.rotate(matrices);
-         Matrix4f positionMatrix = matrices.peek().getPositionMatrix();
+         modelPart.translateAndRotate(matrices);
+         Matrix4f positionMatrix = matrices.last().pose();
 
          for (byte i = -1; i <= 1; i += 2) {
             for (byte j = -1; j <= 1; j += 2) {
@@ -229,13 +229,13 @@ public final class MenuPlayerPreview {
             }
          }
       } finally {
-         matrices.pop();
+         matrices.popPose();
       }
    }
 
-   private void forEachCuboid(MatrixStack matrices, PlayerEntityModel playerEntityModel) {
-      playerEntityModel.getRootPart()
-         .forEachCuboid(
+   private void forEachCuboid(PoseStack matrices, PlayerModel playerEntityModel) {
+      playerEntityModel.root()
+         .visit(
             matrices,
             (entry, text, n, cuboid) -> {
                float positive_infinity = Float.POSITIVE_INFINITY;
@@ -245,26 +245,25 @@ public final class MenuPlayerPreview {
                float f3 = negative_infinity;
                float f4 = negative_infinity;
 
-               for (Quad quad : cuboid.sides) {
+               for (Polygon quad : cuboid.polygons) {
                   for (Vertex vertex : quad.vertices()) {
-                     Vector3f vec = vertex.pos();
-                     positive_infinity = Math.min(positive_infinity, vec.x);
-                     f = Math.min(f, vec.y);
-                     f2 = Math.min(f2, vec.z);
-                     negative_infinity = Math.max(negative_infinity, vec.x);
-                     f3 = Math.max(f3, vec.y);
-                     f4 = Math.max(f4, vec.z);
+                     positive_infinity = Math.min(positive_infinity, vertex.x());
+                     f = Math.min(f, vertex.y());
+                     f2 = Math.min(f2, vertex.z());
+                     negative_infinity = Math.max(negative_infinity, vertex.x());
+                     f3 = Math.max(f3, vertex.y());
+                     f4 = Math.max(f4, vertex.z());
                   }
                }
 
                if (Float.isFinite(positive_infinity)) {
-                  Matrix4f matrix = new Matrix4f(entry.getPositionMatrix()).invert();
+                  Matrix4f matrix = new Matrix4f(entry.pose()).invert();
                   if (matrix.isFinite()) {
                      this.hitParts
                         .add(
                            new MenuPlayerPreview.Entry(
                               matrix,
-                              new Box(positive_infinity / 16.0F, f / 16.0F, f2 / 16.0F, negative_infinity / 16.0F, f3 / 16.0F, f4 / 16.0F),
+                              new AABB(positive_infinity / 16.0F, f / 16.0F, f2 / 16.0F, negative_infinity / 16.0F, f3 / 16.0F, f4 / 16.0F),
                               text.equals("/head") || text.startsWith("/head/")
                            )
                         );
@@ -289,9 +288,9 @@ public final class MenuPlayerPreview {
       for (MenuPlayerPreview.Entry entry : this.hitParts) {
          StartRecord startRecord = StartRecord.getStartRecord(entry.inverse, x, y);
          if (startRecord != null) {
-            Optional hitResult = entry.bounds.raycast(startRecord.getStart(), startRecord.getEnd());
+            Optional hitResult = entry.bounds.clip(startRecord.getStart(), startRecord.getEnd());
             if (!hitResult.isEmpty()) {
-               double d = startRecord.computeDouble((Vec3d)hitResult.get());
+               double d = startRecord.computeDouble((Vec3)hitResult.get());
                if (entry2 == null || !(d >= entry2.fraction)) {
                   MenuPlayerPreview.Mode mode = entry.head ? MenuPlayerPreview.Mode.HEAD : MenuPlayerPreview.Mode.BODY;
                   if (!entry.head && x >= this.groinLeft && x <= this.groinRight && y >= this.groinTop && y <= this.groinBottom) {
@@ -340,7 +339,7 @@ public final class MenuPlayerPreview {
          }
 
          if (this.pointerTravel < 4.0) {
-            long now = Util.getMeasuringTimeMs();
+            long now = Util.getMillis();
             switch (this.pressedTarget) {
                case HEAD:
                   this.hearts.performAction(now);
@@ -373,13 +372,13 @@ public final class MenuPlayerPreview {
       return this.showPlayer && this.hitBoxValid && this.visibility >= 0.8F;
    }
 
-   private record Entry(Matrix4f inverse, Box bounds, boolean head) {
+   private record Entry(Matrix4f inverse, AABB bounds, boolean head) {
 
       public Matrix4f getInverse() {
          return this.inverse;
       }
 
-      public Box getBounds() {
+      public AABB getBounds() {
          return this.bounds;
       }
 

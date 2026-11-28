@@ -4,7 +4,7 @@ import com.google.gson.annotations.SerializedName;
 import dev.southside.module.impl.combat.KillAura;
 import dev.southside.render.PlayerAvatarRenderer;
 import java.awt.Color;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.player.AbstractClientPlayer;
 
 public class TargetHudModern {
    @SerializedName("offsetAnimation")
@@ -14,11 +14,11 @@ public class TargetHudModern {
    @SerializedName("highlightAnimation")
    public final SmoothFloat highlightAnimation = new SmoothFloat(10.0F, 0.0F);
    @SerializedName("player")
-   public AbstractClientPlayerEntity player;
+   public AbstractClientPlayer player;
    @SerializedName("skinRenderer")
    private final PlayerAvatarRenderer skinRenderer = new PlayerAvatarRenderer();
 
-   public TargetHudModern(AbstractClientPlayerEntity player2) {
+   public TargetHudModern(AbstractClientPlayer player2) {
       this.player = player2;
    }
 

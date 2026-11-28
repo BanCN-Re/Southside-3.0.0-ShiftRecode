@@ -8,8 +8,8 @@ import dev.southside.module.Module;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.utils.IMinecraftClientExt;
 import dev.southside.utils.NumberValue;
+import net.minecraft.world.item.BlockItem;
 import dev.southside.utils.NanoTimer;
-import net.minecraft.item.BlockItem;
 import org.apache.commons.lang3.RandomUtils;
 
 public class AutoClicker extends Module {
@@ -60,8 +60,8 @@ public class AutoClicker extends Module {
    private void performActionAlt() {
       if ((Boolean)this.leftClick.getValue()
          && this.leftClickTimer.hasTimePassedDouble((double)this.leftClickDelay)
-         && Module.mc.options.attackKey.isPressed()
-         && (!(Boolean)this.stopWhileBreaking.getValue() || !Module.mc.interactionManager.isBreakingBlock())) {
+         && Module.mc.options.keyAttack.isDown()
+         && (!(Boolean)this.stopWhileBreaking.getValue() || !Module.mc.gameMode.isDestroying())) {
          this.leftClickTimer.reset();
          ((IMinecraftClientExt)Module.mc).setAttackCooldown(0);
          ((IMinecraftClientExt)Module.mc).attack();
@@ -72,11 +72,11 @@ public class AutoClicker extends Module {
    private void initPostRunnable() {
       if ((Boolean)this.rightClick.getValue()
          && this.rightClickTimer.hasTimePassedDouble((double)this.rightClickDelay)
-         && Module.mc.options.useKey.isPressed()
+         && Module.mc.options.keyUse.isDown()
          && (
             !(Boolean)this.onlyBlocks.getValue()
-               || Module.mc.player.getMainHandStack().getItem() instanceof BlockItem
-               || Module.mc.player.getOffHandStack().getItem() instanceof BlockItem
+               || Module.mc.player.getMainHandItem().getItem() instanceof BlockItem
+               || Module.mc.player.getOffhandItem().getItem() instanceof BlockItem
          )) {
          this.rightClickTimer.reset();
          ((IMinecraftClientExt)Module.mc).performAction();

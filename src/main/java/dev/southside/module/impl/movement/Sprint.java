@@ -14,8 +14,8 @@ public class Sprint extends Module {
    @EventTarget
    public void onState(StateEvent stateEvent) {
       if (!stateEvent.getState().equals(Stage.POST)) {
-         Module.mc.options.sprintKey.setPressed(true);
-         Module.mc.options.sprintToggled.setValue(false);
+         Module.mc.options.keySprint.setDown(true);
+         Module.mc.options.toggleSprint.set(false);
       }
    }
 }

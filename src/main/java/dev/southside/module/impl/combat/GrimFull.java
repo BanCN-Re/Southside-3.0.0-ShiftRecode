@@ -11,21 +11,21 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.misc.AutoGApple;
 import dev.southside.utils.ValuePair;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
+import net.minecraft.network.protocol.game.ClientboundBlockUpdatePacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 import dev.southside.utils.ServerPacketManager;
 import dev.southside.utils.RotationManager;
 import dev.southside.utils.MovementFreezeManager;
 import dev.southside.utils.BlockLookUtils;
 import dev.southside.utils.Rotation;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.common.KeepAliveC2SPacket;
-import net.minecraft.network.packet.s2c.play.BlockUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
 
 public class GrimFull extends Module {
    @SerializedName("knockbackPending")
@@ -40,16 +40,16 @@ public class GrimFull extends Module {
       super(Category.Combat, "GrimFull");
    }
 
-   private boolean isValid(EntityVelocityUpdateS2CPacket entityVelocityUpdateS2CPacket) {
-      return !AutoGApple.activeValue && new Vec3d(entityVelocityUpdateS2CPacket.getVelocityX(), 0.0, entityVelocityUpdateS2CPacket.getVelocityZ()).length() >= 0.15;
+   private boolean isValid(ClientboundSetEntityMotionPacket entityVelocityUpdateS2CPacket) {
+      return !AutoGApple.activeValue && new Vec3(entityVelocityUpdateS2CPacket.getXa(), 0.0, entityVelocityUpdateS2CPacket.getZa()).length() >= 0.15;
    }
 
    private boolean isValidBlock(BlockPos pos) {
-      return pos != null && new Box(pos.up()).intersects(Module.mc.player.getBoundingBox());
+      return pos != null && new AABB(pos.above()).intersects(Module.mc.player.getBoundingBox());
    }
 
    private BlockHitResult raycastHit() {
-      return BlockLookUtils.raycast(Module.mc.player.getYaw(), 90.0F, BlockLookUtils::isValidBlock);
+      return BlockLookUtils.raycast(Module.mc.player.getYRot(), 90.0F, BlockLookUtils::isValidBlock);
    }
 
    @EventTarget
@@ -61,12 +61,12 @@ public class GrimFull extends Module {
 
    @EventTarget
    public void onMinecraftClient(MinecraftClientEvent minecraftClientEvent) {
-      if (this.knockbackPending && this.supportFound && Module.mc.player != null && Module.mc.world != null && Module.mc.interactionManager != null) {
+      if (this.knockbackPending && this.supportFound && Module.mc.player != null && Module.mc.level != null && Module.mc.gameMode != null) {
          this.applyTextDirect("send");
          this.supportFound = false;
          BlockHitResult hitResult = this.raycastHit();
          if (hitResult != null) {
-            Module.mc.interactionManager.interactBlock(Module.mc.player, Hand.MAIN_HAND, hitResult);
+            Module.mc.gameMode.useItemOn(Module.mc.player, InteractionHand.MAIN_HAND, hitResult);
          }
       }
    }
@@ -77,13 +77,13 @@ public class GrimFull extends Module {
          this.performActionImpl();
       }
 
-      if (this.knockbackPending && Module.mc.player != null && Module.mc.world != null) {
+      if (this.knockbackPending && Module.mc.player != null && Module.mc.level != null) {
          BlockHitResult hitResult = this.raycastHit();
-         if (hitResult != null && this.isValidBlock(hitResult.getBlockPos()) && Module.mc.player.isOnGround()) {
+         if (hitResult != null && this.isValidBlock(hitResult.getBlockPos()) && Module.mc.player.onGround()) {
             if (!this.supportFound) {
                this.applyTextDirect("found");
                this.supportFound = true;
-               Rotation rotation = new Rotation(Module.mc.player.getYaw(), 90.0F);
+               Rotation rotation = new Rotation(Module.mc.player.getYRot(), 90.0F);
                RotationManager.rotationRequests.add(new ValuePair<>(rotation, (int)DEFAULT_LONG_VALUE));
             }
 
@@ -93,17 +93,17 @@ public class GrimFull extends Module {
    }
 
    private void performActionAlt() {
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         if (MovementFreezeManager.mc.player.getVelocity() != null && !MovementFreezeManager.activeValue && MovementFreezeManager.mc.player != null && !MovementFreezeManager.active) {
+      if (Minecraft.getInstance() != null && Minecraft.getInstance().player != null && Minecraft.getInstance().level != null) {
+         if (MovementFreezeManager.mc.player.getDeltaMovement() != null && !MovementFreezeManager.activeValue && MovementFreezeManager.mc.player != null && !MovementFreezeManager.active) {
             MovementFreezeManager.active = true;
-            MovementFreezeManager.vector = MovementFreezeManager.mc.player.getVelocity();
+            MovementFreezeManager.vector = MovementFreezeManager.mc.player.getDeltaMovement();
             MovementFreezeManager.factor = MovementFreezeManager.mc.player.fallDistance;
          }
       }
    }
 
    private void performActionImpl() {
-      if (ServerPacketManager.mc.getNetworkHandler() == null) {
+      if (ServerPacketManager.mc.getConnection() == null) {
          ServerPacketManager.clear();
       } else {
          while (true) {
@@ -124,9 +124,9 @@ public class GrimFull extends Module {
                packet = packet2;
             }
 
-            if (packet instanceof KeepAliveC2SPacket) {
+            if (packet instanceof ServerboundKeepAlivePacket) {
                ServerPacketManager.count = Math.max(0, ServerPacketManager.count - 1);
-            } else if (!(packet instanceof EntityVelocityUpdateS2CPacket)) {
+            } else if (!(packet instanceof ClientboundSetEntityMotionPacket)) {
                MovementFreezeManager.handlePacket(packet);
 
                try {
@@ -141,11 +141,11 @@ public class GrimFull extends Module {
 
    @EventTarget
    public void onDirection(DirectionEvent directionEvent) {
-      if (Module.mc.player != null && Module.mc.world != null) {
+      if (Module.mc.player != null && Module.mc.level != null) {
          Packet packet = directionEvent.getPacket();
          if (!directionEvent.isCancelled()
-            && packet instanceof EntityVelocityUpdateS2CPacket entityVelocityUpdateS2CPacket
-            && entityVelocityUpdateS2CPacket.getEntityId() == Module.mc.player.getId()
+            && packet instanceof ClientboundSetEntityMotionPacket entityVelocityUpdateS2CPacket
+            && entityVelocityUpdateS2CPacket.getId() == Module.mc.player.getId()
             && this.isValid(entityVelocityUpdateS2CPacket)) {
             BlockHitResult hitResult = this.raycastHit();
             if (hitResult != null && this.isValidBlock(hitResult.getBlockPos())) {
@@ -154,7 +154,7 @@ public class GrimFull extends Module {
             }
          }
 
-         if (packet instanceof BlockUpdateS2CPacket blockUpdateS2CPacket && blockUpdateS2CPacket.getPos() != null && Module.mc.player.isOnGround() && this.isValidBlock(blockUpdateS2CPacket.getPos())) {
+         if (packet instanceof ClientboundBlockUpdatePacket blockUpdateS2CPacket && blockUpdateS2CPacket.getPos() != null && Module.mc.player.onGround() && this.isValidBlock(blockUpdateS2CPacket.getPos())) {
             this.applyTextDirect("received");
             this.discardQueuedVelocity = true;
             this.knockbackPending = false;

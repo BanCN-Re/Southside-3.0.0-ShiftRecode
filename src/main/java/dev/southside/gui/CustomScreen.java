@@ -2,14 +2,19 @@ package dev.southside.gui;
 
 import com.google.gson.annotations.SerializedName;
 import dev.southside.render.UIMatrixStack;
+import dev.southside.utils.IPauseControlScreen;
 import dev.southside.utils.WindowMetrics;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
+import net.minecraft.client.input.MouseButtonInfo;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import dev.southside.utils.MinecraftAccess;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.MathHelper;
 
-public abstract class CustomScreen extends Screen {
+public abstract class CustomScreen extends Screen implements IPauseControlScreen {
    public static final CustomScreen.Inner INNER = new CustomScreen.Inner();
    @SerializedName("restoreCurrentGuiOnClose")
    private final boolean restoreCurrentGuiOnClose;
@@ -21,9 +26,10 @@ public abstract class CustomScreen extends Screen {
    private int guiScaleToRestore;
    @SerializedName("screenToRestore")
    private final Screen screenToRestore;
+   private int lastMouseModifiers = 0;
 
    public CustomScreen(boolean flag, int n, String text) {
-      super(Text.literal("one_config"));
+      super(Component.literal("one_config"));
       this.restoreCurrentGuiOnClose = flag;
       this.newGuiScale = n;
       this.unlocalizedName = text;
@@ -63,107 +69,117 @@ public abstract class CustomScreen extends Screen {
       super.init();
    }
 
-   public final void render(DrawContext context, int n, int n2, float f) {
+   public final void render(GuiGraphics context, int n, int n2, float f) {
       this.render(new UIMatrixStack(), context, n, n2, f);
    }
 
-   private void render(UIMatrixStack matrices, DrawContext context, int n, int n2, float f) {
+   private void render(UIMatrixStack matrices, GuiGraphics context, int n, int n2, float f) {
       UIMatrixStack.Inner.INSTANCE.getT(matrices, () -> {
          this.renderEx(context, n, n2, f);
          return null;
       });
    }
 
-   public void renderEx(DrawContext context, int n, int n2, float f) {
+   public void renderEx(GuiGraphics context, int n, int n2, float f) {
       this.renderAll(UIMatrixStack.Inner.INSTANCE.getUIMatrixStack(), context, n, n2, f);
    }
 
-   public void renderAll(UIMatrixStack matrices, DrawContext context, int n, int n2, float f) {
+   public void renderAll(UIMatrixStack matrices, GuiGraphics context, int n, int n2, float f) {
       matrices.getT(() -> {
          super.render(context, n, n2, f);
          return null;
       });
    }
 
-   public void renderBackground(DrawContext context, int n, int n2, float f) {
+   public void renderBackground(GuiGraphics context, int n, int n2, float f) {
       this.render(new UIMatrixStack(), context, f);
    }
 
-   public final void render(UIMatrixStack matrices, DrawContext context, float f) {
+   public final void render(UIMatrixStack matrices, GuiGraphics context, float f) {
       UIMatrixStack.Inner.INSTANCE.getT(matrices, () -> {
          this.render(context, f);
          return null;
       });
    }
 
-   public void render(DrawContext context, float f) {
+   public void render(GuiGraphics context, float f) {
       this.renderEx(UIMatrixStack.Inner.INSTANCE.getUIMatrixStack(), context, f);
    }
 
-   public void renderEx(UIMatrixStack matrices, DrawContext context, float f) {
+   public void renderEx(UIMatrixStack matrices, GuiGraphics context, float f) {
       matrices.getT(() -> {
-         this.renderPanoramaBackground(context, f);
+         this.renderPanorama(context, f);
          return null;
       });
    }
 
-   public void renderPanoramaBackground(DrawContext context, float f) {
-      if (this.client.world == null) {
-         super.renderPanoramaBackground(context, f);
+   public void renderPanorama(GuiGraphics context, float f) {
+      if (this.minecraft.level == null) {
+         super.renderPanorama(context, f);
       }
    }
 
-   public final boolean keyPressed(int n, int n2, int n3) {
-      this.performAction(n, n2, n3);
+   @Override
+   public final boolean keyPressed(KeyEvent event) {
+      this.performAction(event.key(), event.scancode(), event.modifiers());
       return true;
    }
 
    public void performAction(int n, int n2, int n3) {
-      super.keyPressed(n, n2, n3);
+      super.keyPressed(new KeyEvent(n, n2, n3));
    }
 
-   public final boolean keyReleased(int n, int n2, int n3) {
-      this.performActionEx(n, n2, n3);
+   @Override
+   public final boolean keyReleased(KeyEvent event) {
+      this.performActionEx(event.key(), event.scancode(), event.modifiers());
       return true;
    }
 
    public void performActionEx(int n, int n2, int n3) {
+      super.keyReleased(new KeyEvent(n, n2, n3));
    }
 
-   public final boolean charTyped(char ch, int n) {
-      this.performActionEx(ch, n);
+   @Override
+   public final boolean charTyped(CharacterEvent event) {
+      this.performActionEx(event.codepoint(), event.modifiers());
       return true;
    }
 
    public void performActionEx(int n, int n2) {
-      super.charTyped((char)n, n2);
+      super.charTyped(new CharacterEvent(n, n2));
    }
 
-   public final boolean mouseClicked(double d, double d2, int n) {
-      this.onMouseClick(d, d2, n);
+   @Override
+   public final boolean mouseClicked(MouseButtonEvent event, boolean isDoubleClick) {
+      this.lastMouseModifiers = event.modifiers();
+      this.onMouseClick(event.x(), event.y(), event.button());
       return true;
    }
 
    public void onMouseClick(double d, double d2, int n) {
-      super.mouseClicked((int)d, (int)d2, n);
+      super.mouseClicked(new MouseButtonEvent(d, d2, new MouseButtonInfo(n, this.lastMouseModifiers)), false);
    }
 
-   public final boolean mouseReleased(double d, double d2, int n) {
-      this.onMouseClickEx(d, d2, n);
+   @Override
+   public final boolean mouseReleased(MouseButtonEvent event) {
+      this.lastMouseModifiers = event.modifiers();
+      this.onMouseClickEx(event.x(), event.y(), event.button());
       return true;
    }
 
    public void onMouseClickEx(double d, double d2, int n) {
-      super.mouseReleased(d, d2, n);
+      super.mouseReleased(new MouseButtonEvent(d, d2, new MouseButtonInfo(n, this.lastMouseModifiers)));
    }
 
-   public final boolean mouseDragged(double d, double d2, int n, double d3, double d4) {
-      this.mouseDraggedEx(d, d2, n, d3, d4);
+   @Override
+   public final boolean mouseDragged(MouseButtonEvent event, double d3, double d4) {
+      this.lastMouseModifiers = event.modifiers();
+      this.mouseDraggedEx(event.x(), event.y(), event.button(), d3, d4);
       return true;
    }
 
    public void mouseDraggedEx(double d, double d2, int n, double d3, double d4) {
-      super.mouseDragged(d, d2, n, d3, d4);
+      super.mouseDragged(new MouseButtonEvent(d, d2, new MouseButtonInfo(n, this.lastMouseModifiers)), d3, d4);
    }
 
    public final boolean mouseScrolled(double x, double y, double width, double height) {
@@ -182,19 +198,25 @@ public abstract class CustomScreen extends Screen {
       super.tick();
    }
 
-   public final void close() {
+   public final void onClose() {
       try {
          this.performAction();
       } finally {
-         super.close();
+         super.onClose();
       }
    }
 
    public void performAction() {
    }
 
-   public boolean shouldPause() {
+   @Override
+   public boolean isPauseScreen() {
       return false;
+   }
+
+   @Override
+   public boolean shouldPause() {
+      return this.isPauseScreen();
    }
 
    public final void performActionAlt() {
@@ -231,7 +253,7 @@ public abstract class CustomScreen extends Screen {
 
    public static final class Inner {
       public Screen getScreen() {
-         return MinecraftAccess.getMc().currentScreen;
+         return MinecraftAccess.getMc().screen;
       }
 
       public void setScreen(Screen screen) {
@@ -258,13 +280,13 @@ public abstract class CustomScreen extends Screen {
 
       public static CustomScreen.Mode getMode(int n) {
          if (DEFAULT_INT != -1) {
-            return fromOrdinal(MathHelper.clamp(DEFAULT_INT, 0, 4));
+            return fromOrdinal(Mth.clamp(DEFAULT_INT, 0, 4));
          }
 
          int windowWidth = WindowMetrics.getWindowWidth();
          int scaledHeight = WindowMetrics.getScaledHeight();
-         int clamped = MathHelper.clamp(windowWidth / n, 1, 4);
-         int clamped2 = MathHelper.clamp(scaledHeight / (n / 16 * 9), 1, 4);
+         int clamped = Mth.clamp(windowWidth / n, 1, 4);
+         int clamped2 = Mth.clamp(scaledHeight / (n / 16 * 9), 1, 4);
          return fromOrdinal(Math.min(clamped, clamped2));
       }
 

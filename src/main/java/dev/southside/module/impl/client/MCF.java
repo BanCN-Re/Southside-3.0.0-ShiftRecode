@@ -11,9 +11,9 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.combat.KillAura;
 import dev.southside.utils.NanoTimer;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.hit.EntityHitResult;
+import net.minecraft.ChatFormatting;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.EntityHitResult;
 
 public class MCF extends Module {
    @SerializedName("clickTimer")
@@ -29,12 +29,12 @@ public class MCF extends Module {
    public void onState(StateEvent stateEvent) {
       if (this.middleClickPending) {
          this.middleClickPending = false;
-         if (mc2.isWindowFocused() && mc2.currentScreen == null && mc2.player != null && mc2.world != null && this.clickTimer.hasTimePassedDouble(200.0)) {
+         if (mc2.isWindowActive() && mc2.screen == null && mc2.player != null && mc2.level != null && this.clickTimer.hasTimePassedDouble(200.0)) {
             this.clickTimer.reset();
             KillAura killAura = Southside.INSTANCE.getModuleManager().getModule(KillAura.class);
             if (!killAura.isEnabled() || KillAura.target == null) {
-               if (mc2.crosshairTarget instanceof EntityHitResult entityHit && entityHit.getEntity() instanceof PlayerEntity player) {
-                  String text = Formatting.strip(player.getName().getString());
+               if (mc2.hitResult instanceof EntityHitResult entityHit && entityHit.getEntity() instanceof Player player) {
+                  String text = ChatFormatting.stripFormatting(player.getName().getString());
                   if (text == null || text.isBlank()) {
                      return;
                   }

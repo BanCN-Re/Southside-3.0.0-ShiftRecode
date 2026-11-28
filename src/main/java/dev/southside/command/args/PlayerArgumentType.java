@@ -11,13 +11,13 @@ import dev.southside.utils.IMinecraft;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.command.CommandSource;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.Text;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
 
-public class PlayerArgumentType implements ArgumentType<PlayerEntity> {
+public class PlayerArgumentType implements ArgumentType<Player> {
    private static final DynamicCommandExceptionType NO_SUCH_PLAYER = new DynamicCommandExceptionType(
-      obj -> Text.literal("Player with name " + obj + " doesn't exist.")
+      obj -> Component.literal("Player with name " + obj + " doesn't exist.")
    );
    private static final Collection<String> EXAMPLES = List.of("cao_jia_hao");
 
@@ -25,14 +25,14 @@ public class PlayerArgumentType implements ArgumentType<PlayerEntity> {
       return new PlayerArgumentType();
    }
 
-   public static PlayerEntity get(CommandContext<?> ctx) {
-      return (PlayerEntity)ctx.getArgument("player", PlayerEntity.class);
+   public static Player get(CommandContext<?> ctx) {
+      return (Player)ctx.getArgument("player", Player.class);
    }
 
-   public PlayerEntity parse(StringReader reader) throws CommandSyntaxException {
+   public Player parse(StringReader reader) throws CommandSyntaxException {
       String text = reader.readString();
 
-      for (PlayerEntity player : IMinecraft.mc.world.getPlayers()) {
+      for (Player player : IMinecraft.mc.level.players()) {
          if (player.getName().getString().equalsIgnoreCase(text)) {
             return player;
          }
@@ -42,7 +42,7 @@ public class PlayerArgumentType implements ArgumentType<PlayerEntity> {
    }
 
    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> ctx, SuggestionsBuilder builder) {
-      return CommandSource.suggestMatching(IMinecraft.mc.world.getPlayers().stream().map(player -> player.getName().getString()), builder);
+      return SharedSuggestionProvider.suggest(IMinecraft.mc.level.players().stream().map(player -> player.getName().getString()), builder);
    }
 
    public Collection<String> getExamples() {

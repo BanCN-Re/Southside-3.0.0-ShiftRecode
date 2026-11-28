@@ -22,7 +22,7 @@ public class MousePlatformImpl implements IMousePlatform {
 
    @Override
    public double getCurrentValueAlt() {
-      double cumulVertical = ((IScroller)((MixinMouse)MinecraftAccess.getMc().mouse).getScroller()).getCumulVertical();
+      double cumulVertical = ((IScroller)((MixinMouse)MinecraftAccess.getMc().mouseHandler).getScroller()).getCumulVertical();
       double d = cumulVertical - this.lastScrollValue;
       this.lastScrollValue = cumulVertical;
       return d;
@@ -30,12 +30,12 @@ public class MousePlatformImpl implements IMousePlatform {
 
    @Override
    public double getCursorDeltaX() {
-      return ((MixinMouse)MinecraftAccess.getMc().mouse).getCursorDeltaX();
+      return ((MixinMouse)MinecraftAccess.getMc().mouseHandler).getCursorDeltaX();
    }
 
    @Override
    public double getCursorDeltaY() {
-      return ((MixinMouse)MinecraftAccess.getMc().mouse).getCursorDeltaY();
+      return ((MixinMouse)MinecraftAccess.getMc().mouseHandler).getCursorDeltaY();
    }
 
    @Override

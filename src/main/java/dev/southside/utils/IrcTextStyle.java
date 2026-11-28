@@ -3,8 +3,8 @@ package dev.southside.utils;
 import com.google.gson.JsonObject;
 import com.google.gson.annotations.SerializedName;
 import java.util.Objects;
-import net.minecraft.text.Style;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Style;
 
 public class IrcTextStyle {
    public static final IrcTextStyle INSTANCE = new IrcTextStyle(null, false, false, false, false, false, null, null);
@@ -50,7 +50,7 @@ public class IrcTextStyle {
       return this;
    }
 
-   public IrcTextStyle getIrcTextStyle(Formatting formatting) {
+   public IrcTextStyle getIrcTextStyle(ChatFormatting formatting) {
       IrcTextColor ircTextColor = formatting == null ? null : IrcTextColor.getIrcTextColor(formatting);
       return this.getIrcTextStyle(ircTextColor);
    }
@@ -70,7 +70,7 @@ public class IrcTextStyle {
       }
 
       if (this.underlined != null) {
-         empty = empty.withUnderline(this.underlined);
+         empty = empty.withUnderlined(this.underlined);
       }
 
       if (this.strikethrough != null) {
@@ -101,8 +101,8 @@ public class IrcTextStyle {
       this(other.color, other.bold, other.italic, other.underlined, other.strikethrough, other.obfuscated, other.getClickEvent(), other.getHoverEvent());
    }
 
-   public IrcTextStyle getIrcTextStyleEx(Formatting formatting) {
-      return this.getIrcTextStyle(new Formatting[]{formatting});
+   public IrcTextStyle getIrcTextStyleEx(ChatFormatting formatting) {
+      return this.getIrcTextStyle(new ChatFormatting[]{formatting});
    }
 
    private IrcTextStyle(IrcTextColor ircTextColor, Boolean val, Boolean val2, Boolean val3, Boolean val4, Boolean val5, IrcClickEvent ircClickEvent, IrcHoverEvent ircHoverEvent) {
@@ -212,7 +212,7 @@ public class IrcTextStyle {
       return this.clickEvent;
    }
 
-   public IrcTextStyle getIrcTextStyle(Formatting... formattingArray) {
+   public IrcTextStyle getIrcTextStyle(ChatFormatting... formattingArray) {
       IrcTextColor color2 = this.color;
       Boolean bold2 = this.bold;
       Boolean italic2 = this.italic;
@@ -220,7 +220,7 @@ public class IrcTextStyle {
       Boolean underlined2 = this.underlined;
       Boolean obfuscated2 = this.obfuscated;
 
-      for (Formatting formatting : formattingArray) {
+      for (ChatFormatting formatting : formattingArray) {
          switch (formatting) {
             case OBFUSCATED:
                obfuscated2 = true;

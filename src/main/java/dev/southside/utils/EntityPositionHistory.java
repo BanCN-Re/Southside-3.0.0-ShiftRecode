@@ -4,19 +4,19 @@ import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
 
 public final class EntityPositionHistory implements IMinecraft {
    private static final int DEFAULT_INT;
    private static final double DEFAULT_DOUBLE = 0.91;
    private static final double DEFAULT_DOUBLE_VALUE = 0.08;
-   private static final Map<UUID, ArrayDeque<Vec3d>> arrayDequeMap = new HashMap<>();
+   private static final Map<UUID, ArrayDeque<Vec3>> arrayDequeMap = new HashMap<>();
 
    private EntityPositionHistory() {
    }
@@ -25,7 +25,7 @@ public final class EntityPositionHistory implements IMinecraft {
       arrayDequeMap.clear();
    }
 
-   public static Rotation computeRotation(Vec3d vec) {
+   public static Rotation computeRotation(Vec3 vec) {
       double x = mc.player.getX();
       double d = mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose());
       double z = mc.player.getZ();
@@ -51,27 +51,27 @@ public final class EntityPositionHistory implements IMinecraft {
       arrayDequeMap.remove(uuid);
    }
 
-   public static Vec3d computePosition(LivingEntity living) {
-      ArrayDeque arrayDeque = arrayDequeMap.get(living.getUuid());
+   public static Vec3 computePosition(LivingEntity living) {
+      ArrayDeque arrayDeque = arrayDequeMap.get(living.getUUID());
       if (arrayDeque != null && arrayDeque.size() >= 2) {
-         Vec3d vec = (Vec3d)arrayDeque.peekFirst();
-         Vec3d vec2 = (Vec3d)arrayDeque.peekLast();
+         Vec3 vec = (Vec3)arrayDeque.peekFirst();
+         Vec3 vec2 = (Vec3)arrayDeque.peekLast();
          int n = arrayDeque.size() - 1;
-         return new Vec3d((vec2.x - vec.x) / n, (vec2.y - vec.y) / n, (vec2.z - vec.z) / n);
+         return new Vec3((vec2.x - vec.x) / n, (vec2.y - vec.y) / n, (vec2.z - vec.z) / n);
       } else {
-         return new Vec3d(living.getX() - living.prevX, living.getY() - living.prevY, living.getZ() - living.prevZ);
+         return new Vec3(living.getX() - living.xo, living.getY() - living.yo, living.getZ() - living.zo);
       }
    }
 
-   public static Vec3d computePosition(LivingEntity living, int n, boolean flag) {
-      Vec3d vec = computePosition(living);
+   public static Vec3 computePosition(LivingEntity living, int n, boolean flag) {
+      Vec3 vec = computePosition(living);
       double x = living.getX();
       double y = living.getY();
       double z = living.getZ();
       double x2 = vec.x;
       double y2 = vec.y;
       double z2 = vec.z;
-      boolean isOnGround = living.isOnGround();
+      boolean isOnGround = living.onGround();
 
       for (int i = 0; i < n; i++) {
          x += x2;
@@ -90,13 +90,13 @@ public final class EntityPositionHistory implements IMinecraft {
          }
       }
 
-      Vec3d vec2 = new Vec3d(x, y, z);
-      if (flag && mc.world != null) {
-         Vec3d vec3 = living.getPos().add(0.0, living.getHeight() / 2.0, 0.0);
-         Vec3d vec4 = vec2.add(0.0, living.getHeight() / 2.0, 0.0);
-         BlockHitResult hitResult = mc.world.raycast(new RaycastContext(vec3, vec4, ShapeType.COLLIDER, FluidHandling.NONE, mc.player));
+      Vec3 vec2 = new Vec3(x, y, z);
+      if (flag && mc.level != null) {
+         Vec3 vec3 = living.position().add(0.0, living.getBbHeight() / 2.0, 0.0);
+         Vec3 vec4 = vec2.add(0.0, living.getBbHeight() / 2.0, 0.0);
+         BlockHitResult hitResult = mc.level.clip(new ClipContext(vec3, vec4, Block.COLLIDER, Fluid.NONE, mc.player));
          if (hitResult.getType() == Type.BLOCK) {
-            vec2 = new Vec3d(hitResult.getPos().x, y, hitResult.getPos().z);
+            vec2 = new Vec3(hitResult.getLocation().x, y, hitResult.getLocation().z);
          }
       }
 
@@ -104,8 +104,8 @@ public final class EntityPositionHistory implements IMinecraft {
    }
 
    public static void updateEntity(LivingEntity living) {
-      ArrayDeque arrayDeque = arrayDequeMap.computeIfAbsent(living.getUuid(), uuid -> new ArrayDeque<>());
-      arrayDeque.addLast(living.getPos());
+      ArrayDeque arrayDeque = arrayDequeMap.computeIfAbsent(living.getUUID(), uuid -> new ArrayDeque<>());
+      arrayDeque.addLast(living.position());
 
       while (arrayDeque.size() > 5) {
          arrayDeque.removeFirst();

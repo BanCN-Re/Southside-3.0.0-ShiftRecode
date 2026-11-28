@@ -1,8 +1,8 @@
 package dev.southside.utils;
 
 import com.google.gson.JsonObject;
-import net.minecraft.text.TextContent;
-import net.minecraft.text.PlainTextContent.Literal;
+import net.minecraft.network.chat.ComponentContents;
+import net.minecraft.network.chat.contents.PlainTextContents.LiteralContents;
 
 public interface IrcTextContent {
    IrcTextContent INSTANCE = new IrcTextContent.IContract18Impl();
@@ -13,8 +13,8 @@ public interface IrcTextContent {
       return text.isEmpty() ? INSTANCE : new IrcTextContent.Entry(text);
    }
 
-   default TextContent getTextContent() {
-      return new Literal(this.getText());
+   default ComponentContents getTextContent() {
+      return new LiteralContents(this.getText());
    }
 
    static IrcTextContent getIrcTextContent(JsonObject json) {

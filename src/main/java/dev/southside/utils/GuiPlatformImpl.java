@@ -1,13 +1,13 @@
 package dev.southside.utils;
 
 import dev.southside.gui.CustomScreen;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.sound.AbstractSoundInstance;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.AbstractSoundInstance;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 
 public class GuiPlatformImpl implements IGuiPlatform {
    private static final long DEFAULT_LONG = 114514L;
@@ -29,17 +29,17 @@ public class GuiPlatformImpl implements IGuiPlatform {
 
    @Override
    public boolean shouldShowDebugHud() {
-      return MinecraftAccess.getMc().getDebugHud().shouldShowDebugHud();
+      return MinecraftAccess.getMc().getDebugOverlay().showDebugScreen();
    }
 
    @Override
    public void performAction() {
-      GuiPlatformImpl.Inner inner = new GuiPlatformImpl.Inner(SoundEvents.BLOCK_STONE_BUTTON_CLICK_ON, SoundCategory.PLAYERS, Random.create(DEFAULT_LONG));
+      GuiPlatformImpl.Inner inner = new GuiPlatformImpl.Inner(SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.PLAYERS, RandomSource.create(DEFAULT_LONG));
       MinecraftAccess.getMc().getSoundManager().play(inner);
    }
 
    private static class Inner extends AbstractSoundInstance {
-      public Inner(SoundEvent soundEvent, SoundCategory soundCategory, Random random) {
+      public Inner(SoundEvent soundEvent, SoundSource soundCategory, RandomSource random) {
          super(soundEvent, soundCategory, random);
       }
    }

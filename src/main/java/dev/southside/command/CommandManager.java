@@ -18,20 +18,20 @@ import dev.southside.utils.IMinecraft;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import net.minecraft.client.network.ClientCommandSource;
-import net.minecraft.command.CommandSource;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.SimpleRegistry;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.multiplayer.ClientSuggestionProvider;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.MappedRegistry;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
 import org.jetbrains.annotations.NotNull;
 
 public class CommandManager {
    public static CommandManager INSTANCE;
    public static final CommandManager.Inner INNER = new CommandManager.Inner();
    @SerializedName("commandDispatcher")
-   public final CommandDispatcher<CommandSource> commandDispatcher = new CommandDispatcher();
+   public final CommandDispatcher<SharedSuggestionProvider> commandDispatcher = new CommandDispatcher();
    @SerializedName("commandSource")
-   public final CommandSource commandSource = new ClientCommandSource(null, IMinecraft.mc);
+   public final SharedSuggestionProvider commandSource = new ClientSuggestionProvider(null, IMinecraft.mc);
    @SerializedName("commands")
    public final List<Command> commands = new ArrayList<>();
 
@@ -77,7 +77,7 @@ public class CommandManager {
       return null;
    }
 
-   public static class Inner extends SimpleRegistry<Command> {
+   public static class Inner extends MappedRegistry<Command> {
       public int size() {
          return CommandManager.getINSTANCE().commands.size();
       }
@@ -88,7 +88,7 @@ public class CommandManager {
       }
 
       public Inner() {
-         super(RegistryKey.ofRegistry(Identifier.of("southside", "commands")), Lifecycle.stable());
+         super(ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath("southside", "commands")), Lifecycle.stable());
       }
    }
 

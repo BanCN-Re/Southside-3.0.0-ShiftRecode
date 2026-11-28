@@ -42,10 +42,10 @@ public class FakerVSBin extends Module {
 
    private void performAction(NanoVGHelper nvg, long l, String text) {
       float f = ((Number)this.fontSize.getValue()).floatValue();
-      int scaledWidth = mc2.getWindow().getScaledWidth();
+      int scaledWidth = mc2.getWindow().getGuiScaledWidth();
       float textWidth = nvg.getTextWidth(l, text, f, OneConfigFonts.WQY_MICROHEI);
       float f2 = scaledWidth - this.scrollOffset;
-      float f3 = mc2.getWindow().getScaledHeight() / 5.0F - nvg.getTextHeight(l, f, OneConfigFonts.WQY_MICROHEI) / 2.0F;
+      float f3 = mc2.getWindow().getGuiScaledHeight() / 5.0F - nvg.getTextHeight(l, f, OneConfigFonts.WQY_MICROHEI) / 2.0F;
       nvg.drawTextEx(l, text, f2 + 1.0F, f3 + 1.0F, -1778384896, f, OneConfigFonts.WQY_MICROHEI);
       nvg.drawTextEx(l, text, f2, f3, -419430401, f, OneConfigFonts.WQY_MICROHEI);
       this.scrollOffset = this.scrollOffset + ((Number)this.scrollSpeed.getValue()).floatValue();

@@ -11,22 +11,22 @@ import dev.southside.event.events.XEvent;
 import dev.southside.event.events.PlayerMoveEvent;
 import dev.southside.module.impl.misc.Disabler;
 import dev.southside.utils.PacketUtils;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.StatusOnly;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import dev.southside.utils.MovementUtils;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.MovementType;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Full;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.OnGroundOnly;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndOnGround;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Overwrite;
@@ -36,44 +36,48 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.At.Shift;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(ClientPlayerEntity.class)
-public abstract class MixinClientPlayerEntity extends PlayerEntity {
+@Mixin(LocalPlayer.class)
+public abstract class MixinClientPlayerEntity extends Player {
    @Shadow
-   public int ticksSinceLastPositionPacketSent;
+   public int positionReminder;
    @Shadow
-   public double lastX;
+   public double xLast;
    @Shadow
-   public double lastBaseY;
+   public double yLast;
    @Shadow
-   public double lastZ;
+   public double zLast;
    @Shadow
-   public float lastYaw;
+   public float yRotLast;
    @Shadow
-   public float lastPitch;
+   public float xRotLast;
    @Shadow
    public boolean lastOnGround;
    @Shadow
-   public boolean lastSprinting;
+   public boolean wasSprinting;
    @Shadow
-   public boolean lastSneaking;
+   public boolean wasShiftKeyDown;
    @Shadow
    private boolean autoJumpEnabled = true;
    @Shadow
    @Final
-   public ClientPlayNetworkHandler networkHandler;
+   public ClientPacketListener connection;
    @Shadow
    @Final
-   protected MinecraftClient client;
+   protected Minecraft minecraft;
    @Shadow
    private boolean lastHorizontalCollision;
    private static final int POSITION_PACKET_INTERVAL_TICKS = 20;
 
    @Shadow
-   public abstract boolean isSneaking();
+   public abstract boolean isShiftKeyDown();
 
+   /**
+    * @author 尹宣语
+    * @reason 尹宣语
+    */
    @Overwrite
-   private void sendMovementPackets() {
-      if (!this.isOnGround()) {
+   private void sendPosition() {
+      if (!this.onGround()) {
          MovementUtils.countValue++;
          MovementUtils.countData = 0;
       } else {
@@ -82,68 +86,68 @@ public abstract class MixinClientPlayerEntity extends PlayerEntity {
          MovementUtils.countRef = MovementUtils.countData;
       }
 
-      this.sendSprintingPacket();
-      XEvent xevent = new XEvent(this.getX(), this.getY(), this.getZ(), this.getYaw(), this.getPitch(), this.isOnGround(), this.horizontalCollision, Stage.PRE);
+      this.sendIsSprintingIfNeeded();
+      XEvent xevent = new XEvent(this.getX(), this.getY(), this.getZ(), this.getYRot(), this.getXRot(), this.onGround(), this.horizontalCollision, Stage.PRE);
       Southside.INSTANCE.getEventBus().postCancellable(xevent);
-      float f = Disabler.normalizeYawDiff(xevent.getYaw(), this.lastYaw);
-      if (this.isCamera()) {
-         double d = xevent.getX() - this.lastX;
-         double d2 = xevent.getY() - this.lastBaseY;
-         double d3 = xevent.getZ() - this.lastZ;
-         double d4 = f - this.lastYaw;
-         double d5 = xevent.getPitch() - this.lastPitch;
+      float f = Disabler.normalizeYawDiff(xevent.getYaw(), this.yRotLast);
+      if (this.isControlledCamera()) {
+         double d = xevent.getX() - this.xLast;
+         double d2 = xevent.getY() - this.yLast;
+         double d3 = xevent.getZ() - this.zLast;
+         double d4 = f - this.yRotLast;
+         double d5 = xevent.getPitch() - this.xRotLast;
          MovementUtils.value = Math.abs(d5);
-         this.ticksSinceLastPositionPacketSent++;
-         boolean flag = MathHelper.squaredMagnitude(d, d2, d3) > MathHelper.square(2.0E-4)
-            || this.ticksSinceLastPositionPacketSent >= 20
+         this.positionReminder++;
+         boolean flag = Mth.lengthSquared(d, d2, d3) > Mth.square(2.0E-4)
+            || this.positionReminder >= 20
             || xevent.isForceFullPacket();
          boolean flag2 = d4 != 0.0 || d5 != 0.0 || xevent.isForceFullPacket();
          if (flag && flag2) {
-            this.networkHandler
-               .sendPacket(new Full(xevent.getX(), xevent.getY(), xevent.getZ(), f, xevent.getPitch(), xevent.isOnGround(), xevent.isHorizontalCollision()));
+            this.connection
+               .send(new PosRot(xevent.getX(), xevent.getY(), xevent.getZ(), f, xevent.getPitch(), xevent.isOnGround(), xevent.isHorizontalCollision()));
          } else if (flag) {
-            this.networkHandler.sendPacket(new PositionAndOnGround(xevent.getX(), xevent.getY(), xevent.getZ(), xevent.isOnGround(), xevent.isHorizontalCollision()));
+            this.connection.send(new Pos(xevent.getX(), xevent.getY(), xevent.getZ(), xevent.isOnGround(), xevent.isHorizontalCollision()));
          } else if (flag2) {
-            this.networkHandler.sendPacket(new LookAndOnGround(f, xevent.getPitch(), xevent.isOnGround(), xevent.isHorizontalCollision()));
+            this.connection.send(new Rot(f, xevent.getPitch(), xevent.isOnGround(), xevent.isHorizontalCollision()));
          } else if (this.lastOnGround != xevent.isOnGround() || this.lastHorizontalCollision != xevent.isHorizontalCollision()) {
-            this.networkHandler.sendPacket(new OnGroundOnly(xevent.isOnGround(), xevent.isHorizontalCollision()));
+            this.connection.send(new StatusOnly(xevent.isOnGround(), xevent.isHorizontalCollision()));
          } else if (xevent.isForceGroundPacket()) {
-            this.networkHandler.sendPacket(new OnGroundOnly(xevent.isOnGround(), xevent.isHorizontalCollision()));
+            this.connection.send(new StatusOnly(xevent.isOnGround(), xevent.isHorizontalCollision()));
          } else {
-            PacketUtils.trackMovementPacket(new OnGroundOnly(xevent.isOnGround(), xevent.isHorizontalCollision()));
+            PacketUtils.trackMovementPacket(new StatusOnly(xevent.isOnGround(), xevent.isHorizontalCollision()));
          }
 
          Disabler.performActionAlt();
          if (flag) {
-            this.lastX = xevent.getX();
-            this.lastBaseY = xevent.getY();
-            this.lastZ = xevent.getZ();
-            this.ticksSinceLastPositionPacketSent = 0;
+            this.xLast = xevent.getX();
+            this.yLast = xevent.getY();
+            this.zLast = xevent.getZ();
+            this.positionReminder = 0;
          }
 
          if (flag2) {
-            this.lastYaw = f;
-            this.lastPitch = xevent.getPitch();
+            this.yRotLast = f;
+            this.xRotLast = xevent.getPitch();
          }
 
          this.lastOnGround = xevent.isOnGround();
          this.lastHorizontalCollision = xevent.isHorizontalCollision();
-         this.autoJumpEnabled = (Boolean)(Object)this.client.options.getAutoJump().getValue();
+         this.autoJumpEnabled = (Boolean)(Object)this.minecraft.options.autoJump().get();
          xevent.setPhase(Stage.POST);
          Southside.INSTANCE.getEventBus().postCancellable(xevent);
       }
    }
 
    @Inject(
-      method = "Lnet/minecraft/client/network/ClientPlayerEntity;tick()V",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/client/network/AbstractClientPlayerEntity;tick()V", shift = Shift.BEFORE, ordinal = 0),
+      method = "tick()V",
+      at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/AbstractClientPlayer;tick()V", shift = Shift.BEFORE, ordinal = 0),
       cancellable = true
    )
    private void onTickInvoke(CallbackInfo ci) {
       MovementUtils.countPrimary++;
       ClientPlayerEntityEvent clientPlayerEntityEvent = new ClientPlayerEntityEvent();
       Southside.INSTANCE.getEventBus().postCancellable(clientPlayerEntityEvent);
-      MinecraftClient.getInstance().handleInputEvents();
+      Minecraft.getInstance().handleKeybinds();
       if (MovementUtils.count > 0) {
          MovementUtils.count--;
          ci.cancel();
@@ -151,43 +155,47 @@ public abstract class MixinClientPlayerEntity extends PlayerEntity {
    }
 
    @Inject(
-      method = "Lnet/minecraft/client/network/ClientPlayerEntity;move(Lnet/minecraft/entity/MovementType;Lnet/minecraft/util/math/Vec3d;)V",
+      method = "move(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V",
       at = @At(
          value = "INVOKE",
-         target = "Lnet/minecraft/client/network/AbstractClientPlayerEntity;move(Lnet/minecraft/entity/MovementType;Lnet/minecraft/util/math/Vec3d;)V"
+         target = "Lnet/minecraft/client/player/AbstractClientPlayer;move(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V"
       ),
       cancellable = true
    )
-   public void onMoveInvoke(MovementType movementType, Vec3d vec, CallbackInfo ci) {
+   public void onMoveInvoke(MoverType movementType, Vec3 vec, CallbackInfo ci) {
       PlayerMoveEvent playerMoveEvent = new PlayerMoveEvent(vec.x, vec.y, vec.z);
       Southside.INSTANCE.getEventBus().postCancellable(playerMoveEvent);
       if (playerMoveEvent.isCancelled()) {
-         super.move(movementType, new Vec3d(playerMoveEvent.getX(), playerMoveEvent.getY(), playerMoveEvent.getZ()));
+         super.move(movementType, new Vec3(playerMoveEvent.getX(), playerMoveEvent.getY(), playerMoveEvent.getZ()));
          ci.cancel();
       }
    }
 
+   /**
+    * @author 尹宣语
+    * @reason 尹宣语
+    */
    @Overwrite
-   private void sendSprintingPacket() {
+   private void sendIsSprintingIfNeeded() {
       SprintingEvent sprintingEvent = new SprintingEvent(this.isSprinting());
       Southside.INSTANCE.getEventBus().postCancellable(sprintingEvent);
       if (!sprintingEvent.isCancelled()) {
          boolean isSprinting = sprintingEvent.isSprinting();
-         if (isSprinting != this.lastSprinting) {
-            Mode mode = isSprinting ? Mode.START_SPRINTING : Mode.STOP_SPRINTING;
-            this.networkHandler.sendPacket(new ClientCommandC2SPacket(this, mode));
-            this.lastSprinting = isSprinting;
+         if (isSprinting != this.wasSprinting) {
+            Action mode = isSprinting ? Action.START_SPRINTING : Action.STOP_SPRINTING;
+            this.connection.send(new ServerboundPlayerCommandPacket(this, mode));
+            this.wasSprinting = isSprinting;
          }
       }
    }
 
-   public MixinClientPlayerEntity(World world, BlockPos pos, float f, GameProfile gameProfile) {
+   public MixinClientPlayerEntity(Level world, BlockPos pos, float f, GameProfile gameProfile) {
       super(world, pos, f, gameProfile);
    }
 
    @ModifyExpressionValue(
-      method = "Lnet/minecraft/client/network/ClientPlayerEntity;tickMovement()V",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/client/network/ClientPlayerEntity;isUsingItem()Z")
+      method = "aiStep()V",
+      at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isUsingItem()Z")
    )
    private boolean modifyTickMovement(boolean flag) {
       SlowDownEvent slowDownEvent = new SlowDownEvent();
@@ -196,5 +204,5 @@ public abstract class MixinClientPlayerEntity extends PlayerEntity {
    }
 
    @Shadow
-   protected abstract boolean isCamera();
+   protected abstract boolean isControlledCamera();
 }

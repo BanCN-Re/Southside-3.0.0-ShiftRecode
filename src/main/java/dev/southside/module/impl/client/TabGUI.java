@@ -20,8 +20,8 @@ import java.nio.IntBuffer;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.util.Mth;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
@@ -132,7 +132,7 @@ public class TabGUI extends Module {
 
    @EventTarget
    public void onKeyCodeEvent2(KeyPressEvent keyPressEvent) {
-      if (this.state != null && mc2.currentScreen == null) {
+      if (this.state != null && mc2.screen == null) {
          switch (keyPressEvent.getKeyCode()) {
             case 262:
                this.state.performAction();
@@ -198,7 +198,7 @@ public class TabGUI extends Module {
       }
 
       public void onKeyTyped(int n) {
-         this.selectedModule = n == 0 ? 0 : MathHelper.clamp(this.selectedModule, 0, n - 1);
+         this.selectedModule = n == 0 ? 0 : Mth.clamp(this.selectedModule, 0, n - 1);
       }
    }
 
@@ -297,11 +297,11 @@ public class TabGUI extends Module {
       }
 
       public void performAction(long l, float f) {
-         if (!(TabGUI.mc2.currentScreen instanceof ChatScreen)) {
+         if (!(TabGUI.mc2.screen instanceof ChatScreen)) {
             this.performActionEx();
          }
 
-         float clamped = MathHelper.clamp(f, 0.0F, 1.0F);
+         float clamped = Mth.clamp(f, 0.0F, 1.0F);
          NanoVGHelper.INSTANCE
             .drawGradientRect(
                l,
@@ -316,12 +316,12 @@ public class TabGUI extends Module {
       }
 
       private void performActionEx() {
-         int framebufferWidth = TabGUI.mc2.getWindow().getFramebufferWidth();
-         int framebufferHeight = TabGUI.mc2.getWindow().getFramebufferHeight();
-         int clamped = MathHelper.clamp(this.x, 0, framebufferWidth);
-         int clamped2 = MathHelper.clamp(this.y, 0, framebufferHeight);
-         int clamped3 = MathHelper.clamp(this.x + this.width, 0, framebufferWidth);
-         int clamped4 = MathHelper.clamp(this.y + this.height, 0, framebufferHeight);
+         int framebufferWidth = TabGUI.mc2.getWindow().getWidth();
+         int framebufferHeight = TabGUI.mc2.getWindow().getHeight();
+         int clamped = Mth.clamp(this.x, 0, framebufferWidth);
+         int clamped2 = Mth.clamp(this.y, 0, framebufferHeight);
+         int clamped3 = Mth.clamp(this.x + this.width, 0, framebufferWidth);
+         int clamped4 = Mth.clamp(this.y + this.height, 0, framebufferHeight);
          int n = clamped3 - clamped;
          int n2 = clamped4 - clamped2;
          if (n > 0 && n2 > 0) {
@@ -360,9 +360,9 @@ public class TabGUI extends Module {
 
       private static Color blendColor(Color color, Color color2, float f) {
          return new Color(
-            MathHelper.lerp(f, color.getRed(), color2.getRed()),
-            MathHelper.lerp(f, color.getGreen(), color2.getGreen()),
-            MathHelper.lerp(f, color.getBlue(), color2.getBlue())
+            Mth.lerpInt(f, color.getRed(), color2.getRed()),
+            Mth.lerpInt(f, color.getGreen(), color2.getGreen()),
+            Mth.lerpInt(f, color.getBlue(), color2.getBlue())
          );
       }
    }

@@ -1,8 +1,8 @@
 package dev.southside.utils;
 
 import dev.southside.anticheat.player.PlayerData;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 public class BlinkStutterCheck implements IHackerPlayerCheck {
    private static final double DEFAULT_DOUBLE = 0.01;
@@ -12,17 +12,17 @@ public class BlinkStutterCheck implements IHackerPlayerCheck {
 
    @Override
    public void checkPlayer(PlayerData data) {
-      PlayerEntity player = data.getPlayer();
-      int age = player.age;
-      Vec3d pos = player.getPos();
-      Vec3d lastPosition = data.getLastPosition();
+      Player player = data.getPlayer();
+      int age = player.tickCount;
+      Vec3 pos = player.position();
+      Vec3 lastPosition = data.getLastPosition();
       if (lastPosition == null) {
          data.setLastPosition(pos);
       } else {
          double dx = pos.x - lastPosition.x;
          double dz = pos.z - lastPosition.z;
          double dist = Math.sqrt(dx * dx + dz * dz);
-         if (dist < 0.01 && player.isAlive() && !player.hasVehicle()) {
+         if (dist < 0.01 && player.isAlive() && !player.isPassenger()) {
             data.setBlinkCounter(data.getBlinkCounter() + 1);
          } else if (data.getBlinkCounter() >= 5) {
             if (dist > 1.5 && age - data.getLastBlinkTick() > 30) {

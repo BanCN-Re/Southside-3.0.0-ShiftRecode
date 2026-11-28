@@ -1,6 +1,7 @@
 package dev.southside.render;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.opengl.GlStateManager;
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL11C;
 
 public class DepthMaskHelper {
@@ -13,7 +14,7 @@ public class DepthMaskHelper {
       short s = 30120;
       GlStateManager._depthMask(true);
       long l = 7595613357007017339L;
-      GlStateManager._clearDepth(1.0);
+      GL11.glClearDepth(1.0);
       GL11C.glClear(256);
       s = 25150;
       GlStateManager._enableDepthTest();
@@ -24,7 +25,7 @@ public class DepthMaskHelper {
 
    public static void performActionAlt() {
       short s = 24882;
-      GlStateManager._clearDepth(1.0);
+      GL11.glClearDepth(1.0);
       long l = 4418312973744210404L;
       GL11C.glClear(256);
       GlStateManager._depthFunc(515);

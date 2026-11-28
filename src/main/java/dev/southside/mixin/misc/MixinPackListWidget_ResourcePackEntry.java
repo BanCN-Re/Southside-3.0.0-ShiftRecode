@@ -1,12 +1,12 @@
 package dev.southside.mixin.misc;
 
-import net.minecraft.client.gui.screen.pack.PackListWidget.ResourcePackEntry;
-import net.minecraft.client.gui.screen.pack.ResourcePackOrganizer.Pack;
+import net.minecraft.client.gui.screens.packs.PackSelectionModel.Entry;
+import net.minecraft.client.gui.screens.packs.TransferableSelectionList.PackEntry;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(ResourcePackEntry.class)
+@Mixin(PackEntry.class)
 public interface MixinPackListWidget_ResourcePackEntry {
    @Accessor("pack")
-   Pack pack();
+   Entry pack();
 }

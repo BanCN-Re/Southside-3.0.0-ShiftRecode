@@ -1,131 +1,142 @@
 package dev.southside.render;
 
 import com.google.gson.annotations.SerializedName;
-import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.platform.TextureUtil;
+import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.Minecraft;
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.opengl.GL30C;
 
-public class StencilFramebuffer extends Framebuffer {
+public class StencilFramebuffer {
    public static final StencilFramebuffer INSTANCE = new StencilFramebuffer();
    public static final List<StencilFramebuffer> stencilFramebuffers = new ArrayList<>();
+   @SerializedName("width")
+   public int width = -1;
+   @SerializedName("height")
+   public int height = -1;
+   @SerializedName("frameBufferId")
+   public int frameBufferId = -1;
+   @SerializedName("colorTextureId")
+   public int colorTextureId = -1;
    @SerializedName("depthStencilRenderbuffer")
-   public int depthStencilRenderbuffer;
+   public int depthStencilRenderbuffer = -1;
    @SerializedName("active")
    public boolean active;
 
-   public void endWrite() {
-      super.endWrite();
+   public void unbindWrite() {
+      GlStateManager._glBindFramebuffer(36160, 0);
       if (this.active) {
          this.active = false;
          stencilFramebuffers.remove(this);
       }
    }
 
-   public void beginWrite(boolean flag) {
-      super.beginWrite(flag);
+   public void bindWrite(boolean setViewport) {
+      GlStateManager._glBindFramebuffer(36160, this.frameBufferId);
+      if (setViewport) {
+         GlStateManager._viewport(0, 0, this.width, this.height);
+      }
       if (!this.active) {
          stencilFramebuffers.add(this);
          this.active = true;
       }
    }
 
-   public StencilFramebuffer() {
-      super(true);
-      this.setClearColor(1.0F, 1.0F, 1.0F, 0.0F);
-   }
-
    public static void runTask(Runnable action) {
-      performAction(MinecraftClient.getInstance().getFramebuffer(), action);
+      performAction(Minecraft.getInstance().getMainRenderTarget(), action);
    }
 
    public static boolean isValid() {
       return !stencilFramebuffers.isEmpty();
    }
 
-   public static void performAction(Framebuffer framebuffer, Runnable action) {
-      RenderSystem.assertOnRenderThreadOrInit();
+   public static void performAction(RenderTarget framebuffer, Runnable action) {
+      RenderSystem.assertOnRenderThread();
       StencilFramebuffer stencilFramebuffer = INSTANCE;
-      stencilFramebuffer.resize(framebuffer.textureWidth, framebuffer.textureHeight);
-      performAction(framebuffer, stencilFramebuffer, 17664);
-      stencilFramebuffer.beginWrite(true);
+      stencilFramebuffer.resize(framebuffer.width, framebuffer.height);
+      int srcFbo = GlHelper.getFboId(framebuffer);
+      blit(srcFbo, framebuffer.width, framebuffer.height, stencilFramebuffer.frameBufferId, stencilFramebuffer.width, stencilFramebuffer.height, 17664);
+      stencilFramebuffer.bindWrite(true);
       action.run();
-      stencilFramebuffer.endWrite();
-      performAction(stencilFramebuffer, framebuffer, 17408);
+      stencilFramebuffer.unbindWrite();
+      blit(stencilFramebuffer.frameBufferId, stencilFramebuffer.width, stencilFramebuffer.height, srcFbo, framebuffer.width, framebuffer.height, 17408);
       stencilFramebuffer.clear();
-      framebuffer.beginWrite(false);
+      GlHelper.bindWrite(framebuffer, false);
    }
 
-   private static void performAction(Framebuffer framebuffer, Framebuffer framebuffer2, int n) {
-      GlStateManager._glBindFramebuffer(36008, framebuffer.fbo);
-      GlStateManager._glBindFramebuffer(36009, framebuffer2.fbo);
-      GL30C.glBlitFramebuffer(0, 0, framebuffer.textureWidth, framebuffer.textureHeight, 0, 0, framebuffer2.textureWidth, framebuffer2.textureHeight, n, 9728);
+   private static void blit(int srcFbo, int srcW, int srcH, int dstFbo, int dstW, int dstH, int mask) {
+      GlStateManager._glBindFramebuffer(36008, srcFbo);
+      GlStateManager._glBindFramebuffer(36009, dstFbo);
+      GL30C.glBlitFramebuffer(0, 0, srcW, srcH, 0, 0, dstW, dstH, mask, 9728);
    }
 
-   public void initFbo(int n, int n2) {
-      RenderSystem.assertOnRenderThreadOrInit();
-      int n3 = RenderSystem.maxSupportedTextureSize();
+   public void resize(int n, int n2) {
+      if (this.width != n || this.height != n2 || this.frameBufferId < 0) {
+         this.destroyBuffers();
+         this.createBuffers(n, n2);
+      }
+   }
+
+   public void clear() {
+      GlStateManager._glBindFramebuffer(36160, this.frameBufferId);
+      GL11.glClearColor(1.0F, 1.0F, 1.0F, 0.0F);
+      GL11.glClear(17664);
+   }
+
+   public void createBuffers(int n, int n2) {
+      RenderSystem.assertOnRenderThread();
+      int n3 = RenderSystem.getDevice().getMaxTextureSize();
       if (n > 0 && n <= n3 && n2 > 0 && n2 <= n3) {
-         this.viewportWidth = n;
-         short s = 23717;
-         this.viewportHeight = n2;
-         long l = 1973418208550318036L;
-         this.textureWidth = n;
-         this.textureHeight = n2;
-         this.fbo = GlStateManager.glGenFramebuffers();
-         GlStateManager._glBindFramebuffer(36160, this.fbo);
-         s = 26169;
-         this.colorAttachment = GlStateManager._genTexture();
-         l = 7987079074522649950L;
-         GlStateManager._bindTexture(this.colorAttachment);
+         this.width = n;
+         this.height = n2;
+         this.frameBufferId = GlStateManager.glGenFramebuffers();
+         GlStateManager._glBindFramebuffer(36160, this.frameBufferId);
+         this.colorTextureId = GlStateManager._genTexture();
+         GlStateManager._bindTexture(this.colorTextureId);
          GlStateManager._texParameter(3553, 10241, 9729);
          GlStateManager._texParameter(3553, 10240, 9729);
          GlStateManager._texImage2D(3553, 0, 32856, n, n2, 0, 6408, 5121, null);
-         GL30.glFramebufferTexture2D(36160, 36064, 3553, this.colorAttachment, 0);
-         s = 4140;
-         this.depthStencilRenderbuffer = GlStateManager.glGenRenderbuffers();
-         l = 3885532865858282316L;
-         GlStateManager._glBindRenderbuffer(36161, this.depthStencilRenderbuffer);
+         GL30.glFramebufferTexture2D(36160, 36064, 3553, this.colorTextureId, 0);
+         this.depthStencilRenderbuffer = GL30.glGenRenderbuffers();
+         GL30.glBindRenderbuffer(36161, this.depthStencilRenderbuffer);
          GL30.glRenderbufferStorage(36161, 35056, n, n2);
          GL30.glFramebufferRenderbuffer(36160, 33306, 36161, this.depthStencilRenderbuffer);
-         GlStateManager._glBindRenderbuffer(36161, 0);
-         this.checkFramebufferStatus();
+         GL30.glBindRenderbuffer(36161, 0);
+         int status = GL30.glCheckFramebufferStatus(36160);
+         if (status != 36053) {
+            throw new IllegalStateException("Stencil framebuffer incomplete: 0x" + Integer.toHexString(status));
+         }
          this.clear();
-         this.endRead();
+         GlStateManager._glBindFramebuffer(36160, 0);
       } else {
-         int n4 = n3;
-         int n5 = n2;
-         int n6 = n;
-         throw new IllegalArgumentException("Window " + n6 + "x" + n5 + " size out of bounds (max. size: " + n4 + ")");
+         throw new IllegalArgumentException("Window " + n + "x" + n2 + " size out of bounds (max. size: " + n3 + ")");
       }
    }
 
-   public void delete() {
-      RenderSystem.assertOnRenderThreadOrInit();
-      this.endRead();
-      this.endWrite();
-      if (this.fbo > -1) {
+   public void destroyBuffers() {
+      RenderSystem.assertOnRenderThread();
+      this.unbindWrite();
+      if (this.frameBufferId > -1) {
          GlStateManager._glBindFramebuffer(36160, 0);
-         GlStateManager._glDeleteFramebuffers(this.fbo);
-         this.fbo = -1;
+         GlStateManager._glDeleteFramebuffers(this.frameBufferId);
+         this.frameBufferId = -1;
       }
 
       if (this.depthStencilRenderbuffer > -1) {
-         GlStateManager._glDeleteRenderbuffers(this.depthStencilRenderbuffer);
+         GL30.glDeleteRenderbuffers(this.depthStencilRenderbuffer);
          this.depthStencilRenderbuffer = -1;
       }
 
-      if (this.colorAttachment > -1) {
-         TextureUtil.releaseTextureId(this.colorAttachment);
-         this.colorAttachment = -1;
+      if (this.colorTextureId > -1) {
+         GlStateManager._deleteTexture(this.colorTextureId);
+         this.colorTextureId = -1;
       }
 
-      this.textureWidth = -1;
-      this.textureHeight = -1;
+      this.width = -1;
+      this.height = -1;
    }
 }

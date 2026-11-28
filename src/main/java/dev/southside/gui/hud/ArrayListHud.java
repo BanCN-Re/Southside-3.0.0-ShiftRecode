@@ -29,8 +29,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicReference;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.gui.GuiGraphics;
+import org.joml.Matrix3x2fStack;
 
 public class ArrayListHud extends Hud {
    public static final ModeValue style = new ModeValue("Style", "Southside", "Southside", "SigmaJello", "大香肠");
@@ -86,7 +86,7 @@ public class ArrayListHud extends Hud {
    }
 
    @Override
-   public void draw(DrawContext context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
+   public void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
       switch (style.getDisplayTextEx()) {
          case "Southside":
             this.render(context, f, f2, f3);
@@ -102,13 +102,13 @@ public class ArrayListHud extends Hud {
             int n = Southside.INSTANCE.getModuleManager().getModule(Watermark.class).isEnabled() ? 22 : 2;
 
             for (ArrayListHud.Inner inner : this.entries) {
-               context.drawTextWithShadow(mc.textRenderer, inner.module.getNameKey(), 1, n, -1);
+               context.drawString(mc.font, inner.module.getNameKey(), 1, n, -1);
                n += 9;
             }
       }
    }
 
-   private void render(DrawContext context, float f, float f2, float f3) {
+   private void render(GuiGraphics context, float f, float f2, float f3) {
       if (this.gradient == null) {
          this.performAction();
       }
@@ -125,7 +125,7 @@ public class ArrayListHud extends Hud {
 
       ArrayListHud.Entry entry = (ArrayListHud.Entry)atomicReference.get();
       if (entry != null && entry.isHasEntries()) {
-         if (mc.currentScreen instanceof HudGui hudGui && hudGui.isScaling) {
+         if (mc.screen instanceof HudGui hudGui && hudGui.isScaling) {
             return;
          }
 
@@ -168,8 +168,8 @@ public class ArrayListHud extends Hud {
    private int draw(NanoVGHelper nvg, long l, float f, ArrayListHud.Inner inner, ArrayListHud.Inner inner2) {
       String text = Southside.INSTANCE.getModuleManager().formatTextEx(inner2.module);
       String text2 = Southside.INSTANCE.getModuleManager().formatTextEx(inner.module);
-      float f2 = isValidImpl() ? mc.textRenderer.getWidth(text) * this.renderScale : nvg.getTextWidth(l, text, f, getOneConfigFont());
-      float f3 = isValidImpl() ? mc.textRenderer.getWidth(text2) * this.renderScale : nvg.getTextWidth(l, text2, f, getOneConfigFont());
+      float f2 = isValidImpl() ? mc.font.width(text) * this.renderScale : nvg.getTextWidth(l, text, f, getOneConfigFont());
+      float f3 = isValidImpl() ? mc.font.width(text2) * this.renderScale : nvg.getTextWidth(l, text2, f, getOneConfigFont());
       return (int)(10000.0F * f2 - 10000.0F * f3);
    }
 
@@ -311,14 +311,14 @@ public class ArrayListHud extends Hud {
          this.module = module2;
       }
 
-      public void render(DrawContext context) {
+      public void render(GuiGraphics context) {
          if (this.textDirty) {
-            MatrixStack matrices = context.getMatrices();
-            matrices.push();
-            matrices.translate(this.textX, this.textY, 0.0F);
-            matrices.scale(this.textScale, this.textScale, 1.0F);
-            context.drawText(IMinecraft.mc.textRenderer, this.text, 0, 0, this.textColor, !(Boolean)ArrayListHud.removeShadow.getValue());
-            matrices.pop();
+            Matrix3x2fStack matrices = context.pose();
+            matrices.pushMatrix();
+            matrices.translate(this.textX, this.textY);
+            matrices.scale(this.textScale, this.textScale);
+            context.drawString(IMinecraft.mc.font, this.text, 0, 0, this.textColor, !(Boolean)ArrayListHud.removeShadow.getValue());
+            matrices.popMatrix();
             this.textDirty = false;
          }
       }
@@ -343,7 +343,7 @@ public class ArrayListHud extends Hud {
          String text3 = Southside.INSTANCE.getModuleManager().formatTextEx(this.module);
          NanoVGHelper nvg = NanoVGHelper.INSTANCE;
          boolean isValidImpl = ArrayListHud.isValidImpl();
-         float f5 = isValidImpl ? IMinecraft.mc.textRenderer.getWidth(text3) * f3 : nvg.getTextWidth(l, text3, f4, ArrayListHud.getOneConfigFont());
+         float f5 = isValidImpl ? IMinecraft.mc.font.width(text3) * f3 : nvg.getTextWidth(l, text3, f4, ArrayListHud.getOneConfigFont());
          float f6 = isValidImpl ? 9.0F * f3 : nvg.getTextHeight(l, f4, ArrayListHud.getOneConfigFont());
          float f7 = f6 + 3.0F * f3;
          this.entryHeight = f7;

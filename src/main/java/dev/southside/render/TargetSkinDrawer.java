@@ -2,9 +2,9 @@ package dev.southside.render;
 
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.CameraEvent;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.LivingEntity;
 import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.nanovg.NanoVGGL3;
@@ -15,9 +15,9 @@ public class TargetSkinDrawer {
    public static int count = -1;
 
    public static void drawImage(long l, Identifier id, float f, float f2, float f3, float f4, float f5) {
-      MinecraftClient instance = MinecraftClient.getInstance();
+      Minecraft instance = Minecraft.getInstance();
       if (id != null && instance.getTextureManager().getTexture(id) != null) {
-         int glId = instance.getTextureManager().getTexture(id).getGlId();
+         int glId = GlHelper.getGlId(instance.getTextureManager().getTexture(id));
          if (count == -1) {
             count = NanoVGGL3.nvglCreateImageFromHandle(l, glId, (int)f3, -((int)f4), 0);
          } else {

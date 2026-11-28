@@ -1,90 +1,40 @@
 package dev.southside.render;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-import java.util.function.Function;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.util.Identifier;
-import org.lwjgl.opengl.GL11;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
 
 public final class MenuSkyRenderer {
    private static final int DEFAULT_INT;
    private static final int DEFAULT_INT_VALUE;
    private static final int DEFAULT_INT_DATA;
    private static final Identifier SUN_ID;
-   private static final Function<Identifier, RenderLayer> function;
    private static final int[][][] INT_ARRAY_ARRAY_ARRAY;
    private static final MenuSkyRenderer.Entry[] ENTRY_ARRAY;
 
-   public void renderSky(DrawContext context, int n, int n2, float f) {
+   public void renderSky(GuiGraphics context, int n, int n2, float f) {
       if (n > 0 && n2 > 0) {
-         context.draw();
-         short s = 12498;
-         float[] shaderColor = RenderSystem.getShaderColor();
-         long l = 8559029916661369995L;
-         float f2 = shaderColor[0];
-         float f3 = shaderColor[1];
-         float f4 = shaderColor[2];
-         float f5 = shaderColor[3];
-         boolean flag = GL11.glIsEnabled(3042);
-         int n3 = GL11.glGetInteger(32969);
-         int n4 = GL11.glGetInteger(32968);
-         int n5 = GL11.glGetInteger(32971);
-         int n6 = GL11.glGetInteger(32970);
-         boolean flag2 = GL11.glIsEnabled(2929);
-         boolean flag3 = GL11.glGetBoolean(2930);
-         int n7 = GL11.glGetInteger(2932);
+         int n8 = Math.max(1, Math.round(n2 * 0.72F));
+         context.fillGradient(0, 0, n, n8, DEFAULT_INT, DEFAULT_INT_VALUE);
+         context.fillGradient(0, n8, n, n2, DEFAULT_INT_VALUE, DEFAULT_INT_DATA);
+         drawTexture(context, n, n2);
+         float f6 = Math.max(1.0F, Math.min(n / 96.0F, n2 / 54.0F));
+         float f7 = Float.isFinite(f) ? Math.max(0.0F, f) : 0.0F;
 
-         try {
-            RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
-            RenderSystem.disableDepthTest();
-            RenderLayer guiOverlay = RenderLayer.getGuiOverlay();
-            int n8 = Math.max(1, Math.round(n2 * 0.72F));
-            context.fillGradient(guiOverlay, 0, 0, n, n8, -7032634, -3745565, 0);
-            context.fillGradient(guiOverlay, 0, n8, n, n2, -3745565, -1971216, 0);
-            context.draw();
-            drawTexture(context, n, n2);
-            context.draw();
-            RenderSystem.disableDepthTest();
-            RenderSystem.defaultBlendFunc();
-            float f6 = Math.max(1.0F, Math.min(n / 96.0F, n2 / 54.0F));
-            float f7 = Float.isFinite(f) ? Math.max(0.0F, f) : 0.0F;
-
-            for (MenuSkyRenderer.Entry entry : ENTRY_ARRAY) {
-               render(context, guiOverlay, entry, n, n2, f6, f7);
-            }
-         } finally {
-            try {
-               context.draw();
-            } finally {
-               RenderSystem.setShaderColor(f2, f3, f4, f5);
-               RenderSystem.blendFuncSeparate(n3, n4, n5, n6);
-               if (flag) {
-                  RenderSystem.enableBlend();
-               } else {
-                  RenderSystem.disableBlend();
-               }
-
-               RenderSystem.depthMask(flag3);
-               RenderSystem.depthFunc(n7);
-               if (flag2) {
-                  RenderSystem.enableDepthTest();
-               } else {
-                  RenderSystem.disableDepthTest();
-               }
-            }
+         for (MenuSkyRenderer.Entry entry : ENTRY_ARRAY) {
+            render(context, entry, n, n2, f6, f7);
          }
       }
    }
 
-   private static void drawTexture(DrawContext context, int n, int n2) {
+   private static void drawTexture(GuiGraphics context, int n, int n2) {
       int n3 = Math.max(18, Math.round(Math.min(n * 0.12F, n2 * 0.21F)));
       int n4 = Math.round(n * 0.8F - n3 / 2.0F);
       int n5 = Math.round(n2 * 0.17F - n3 / 2.0F);
-      context.drawTexture(function, SUN_ID, n4, n5, 0.0F, 0.0F, n3, n3, 32, 32, 32, 32);
+      context.blit(RenderPipelines.GUI_NAUSEA_OVERLAY, SUN_ID, n4, n5, 0.0F, 0.0F, n3, n3, 32, 32, 32, 32);
    }
 
-   private static void render(DrawContext context, RenderLayer renderLayer, MenuSkyRenderer.Entry entry, int n, int n2, float f, float f2) {
+   private static void render(GuiGraphics context, MenuSkyRenderer.Entry entry, int n, int n2, float f, float f2) {
       float f3 = f * entry.getScale();
       float f4 = f3 * 14.0F;
       float f5 = f3 * 2.0F;
@@ -99,17 +49,17 @@ public final class MenuSkyRenderer {
       int[][] val = INT_ARRAY_ARRAY_ARRAY[entry.getShape()];
 
       for (int[] values : val) {
-         fill(context, renderLayer, values, f8, f9 + n3, f3, n4);
+         fill(context, values, f8, f9 + n3, f3, n4);
       }
 
       for (int[] values2 : val) {
-         fill(context, renderLayer, values2, f8, f9, f3, n5);
+         fill(context, values2, f8, f9, f3, n5);
       }
    }
 
-   private static void fill(DrawContext context, RenderLayer renderLayer, int[] values, float f, float f2, float f3, int n) {
+   private static void fill(GuiGraphics context, int[] values, float f, float f2, float f3, int n) {
       context.fill(
-         renderLayer, Math.round(f + values[0] * f3), Math.round(f2 + values[1] * f3), Math.round(f + values[2] * f3), Math.round(f2 + values[3] * f3), n
+         RenderPipelines.GUI, Math.round(f + values[0] * f3), Math.round(f2 + values[1] * f3), Math.round(f + values[2] * f3), Math.round(f2 + values[3] * f3), n
       );
    }
 
@@ -117,8 +67,7 @@ public final class MenuSkyRenderer {
       DEFAULT_INT_VALUE = -3745565;
       DEFAULT_INT_DATA = -1971216;
       DEFAULT_INT = -7032634;
-      SUN_ID = Identifier.ofVanilla("textures/environment/sun.png");
-      function = RenderLayer::getCelestial;
+      SUN_ID = Identifier.withDefaultNamespace("textures/environment/sun.png");
       INT_ARRAY_ARRAY_ARRAY = new int[][][]{
          {{0, 1, 12, 3}, {2, 0, 7, 1}, {7, 3, 11, 4}},
          {{0, 1, 14, 3}, {3, 0, 9, 1}, {1, 3, 6, 4}, {11, 0, 13, 1}},

@@ -2,7 +2,7 @@ package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.hud.Hud;
 import dev.southside.render.UIMatrixStack;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 
 public class RenderTestHud extends Hud {
    private static final long DEFAULT_LONG = 198742691490562303L;
@@ -12,7 +12,7 @@ public class RenderTestHud extends Hud {
    }
 
    @Override
-   public void draw(DrawContext context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
+   public void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
       NanoVGHelper nvg = NanoVGHelper.INSTANCE;
       nvg.performAction(true, l -> nvg.draw(l, f, f2, this.computeFloat(f3, flag), this.setScale(f3, flag), (int)DEFAULT_LONG, 40.0F));
    }

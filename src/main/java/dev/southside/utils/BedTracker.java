@@ -5,14 +5,14 @@ import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.ClientWorldEvent;
 import dev.southside.event.events.StateEvent;
-import net.minecraft.block.BedBlock;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.item.Items;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.BedBlock;
 
 public final class BedTracker {
    public static final BedTracker INSTANCE = new BedTracker();
-   private static final MinecraftClient mc = MinecraftClient.getInstance();
+   private static final Minecraft mc = Minecraft.getInstance();
    private static final int DEFAULT_INT = 20;
    @SerializedName("bedPosition")
    private BlockPos bedPosition;
@@ -35,15 +35,15 @@ public final class BedTracker {
 
    @EventTarget
    public void onState(StateEvent stateEvent) {
-      if (stateEvent.getState() == Stage.PRE && mc.player != null && mc.world != null && this.bedPosition == null) {
+      if (stateEvent.getState() == Stage.PRE && mc.player != null && mc.level != null && this.bedPosition == null) {
          if (this.isValidEx()) {
-            BlockPos blockPos = mc.player.getBlockPos();
+            BlockPos blockPos = mc.player.blockPosition();
 
             for (int i = -20; i <= 20; i++) {
                for (int j = -20; j <= 20; j++) {
                   for (int k = -20; k <= 20; k++) {
-                     BlockPos pos = blockPos.add(i, j, k);
-                     if (mc.world.getBlockState(pos).getBlock() instanceof BedBlock) {
+                     BlockPos pos = blockPos.offset(i, j, k);
+                     if (mc.level.getBlockState(pos).getBlock() instanceof BedBlock) {
                         this.bedPosition = pos;
                         return;
                      }
@@ -56,7 +56,7 @@ public final class BedTracker {
 
    private boolean isValidEx() {
       for (int i = 0; i < 9; i++) {
-         if (mc.player.getInventory().getStack(i).getItem() == Items.WOODEN_SWORD) {
+         if (mc.player.getInventory().getItem(i).getItem() == Items.WOODEN_SWORD) {
             return true;
          }
       }

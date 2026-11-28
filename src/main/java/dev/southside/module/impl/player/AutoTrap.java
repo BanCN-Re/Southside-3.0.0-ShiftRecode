@@ -18,17 +18,17 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.CobwebBlock;
-import net.minecraft.entity.Entity;
-import net.minecraft.item.Item;
-import net.minecraft.item.Items;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.WebBlock;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class AutoTrap extends Module {
    private static final List<Item> TRAPS = List.of(Items.COBWEB, Items.LAVA_BUCKET);
@@ -50,7 +50,7 @@ public class AutoTrap extends Module {
 
    @EventTarget
    public void onDisableRotation(DisableRotationEvent disableRotationEvent) {
-      if (mc2.player != null && mc2.world != null && mc2.interactionManager != null) {
+      if (mc2.player != null && mc2.level != null && mc2.gameMode != null) {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          if (!moduleManager.getModule(Scaffold.class).isEnabled() && !moduleManager.getModule(KillAura.class).isEnabled()) {
             this.performActionAlt();
@@ -67,14 +67,14 @@ public class AutoTrap extends Module {
 
    private Entity getEntity() {
       ArrayList<Entity> list = new ArrayList<>();
-      Vec3d eyePos = mc2.player.getEyePos();
+      Vec3 eyePos = mc2.player.getEyePosition();
 
-      for (Entity entity : mc2.world.getEntities()) {
+      for (Entity entity : mc2.level.entitiesForRendering()) {
          if (EntityTargetUtils.isLivingEntity(entity)
             && BoxRaytraceUtils.computePosition(eyePos, entity.getBoundingBox()).distanceTo(eyePos) <= ((Number)this.range.getValue()).doubleValue()
             && !entity.isInLava()
-            && !(mc2.world.getBlockState(entity.getBlockPos()).getBlock() instanceof CobwebBlock)
-            && mc2.world.getBlockState(entity.getBlockPos().down()).isSolid()) {
+            && !(mc2.level.getBlockState(entity.blockPosition()).getBlock() instanceof WebBlock)
+            && mc2.level.getBlockState(entity.blockPosition().below()).isSolid()) {
             list.add(entity);
          }
       }
@@ -85,7 +85,7 @@ public class AutoTrap extends Module {
 
    private int computeInt() {
       for (int i = 0; i < 9; i++) {
-         if (TRAPS.contains(mc2.player.getInventory().getStack(i).getItem())) {
+         if (TRAPS.contains(mc2.player.getInventory().getItem(i).getItem())) {
             return i;
          }
       }
@@ -94,23 +94,23 @@ public class AutoTrap extends Module {
    }
 
    private void updateEntity(Entity entity, int n) {
-      int selectedSlot = mc2.player.getInventory().selectedSlot;
-      mc2.player.getInventory().selectedSlot = n;
+      int selectedSlot = mc2.player.getInventory().selected;
+      mc2.player.getInventory().selected = n;
 
       try {
-         BlockPos pos = entity.getBlockPos().down();
+         BlockPos pos = entity.blockPosition().below();
          RotationManager.requestRotation(BlockRotationHelper.computeRotationAlt(pos, Direction.UP), this.getHeightAlt());
-         if (mc2.player.getInventory().getStack(n).getItem() == Items.COBWEB) {
-            Vec3d vec = new Vec3d(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
+         if (mc2.player.getInventory().getItem(n).getItem() == Items.COBWEB) {
+            Vec3 vec = new Vec3(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
             BlockHitResult hitResult = new BlockHitResult(vec, Direction.UP, pos, false);
-            mc2.interactionManager.interactBlock(mc2.player, Hand.MAIN_HAND, hitResult);
-            mc2.player.swingHand(Hand.MAIN_HAND);
+            mc2.gameMode.useItemOn(mc2.player, InteractionHand.MAIN_HAND, hitResult);
+            mc2.player.swing(InteractionHand.MAIN_HAND);
          } else {
-            mc2.interactionManager.interactItem(mc2.player, Hand.MAIN_HAND);
-            this.placedLavaTicks.put(pos.up(), 0);
+            mc2.gameMode.useItem(mc2.player, InteractionHand.MAIN_HAND);
+            this.placedLavaTicks.put(pos.above(), 0);
          }
       } finally {
-         mc2.player.getInventory().selectedSlot = selectedSlot;
+         mc2.player.getInventory().selected = selectedSlot;
       }
    }
 
@@ -119,7 +119,7 @@ public class AutoTrap extends Module {
          ArrayList list = new ArrayList();
          this.placedLavaTicks.entrySet().removeIf(entry -> {
             BlockPos key = entry.getKey();
-            if (mc2.world.getBlockState(key).isOf(Blocks.LAVA) && mc2.world.getFluidState(key).isStill()) {
+            if (mc2.level.getBlockState(key).is(Blocks.LAVA) && mc2.level.getFluidState(key).isSource()) {
                if (entry.getValue() >= ((Number)this.lavaRetrieve.getValue()).intValue()) {
                   list.add(key);
                   return true;
@@ -134,17 +134,17 @@ public class AutoTrap extends Module {
          if (!list.isEmpty()) {
             int n = this.computeIntEx();
             if (n != -1) {
-               int selectedSlot = mc2.player.getInventory().selectedSlot;
-               mc2.player.getInventory().selectedSlot = n;
+               int selectedSlot = mc2.player.getInventory().selected;
+               mc2.player.getInventory().selected = n;
 
                try {
                   RotationManager.requestRotation(BlockRotationHelper.computeRotationAlt((BlockPos)list.getFirst(), Direction.UP), 0);
-                  ActionResult actionResult = mc2.interactionManager.interactItem(mc2.player, Hand.MAIN_HAND);
-                  if (actionResult.isAccepted()) {
-                     mc2.player.swingHand(Hand.MAIN_HAND);
+                  InteractionResult actionResult = mc2.gameMode.useItem(mc2.player, InteractionHand.MAIN_HAND);
+                  if (actionResult.consumesAction()) {
+                     mc2.player.swing(InteractionHand.MAIN_HAND);
                   }
                } finally {
-                  mc2.player.getInventory().selectedSlot = selectedSlot;
+                  mc2.player.getInventory().selected = selectedSlot;
                }
             }
          }
@@ -153,7 +153,7 @@ public class AutoTrap extends Module {
 
    private int computeIntEx() {
       for (int i = 0; i < 9; i++) {
-         if (mc2.player.getInventory().getStack(i).getItem() == Items.BUCKET) {
+         if (mc2.player.getInventory().getItem(i).getItem() == Items.BUCKET) {
             return i;
          }
       }

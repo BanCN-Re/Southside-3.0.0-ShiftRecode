@@ -2,6 +2,7 @@ package dev.southside.gui.hud;
 
 import cc.polyfrost.oneconfig.hud.Hud;
 import com.google.gson.annotations.SerializedName;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.module.impl.world.Scaffold;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.render.UIMatrixStack;
@@ -9,12 +10,11 @@ import dev.southside.utils.SlotIndexMapper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 public class ItemHud extends Hud {
    private static final int DEFAULT_INT = 36;
@@ -45,7 +45,7 @@ public class ItemHud extends Hud {
 
    @Override
    public float computeFloat(float f, boolean flag) {
-      if (mc.textRenderer == null) {
+      if (mc.font == null) {
          return 140.0F * f;
       } else {
          return this.isValidImpl() ? this.computeFloat(this.collectItems(flag)) * f : 180.0F * f;
@@ -54,7 +54,7 @@ public class ItemHud extends Hud {
 
    @Override
    public float setScale(float f, boolean flag) {
-      if (mc.textRenderer == null) {
+      if (mc.font == null) {
          return 20.0F * f;
       } else {
          return this.isValidImpl() ? this.computeFloatEx(this.collectItems(flag)) * f : 70.0F * f;
@@ -62,16 +62,16 @@ public class ItemHud extends Hud {
    }
 
    @Override
-   public void draw(DrawContext context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
-      if (mc.textRenderer != null && this.isValidImpl()) {
+   public void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
+      if (mc.font != null && this.isValidImpl()) {
          List list = this.collectItems(flag);
          if (!list.isEmpty()) {
             float f4 = this.computeFloat(list);
             float f5 = this.computeFloatEx(list);
-            MatrixStack matrices2 = context.getMatrices();
-            matrices2.push();
-            matrices2.translate(f, f2, 0.0F);
-            matrices2.scale(f3, f3, 1.0F);
+            Matrix3x2fStack matrices2 = context.pose();
+            matrices2.pushMatrix();
+            matrices2.translate(f, f2);
+            matrices2.scale(f3, f3);
             context.fill(0, 0, Math.round(f4), Math.round(f5), 1711276032);
             int n = this.computeIntEx(list);
             int n2 = Math.round(f4) - 5 - n;
@@ -80,14 +80,14 @@ public class ItemHud extends Hud {
                ItemHud.Entry entry = (ItemHud.Entry)list.get(i);
                int n3 = 5 + i * 20;
                int n4 = n3 + 5;
-               context.drawItem(entry.getStack(), 5, n3 + 2);
-               context.drawText(mc.textRenderer, entry.getName(), 27, n4, -1, false);
-               int width = mc.textRenderer.getWidth(entry.getDisplayText());
+               context.renderItem(entry.getStack(), 5, n3 + 2);
+               context.drawString(mc.font, entry.getName(), 27, n4, -1, false);
+               int width = mc.font.width(entry.getDisplayText());
                int n5 = n2 + (n - width);
-               context.drawText(mc.textRenderer, entry.getDisplayText(), n5, n4, -8064, false);
+               context.drawString(mc.font, entry.getDisplayText(), n5, n4, -8064, false);
             }
 
-            matrices2.pop();
+            matrices2.popMatrix();
          }
       }
    }
@@ -147,18 +147,18 @@ public class ItemHud extends Hud {
 
    private ItemStack getItemStack(boolean flag) {
       if (!flag && mc.player != null) {
-         ItemStack mainHandStack = mc.player.getMainHandStack();
+         ItemStack mainHandStack = mc.player.getMainHandItem();
          if (this.isValidItem(mainHandStack)) {
             return mainHandStack;
          }
 
-         ItemStack offHandStack = mc.player.getOffHandStack();
+         ItemStack offHandStack = mc.player.getOffhandItem();
          if (this.isValidItem(offHandStack)) {
             return offHandStack;
          }
 
          for (int i = 0; i < 36; i++) {
-            ItemStack stack = mc.player.getInventory().getStack(i);
+            ItemStack stack = mc.player.getInventory().getItem(i);
             if (this.isValidItem(stack)) {
                return stack;
             }
@@ -186,13 +186,13 @@ public class ItemHud extends Hud {
       int n = 0;
 
       for (int i = 0; i < 36; i++) {
-         ItemStack stack = mc.player.getInventory().getStack(i);
+         ItemStack stack = mc.player.getInventory().getItem(i);
          if (predicate.test(stack)) {
             n += stack.getCount();
          }
       }
 
-      ItemStack offHandStack = mc.player.getOffHandStack();
+      ItemStack offHandStack = mc.player.getOffhandItem();
       if (predicate.test(offHandStack)) {
          n += offHandStack.getCount();
       }
@@ -217,28 +217,28 @@ public class ItemHud extends Hud {
    }
 
    private int computeInt(List<ItemHud.Entry> list) {
-      if (mc.textRenderer == null) {
+      if (mc.font == null) {
          return 40;
       }
 
       int n = 0;
 
       for (ItemHud.Entry entry : list) {
-         n = Math.max(n, mc.textRenderer.getWidth(entry.getName()));
+         n = Math.max(n, mc.font.width(entry.getName()));
       }
 
       return n;
    }
 
    private int computeIntEx(List<ItemHud.Entry> list) {
-      if (mc.textRenderer == null) {
+      if (mc.font == null) {
          return 20;
       }
 
       int n = 0;
 
       for (ItemHud.Entry entry : list) {
-         n = Math.max(n, mc.textRenderer.getWidth(entry.getDisplayText()));
+         n = Math.max(n, mc.font.width(entry.getDisplayText()));
       }
 
       return n;

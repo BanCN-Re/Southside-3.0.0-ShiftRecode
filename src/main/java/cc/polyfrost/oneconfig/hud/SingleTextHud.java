@@ -9,7 +9,7 @@ import dev.southside.utils.OneConfigTextRenderer;
 import dev.southside.utils.ModeValue;
 import dev.southside.utils.StringValue;
 import java.util.List;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 
 public abstract class SingleTextHud extends TextHud {
    @SerializedName("brackets")
@@ -67,7 +67,7 @@ public abstract class SingleTextHud extends TextHud {
    }
 
    @Override
-   public void draw(DrawContext context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
+   public void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
       float f4 = f;
       if ((Boolean)this.brackets.getValue()) {
          this.drawLine("[", f, f2, (OneColor)this.bracketsColor.getValue(), f3);

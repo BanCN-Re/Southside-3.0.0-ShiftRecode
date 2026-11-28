@@ -4,7 +4,7 @@ import com.google.gson.annotations.SerializedName;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.utils.NumberValue;
-import net.minecraft.util.math.Box;
+import net.minecraft.world.phys.AABB;
 
 public class HitBox extends Module {
    @SerializedName("horizontalExpansion")
@@ -16,9 +16,9 @@ public class HitBox extends Module {
       super(Category.Combat, "HitBox", "HitBox");
    }
 
-   public Box getBox(Box box) {
+   public AABB getBox(AABB box) {
       double d = ((Number)this.horizontalExpansion.getValue()).floatValue() / 2.0F;
       double d2 = ((Number)this.verticalExpansion.getValue()).floatValue() / 2.0F;
-      return new Box(box.minX - d, box.minY - d2, box.minZ - d, box.maxX + d, box.maxY + d2, box.maxZ + d);
+      return new AABB(box.minX - d, box.minY - d2, box.minZ - d, box.maxX + d, box.maxY + d2, box.maxZ + d);
    }
 }

@@ -2,10 +2,10 @@ package dev.southside.utils;
 
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 public final class SkyblockIslandTemplate {
    public static final int DEFAULT_INT = -2;
@@ -27,9 +27,9 @@ public final class SkyblockIslandTemplate {
 
    private static List<SkyblockIslandTemplate.Entry> collectItems() {
       ArrayList list = new ArrayList(72);
-      BlockState defaultState = Blocks.GRASS_BLOCK.getDefaultState();
-      BlockState defaultState2 = Blocks.DIRT.getDefaultState();
-      BlockState defaultState3 = Blocks.STONE.getDefaultState();
+      BlockState defaultState = Blocks.GRASS_BLOCK.defaultBlockState();
+      BlockState defaultState2 = Blocks.DIRT.defaultBlockState();
+      BlockState defaultState3 = Blocks.STONE.defaultBlockState();
       performAction(list, defaultState, -1, -4, -2, 0);
       performAction(list, defaultState, -1, -3, -3, 1);
       performAction(list, defaultState, -1, -2, -4, 2);
@@ -45,12 +45,12 @@ public final class SkyblockIslandTemplate {
       performAction(list, defaultState3, -3, 0, -1, 0);
       performAction(list, defaultState3, -4, -2, -1, -1);
       performAction(list, defaultState3, -4, -1, -1, 0);
-      list.add(new SkyblockIslandTemplate.Entry(-1, 0, 0, Blocks.POPPY.getDefaultState()));
-      list.add(new SkyblockIslandTemplate.Entry(2, 0, -1, Blocks.DANDELION.getDefaultState()));
-      list.add(new SkyblockIslandTemplate.Entry(-3, 0, -2, Blocks.AZURE_BLUET.getDefaultState()));
-      list.add(new SkyblockIslandTemplate.Entry(1, 0, -2, Blocks.SHORT_GRASS.getDefaultState()));
-      list.add(new SkyblockIslandTemplate.Entry(0, 0, -3, Blocks.SHORT_GRASS.getDefaultState()));
-      list.add(new SkyblockIslandTemplate.Entry(-3, 0, -1, Blocks.SHORT_GRASS.getDefaultState()));
+      list.add(new SkyblockIslandTemplate.Entry(-1, 0, 0, Blocks.POPPY.defaultBlockState()));
+      list.add(new SkyblockIslandTemplate.Entry(2, 0, -1, Blocks.DANDELION.defaultBlockState()));
+      list.add(new SkyblockIslandTemplate.Entry(-3, 0, -2, Blocks.AZURE_BLUET.defaultBlockState()));
+      list.add(new SkyblockIslandTemplate.Entry(1, 0, -2, Blocks.SHORT_GRASS.defaultBlockState()));
+      list.add(new SkyblockIslandTemplate.Entry(0, 0, -3, Blocks.SHORT_GRASS.defaultBlockState()));
+      list.add(new SkyblockIslandTemplate.Entry(-3, 0, -1, Blocks.SHORT_GRASS.defaultBlockState()));
       return List.copyOf(list);
    }
 
@@ -61,10 +61,10 @@ public final class SkyblockIslandTemplate {
    }
 
    private static List<SkyblockIslandTemplate.Entry> collectItemsEx() {
-      Random random = Random.create(2L);
+      RandomSource random = RandomSource.create(2L);
       int n = 4 + random.nextInt(3) + random.nextInt(1);
-      BlockState defaultState = Blocks.OAK_LOG.getDefaultState();
-      BlockState defaultState2 = Blocks.OAK_LEAVES.getDefaultState();
+      BlockState defaultState = Blocks.OAK_LOG.defaultBlockState();
+      BlockState defaultState2 = Blocks.OAK_LEAVES.defaultBlockState();
       ArrayList list = new ArrayList(64);
 
       for (int i = 0; i < n; i++) {

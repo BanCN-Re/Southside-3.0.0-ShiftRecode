@@ -23,13 +23,13 @@ import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Set;
 import java.util.UUID;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.s2c.play.EntityAnimationS2CPacket;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.game.ClientboundAnimatePacket;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 public class GodItemDetector extends Module {
    public static final Set<Entity> notifiedPlayers = new HashSet<>();
@@ -70,12 +70,12 @@ public class GodItemDetector extends Module {
 
    @EventTarget
    public void onState(StateEvent stateEvent) {
-      if (mc2.world != null && mc2.player != null) {
-         for (Entity entity : mc2.world.getEntities()) {
+      if (mc2.level != null && mc2.player != null) {
+         for (Entity entity : mc2.level.entitiesForRendering()) {
             if (entity instanceof LivingEntity living && living != mc2.player && !(entity instanceof FakePlayerEntity) && EntityTargetUtils.isValidTarget(entity)) {
-               UUID uuid = living.getUuid();
-               ItemStack mainHandStack = living.getMainHandStack();
-               ItemStack offHandStack = living.getOffHandStack();
+               UUID uuid = living.getUUID();
+               ItemStack mainHandStack = living.getMainHandItem();
+               ItemStack offHandStack = living.getOffhandItem();
                String text = formatText(mainHandStack) + "|" + formatText(offHandStack);
                if (!text.equals(this.lastHeldItems.get(uuid))) {
                   this.detectedUuids.remove(uuid);
@@ -94,27 +94,27 @@ public class GodItemDetector extends Module {
    }
 
    private static String formatText(Entity entity) {
-      return entity instanceof PlayerEntity player && player.getGameProfile() != null ? player.getGameProfile().getName() : entity.getDisplayName().getString();
+      return entity instanceof Player player && player.getGameProfile() != null ? player.getGameProfile().name() : entity.getDisplayName().getString();
    }
 
    private void checkAndMarkItem(LivingEntity living, ItemStack stack, boolean flag) {
-      if (!stack.isEmpty() && !this.detectedUuids.contains(living.getUuid())) {
+      if (!stack.isEmpty() && !this.detectedUuids.contains(living.getUUID())) {
          Set set;
          String text;
-         if (stack.isOf(Items.GOLDEN_AXE) && stack.getComponents().toString().contains("一刀999!")) {
+         if (stack.is(Items.GOLDEN_AXE) && stack.getComponents().toString().contains("一刀999!")) {
             set = notifiedPlayers;
             text = "GodAxe Detected!";
-         } else if (stack.isOf(Items.MACE)) {
+         } else if (stack.is(Items.MACE)) {
             set = godAxeHolders;
             text = "Mace Detected!";
-         } else if (stack.isOf(Items.ENCHANTED_GOLDEN_APPLE)) {
+         } else if (stack.is(Items.ENCHANTED_GOLDEN_APPLE)) {
             set = endCrystalHolders;
             text = "AppleCare+ Detected!";
-         } else if (stack.isOf(Items.END_CRYSTAL)) {
+         } else if (stack.is(Items.END_CRYSTAL)) {
             set = maceHolders;
             text = "EndCrystal Detected!";
          } else {
-            if (!stack.isOf(Items.SLIME_BALL) || stack.contains(DataComponentTypes.CUSTOM_NAME)) {
+            if (!stack.is(Items.SLIME_BALL) || stack.has(DataComponents.CUSTOM_NAME)) {
                return;
             }
 
@@ -123,9 +123,9 @@ public class GodItemDetector extends Module {
          }
 
          set.add(living);
-         this.detectedUuids.add(living.getUuid());
+         this.detectedUuids.add(living.getUUID());
          String text2 = formatText(living);
-         String string = stack.getName().getString();
+         String string = stack.getHoverName().getString();
          String text3 = flag ? " on offhand" : "";
          String text4 = string;
          applyText(text, text2 + " has " + text4 + text3, Notification.iconUtil4);
@@ -133,7 +133,7 @@ public class GodItemDetector extends Module {
    }
 
    private static void applyText(String text, String text2, OneConfigIcon oneConfigIcon) {
-      if (mc2.world != null || mc2.currentScreen instanceof OneConfigScreen) {
+      if (mc2.level != null || mc2.screen instanceof OneConfigScreen) {
          EaseInOutCubicAnimation easeInOutCubicAnimation = new EaseInOutCubicAnimation((int)DEFAULT_LONG_VALUE, 0.0F, 1.0F, false);
          Notifications.INSTANCE.send(text, text2, oneConfigIcon, 4000.0F, () -> Notification.computeFloat(easeInOutCubicAnimation));
       }
@@ -142,14 +142,14 @@ public class GodItemDetector extends Module {
    @EventTarget
    public void onDirection(DirectionEvent directionEvent) {
       if (directionEvent.getDirection() == TransferOrigin.RECEIVE
-         && mc2.world != null
-         && directionEvent.getPacket() instanceof EntityAnimationS2CPacket entityAnimationS2CPacket
-         && entityAnimationS2CPacket.getAnimationId() == 0) {
-         Entity entityById = mc2.world.getEntityById(entityAnimationS2CPacket.getEntityId());
+         && mc2.level != null
+         && directionEvent.getPacket() instanceof ClientboundAnimatePacket entityAnimationS2CPacket
+         && entityAnimationS2CPacket.getAction() == 0) {
+         Entity entityById = mc2.level.getEntity(entityAnimationS2CPacket.getId());
          if (entityById != null && notifiedPlayers.remove(entityById)) {
-            this.detectedUuids.remove(entityById.getUuid());
+            this.detectedUuids.remove(entityById.getUUID());
             short s = -895;
-            this.lastHeldItems.remove(entityById.getUuid());
+            this.lastHeldItems.remove(entityById.getUUID());
             short s2 = 20478;
             applyText("GodAxe Consumed!", formatText(entityById) + "'s GodAxe has been used up!", Notification.iconUtil3);
          }

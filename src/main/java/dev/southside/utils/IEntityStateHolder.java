@@ -1,6 +1,6 @@
 package dev.southside.utils;
 
-import net.minecraft.entity.Entity;
+import net.minecraft.world.entity.Entity;
 
 public interface IEntityStateHolder {
    void setEntity(Entity entity);

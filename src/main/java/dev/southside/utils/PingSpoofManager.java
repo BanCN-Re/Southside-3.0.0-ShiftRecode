@@ -3,8 +3,8 @@ package dev.southside.utils;
 import dev.southside.Southside;
 import dev.southside.module.impl.player.Stealer;
 import java.util.concurrent.LinkedBlockingQueue;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.common.KeepAliveS2CPacket;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.ClientboundKeepAlivePacket;
 
 public final class PingSpoofManager implements IMinecraft {
    public static final LinkedBlockingQueue<QueuedPacket> linkedBlockingQueue = new LinkedBlockingQueue<>();
@@ -51,14 +51,14 @@ public final class PingSpoofManager implements IMinecraft {
 
    private static void performAction(QueuedPacket queuedPacket) {
       try {
-         queuedPacket.getPacket().apply(mc.getNetworkHandler());
+         queuedPacket.getPacket().handle(mc.getConnection());
       } catch (Exception e) {
          Southside.LOGGER.error("Unexpected error in PingSpoofManager", e);
       }
    }
 
    public static boolean shouldHandlePacket(Packet<?> packet) {
-      if (active && packet instanceof KeepAliveS2CPacket) {
+      if (active && packet instanceof ClientboundKeepAlivePacket) {
          linkedBlockingQueue.add(new QueuedPacket(packet));
          return true;
       } else {

@@ -8,13 +8,13 @@ import java.util.LinkedHashSet;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.LinkedBlockingQueue;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.GenericContainerScreen;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
-import net.minecraft.network.packet.s2c.play.BlockEventS2CPacket;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.ContainerScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundBlockEventPacket;
+import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class ChestTracker implements IMinecraft, IChatFeedback {
    @SerializedName("pendingOpenChests")
@@ -35,8 +35,8 @@ public class ChestTracker implements IMinecraft, IChatFeedback {
    }
 
    public BlockPos findBlockPos() {
-      Screen currentScreen = mc.currentScreen;
-      return currentScreen instanceof GenericContainerScreen && !this.openedChests.isEmpty() ? this.openedChests.peek() : null;
+      Screen currentScreen = mc.screen;
+      return currentScreen instanceof ContainerScreen && !this.openedChests.isEmpty() ? this.openedChests.peek() : null;
    }
 
    public Set getChestPositions() {
@@ -79,17 +79,17 @@ public class ChestTracker implements IMinecraft, IChatFeedback {
 
    @EventTarget
    public void onDirection(DirectionEvent directionEvent) {
-      if (directionEvent.getPacket() instanceof BlockEventS2CPacket blockEventS2CPacket) {
-         if (mc.world != null) {
-            BlockState blockState = mc.world.getBlockState(blockEventS2CPacket.getPos());
-            if (blockState.getBlock() instanceof ChestBlock && blockEventS2CPacket.getType() == 1 && blockEventS2CPacket.getData() == 1) {
+      if (directionEvent.getPacket() instanceof ClientboundBlockEventPacket blockEventS2CPacket) {
+         if (mc.level != null) {
+            BlockState blockState = mc.level.getBlockState(blockEventS2CPacket.getPos());
+            if (blockState.getBlock() instanceof ChestBlock && blockEventS2CPacket.getB0() == 1 && blockEventS2CPacket.getB1() == 1) {
                this.remove(blockEventS2CPacket.getPos());
             }
          }
-      } else if (directionEvent.getPacket() instanceof PlayerInteractBlockC2SPacket playerInteractBlockC2SPacket) {
-         BlockPos blockPos = playerInteractBlockC2SPacket.getBlockHitResult().getBlockPos();
-         if (mc.world != null) {
-            BlockState blockState2 = mc.world.getBlockState(blockPos);
+      } else if (directionEvent.getPacket() instanceof ServerboundUseItemOnPacket playerInteractBlockC2SPacket) {
+         BlockPos blockPos = playerInteractBlockC2SPacket.getHitResult().getBlockPos();
+         if (mc.level != null) {
+            BlockState blockState2 = mc.level.getBlockState(blockPos);
             if (blockState2.getBlock() instanceof ChestBlock && !this.openedChests.contains(blockPos) && !this.pendingOpenChests.contains(blockPos)) {
                this.pendingOpenChests.offer(blockPos);
             }

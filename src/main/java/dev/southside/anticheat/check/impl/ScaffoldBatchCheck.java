@@ -4,11 +4,11 @@ import dev.southside.anticheat.player.PlayerData;
 import dev.southside.utils.IHackerPlayerCheck;
 import dev.southside.utils.IMinecraft;
 import java.util.List;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 public class ScaffoldBatchCheck implements IHackerPlayerCheck {
    private static final int DEFAULT_INT = 6;
@@ -25,8 +25,8 @@ public class ScaffoldBatchCheck implements IHackerPlayerCheck {
       }
    }
 
-   public boolean isValid(PlayerEntity player, BlockPos pos) {
-      Vec3d pos2 = player.getPos();
+   public boolean isValid(Player player, BlockPos pos) {
+      Vec3 pos2 = player.position();
       double d = pos2.x - (pos.getX() + 0.5);
       double d2 = pos2.y - (pos.getY() + 0.5);
       double d3 = pos2.z - (pos.getZ() + 0.5);
@@ -37,8 +37,8 @@ public class ScaffoldBatchCheck implements IHackerPlayerCheck {
       int n = 0;
 
       for (Direction direction : new Direction[]{Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
-         BlockPos pos2 = pos.offset(direction);
-         if (IMinecraft.mc.world.getBlockState(pos2).isSolidBlock(IMinecraft.mc.world, pos2)) {
+         BlockPos pos2 = pos.relative(direction);
+         if (IMinecraft.mc.level.getBlockState(pos2).isRedstoneConductor(IMinecraft.mc.level, pos2)) {
             n++;
          }
       }
@@ -61,7 +61,7 @@ public class ScaffoldBatchCheck implements IHackerPlayerCheck {
                long l2 = (Long)placementTimestamps.get(i) - (Long)placementTimestamps.get(i - 1);
                boolean flag2 = (Boolean)placementSneaking.get(i);
                boolean flag3 = (Boolean)placementSneaking.get(i - 1);
-               double d3 = this.calculateExpectedDelay(flag, flag2, flag3, data.getPlayer().getYaw());
+               double d3 = this.calculateExpectedDelay(flag, flag2, flag3, data.getPlayer().getYRot());
                d += l2;
                d2 += d3;
                n2++;
@@ -83,16 +83,16 @@ public class ScaffoldBatchCheck implements IHackerPlayerCheck {
 
    @Override
    public void checkPlayer(PlayerData data) {
-      PlayerEntity player = data.getPlayer();
-      int age = player.age;
-      if (IMinecraft.mc.world != null && player.isAlive()) {
-         BlockPos pos = player.getBlockPos().down();
+      Player player = data.getPlayer();
+      int age = player.tickCount;
+      if (IMinecraft.mc.level != null && player.isAlive()) {
+         BlockPos pos = player.blockPosition().below();
          BlockPos pos2 = null;
 
          for (Direction direction : new Direction[]{Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST}) {
-            BlockPos pos3 = direction == Direction.DOWN ? pos : pos.offset(direction);
-            BlockState blockState = IMinecraft.mc.world.getBlockState(pos3);
-            if (blockState.isSolidBlock(IMinecraft.mc.world, pos3) && player.getY() > pos3.getY() && this.isValid(player, pos3)) {
+            BlockPos pos3 = direction == Direction.DOWN ? pos : pos.relative(direction);
+            BlockState blockState = IMinecraft.mc.level.getBlockState(pos3);
+            if (blockState.isRedstoneConductor(IMinecraft.mc.level, pos3) && player.getY() > pos3.getY() && this.isValid(player, pos3)) {
                int n = this.computeInt(pos3);
                if (n == 1 && (data.getTargetBlockPos() == null || !data.getTargetBlockPos().equals(pos3))) {
                   pos2 = pos3;
@@ -110,7 +110,7 @@ public class ScaffoldBatchCheck implements IHackerPlayerCheck {
             }
 
             placementTimestamps.add(now);
-            placementSneaking.add(player.isSneaking());
+            placementSneaking.add(player.isShiftKeyDown());
             data.setTargetBlockPos(pos2);
             if (placementTimestamps.size() >= 6) {
                this.checkPlayer(data, age);

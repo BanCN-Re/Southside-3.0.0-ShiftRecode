@@ -4,33 +4,33 @@ import com.google.gson.annotations.SerializedName;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.DyedColorComponent;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.scoreboard.Team;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.scores.PlayerTeam;
 import org.jetbrains.annotations.Nullable;
 
 public enum REDType {
-   RED(Formatting.RED, Blocks.RED_BED, "红", 10040115, 16733525),
-   BLUE(Formatting.BLUE, Blocks.BLUE_BED, "蓝", 3361970, 5592575),
-   GREEN(Formatting.GREEN, Blocks.LIME_BED, "绿", 6717235, 5635925),
-   YELLOW(Formatting.YELLOW, Blocks.YELLOW_BED, "黄", 15066419, 16777045),
-   AQUA(Formatting.AQUA, Blocks.CYAN_BED, "青", 5013401, 5636095),
-   WHITE(Formatting.WHITE, Blocks.WHITE_BED, "白", 16777215),
-   PINK(Formatting.LIGHT_PURPLE, Blocks.PINK_BED, "粉", 15892389, 16733695),
-   GRAY(Formatting.DARK_GRAY, Blocks.GRAY_BED, "灰", 5000268, 11184810);
+   RED(ChatFormatting.RED, Blocks.RED_BED, "红", 10040115, 16733525),
+   BLUE(ChatFormatting.BLUE, Blocks.BLUE_BED, "蓝", 3361970, 5592575),
+   GREEN(ChatFormatting.GREEN, Blocks.LIME_BED, "绿", 6717235, 5635925),
+   YELLOW(ChatFormatting.YELLOW, Blocks.YELLOW_BED, "黄", 15066419, 16777045),
+   AQUA(ChatFormatting.AQUA, Blocks.CYAN_BED, "青", 5013401, 5636095),
+   WHITE(ChatFormatting.WHITE, Blocks.WHITE_BED, "白", 16777215),
+   PINK(ChatFormatting.LIGHT_PURPLE, Blocks.PINK_BED, "粉", 15892389, 16733695),
+   GRAY(ChatFormatting.DARK_GRAY, Blocks.GRAY_BED, "灰", 5000268, 11184810);
 
    private static final Map<Block, REDType> redtypeMap;
    private static final EquipmentSlot[] equipmentSlotArray;
    @SerializedName("formatting")
-   private final Formatting formatting;
+   private final ChatFormatting formatting;
    @SerializedName("bedBlock")
    private final Block bedBlock;
    @SerializedName("chineseName")
@@ -38,14 +38,14 @@ public enum REDType {
    @SerializedName("candidateRgb")
    private final int[] candidateRgb;
 
-   REDType(Formatting formatting2, Block block, String text, int... values) {
+   REDType(ChatFormatting formatting2, Block block, String text, int... values) {
       this.formatting = formatting2;
       this.bedBlock = block;
       this.chineseName = text;
       this.candidateRgb = values;
    }
 
-   public Formatting getFormatting() {
+   public ChatFormatting getFormatting() {
       return this.formatting;
    }
 
@@ -76,10 +76,10 @@ public enum REDType {
    }
 
    public static int computeInt() {
-      MinecraftClient instance = MinecraftClient.getInstance();
+      Minecraft instance = Minecraft.getInstance();
       if (instance != null && instance.player != null) {
          for (EquipmentSlot equipmentSlot : equipmentSlotArray) {
-            DyedColorComponent dyedColorComponent = (DyedColorComponent)instance.player.getEquippedStack(equipmentSlot).get(DataComponentTypes.DYED_COLOR);
+            DyedItemColor dyedColorComponent = (DyedItemColor)instance.player.getItemBySlot(equipmentSlot).get(DataComponents.DYED_COLOR);
             if (dyedColorComponent != null) {
                return dyedColorComponent.rgb();
             }
@@ -116,14 +116,14 @@ public enum REDType {
 
    @Nullable
    public static REDType getRedtype2() {
-      MinecraftClient instance = MinecraftClient.getInstance();
+      Minecraft instance = Minecraft.getInstance();
       if (instance != null && instance.player != null) {
          REDType redtype = getRedtype();
          if (redtype != null) {
             return redtype;
          }
 
-         Team team = getTeam(instance);
+         PlayerTeam team = getTeam(instance);
          if (team == null) {
             return null;
          }
@@ -133,7 +133,7 @@ public enum REDType {
             return redtype2;
          }
 
-         int teamColorValue = instance.player.getTeamColorValue();
+         int teamColorValue = instance.player.getTeamColor();
          REDType redtype22 = getRedtype2(teamColorValue);
          return redtype22 != null ? redtype22 : getRedtype(teamColorValue);
       } else {
@@ -151,7 +151,7 @@ public enum REDType {
    @Nullable
    private static REDType getRedtype2(int n) {
       for (REDType redtype : values()) {
-         if (redtype.formatting.getColorValue() == n) {
+         if (redtype.formatting.getColor() == n) {
             return redtype;
          }
       }
@@ -160,14 +160,14 @@ public enum REDType {
    }
 
    @Nullable
-   private static Team getTeam(MinecraftClient client) {
-      ClientPlayNetworkHandler networkHandler = client.getNetworkHandler();
+   private static PlayerTeam getTeam(Minecraft client) {
+      ClientPacketListener networkHandler = client.getConnection();
       if (networkHandler == null) {
          return null;
       }
 
-      PlayerListEntry playerListEntry = networkHandler.getPlayerListEntry(client.player.getUuid());
-      return playerListEntry == null ? null : playerListEntry.getScoreboardTeam();
+      PlayerInfo playerListEntry = networkHandler.getPlayerInfo(client.player.getUUID());
+      return playerListEntry == null ? null : playerListEntry.getTeam();
    }
 
    // $VF: synthetic method

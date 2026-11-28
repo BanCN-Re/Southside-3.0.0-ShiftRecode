@@ -1,6 +1,6 @@
 package dev.southside.render;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.opengl.GlStateManager;
 import dev.southside.utils.GlStateNode;
 import org.lwjgl.opengl.GL11C;
 
@@ -12,7 +12,7 @@ public class GlStateTracker {
       short s = 6364;
       GlStateManager._enableBlend();
       long l = 7453930718275306546L;
-      GlStateManager._blendFunc(770, 771);
+      GlStateManager._blendFuncSeparate(770, 771, 1, 771);
    }
 
    public static void disableCull() {

@@ -1,15 +1,15 @@
 package dev.southside.utils;
 
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.phys.Vec3;
 
 public interface IEntityInterpolation {
-   Vec3d getInterpolatedPosition();
+   Vec3 getInterpolatedPosition();
 
-   void setInterpolatedPosition(Vec3d vec);
+   void setInterpolatedPosition(Vec3 vec);
 
-   Vec3d getTargetPosition();
+   Vec3 getTargetPosition();
 
-   void setTargetPosition(Vec3d vec);
+   void setTargetPosition(Vec3 vec);
 
    int getInterpolationTicks();
 

@@ -8,17 +8,17 @@ import dev.southside.module.impl.misc.AntiBot;
 import dev.southside.module.impl.misc.Teams;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.passive.AnimalEntity;
-import net.minecraft.entity.passive.VillagerEntity;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.player.Player;
 
 public class EntityTargetUtils {
    public static int computeInt(Entity entity, Entity entity2) {
-      return (int)(entity.distanceTo(MinecraftClient.getInstance().player) - entity2.distanceTo(MinecraftClient.getInstance().player));
+      return (int)(entity.distanceTo(Minecraft.getInstance().player) - entity2.distanceTo(Minecraft.getInstance().player));
    }
 
    public static List<Entity> collectItems(float f) {
@@ -28,10 +28,10 @@ public class EntityTargetUtils {
    public static List<Entity> collectItems(float x, float y) {
       ArrayList<Entity> list = new ArrayList<>();
 
-      for (Entity entity : MinecraftClient.getInstance().world.getEntities()) {
+      for (Entity entity : Minecraft.getInstance().level.entitiesForRendering()) {
          if (isLivingEntity(entity)
-            && entity.distanceTo(MinecraftClient.getInstance().player) >= x
-            && entity.distanceTo(MinecraftClient.getInstance().player) <= y) {
+            && entity.distanceTo(Minecraft.getInstance().player) >= x
+            && entity.distanceTo(Minecraft.getInstance().player) <= y) {
             list.add(entity);
          }
       }
@@ -41,14 +41,14 @@ public class EntityTargetUtils {
    }
 
    public static boolean isLivingEntity(Entity entity) {
-      if (entity instanceof LivingEntity && entity != MinecraftClient.getInstance().player && !(entity instanceof FakePlayerEntity) && isValidTarget(entity)) {
-         if (entity instanceof PlayerEntity player) {
+      if (entity instanceof LivingEntity && entity != Minecraft.getInstance().player && !(entity instanceof FakePlayerEntity) && isValidTarget(entity)) {
+         if (entity instanceof Player player) {
             if (Teams.isValidTarget(player)) {
                return false;
             }
 
             for (IrcUser ircUser : IrcState.ircUsersSet) {
-               if (ircUser.getUuids().contains(player.getUuid().toString())) {
+               if (ircUser.getUuids().contains(player.getUUID().toString())) {
                   return false;
                }
             }
@@ -64,14 +64,14 @@ public class EntityTargetUtils {
 
    public static boolean isValidTarget(Entity entity) {
       Targets targets = Targets.INSTANCE;
-      if (entity instanceof PlayerEntity) {
+      if (entity instanceof Player) {
          return (Boolean)targets.players.getValue();
-      } else if (entity instanceof MobEntity && !(entity instanceof VillagerEntity) && !(entity instanceof AnimalEntity)) {
+      } else if (entity instanceof Mob && !(entity instanceof Villager) && !(entity instanceof Animal)) {
          return (Boolean)targets.mobs.getValue();
-      } else if (entity instanceof VillagerEntity) {
+      } else if (entity instanceof Villager) {
          return (Boolean)targets.villagers.getValue();
       } else {
-         return entity instanceof AnimalEntity ? (Boolean)targets.animals.getValue() : false;
+         return entity instanceof Animal ? (Boolean)targets.animals.getValue() : false;
       }
    }
 }

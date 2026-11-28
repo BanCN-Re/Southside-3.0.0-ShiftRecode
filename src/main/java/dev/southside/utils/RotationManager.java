@@ -18,36 +18,36 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Random;
 import java.util.concurrent.ThreadLocalRandom;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ShapeContext;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.decoration.EndCrystalEntity;
-import net.minecraft.entity.projectile.ProjectileUtil;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.Vec3i;
-import net.minecraft.util.math.Direction.Axis;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.world.World;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.core.Vec3i;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.entity.projectile.ProjectileUtil;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Block;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
 public class RotationManager implements IMinecraft {
@@ -62,11 +62,11 @@ public class RotationManager implements IMinecraft {
    public static void updateRotations() {
       if (mc.player != null) {
          if (prevRotation == null) {
-            prevRotation = new Rotation(mc.player.getYaw(), mc.player.getPitch());
+            prevRotation = new Rotation(mc.player.getYRot(), mc.player.getXRot());
          }
 
          if (serverRotation == null) {
-            serverRotation = new Rotation(mc.player.getYaw(), mc.player.getPitch());
+            serverRotation = new Rotation(mc.player.getYRot(), mc.player.getXRot());
          }
 
          disableRotationEvent.setDisableRotation(false);
@@ -116,7 +116,7 @@ public class RotationManager implements IMinecraft {
       return computeFloatEx(x, y);
    }
 
-   public static void performAction(PlayerEntityRenderState renderState, float f) {
+   public static void performAction(AvatarRenderState renderState, float f) {
       performActionAlt(renderState, f);
    }
 
@@ -125,19 +125,19 @@ public class RotationManager implements IMinecraft {
    }
 
    public static boolean isValidTarget(Entity entity) {
-      return !entity.isSpectator() && entity.isCollidable();
+      return !entity.isSpectator() && entity.canBeCollidedWith();
    }
 
-   public static List<Vec3d> collectItems(Box box) {
+   public static List<Vec3> collectItems(AABB box) {
       ArrayList list = new ArrayList();
       list.add(box.getCenter());
-      list.add(new Vec3d(box.getCenter().x, box.maxY, box.getCenter().z));
-      list.add(new Vec3d(box.getCenter().x, box.minY, box.getCenter().z));
+      list.add(new Vec3(box.getCenter().x, box.maxY, box.getCenter().z));
+      list.add(new Vec3(box.getCenter().x, box.minY, box.getCenter().z));
 
       for (double d : new double[]{box.minX, box.maxX}) {
          for (double d2 : new double[]{box.minY, box.maxY}) {
             for (double d3 : new double[]{box.minZ, box.maxZ}) {
-               list.add(new Vec3d(d, d2, d3));
+               list.add(new Vec3(d, d2, d3));
             }
          }
       }
@@ -146,7 +146,7 @@ public class RotationManager implements IMinecraft {
          double d4 = box.minX + Math.random() * (box.maxX - box.minX);
          double d5 = box.minY + Math.random() * (box.maxY - box.minY);
          double d6 = box.minZ + Math.random() * (box.maxZ - box.minZ);
-         list.add(new Vec3d(d4, d5, d6));
+         list.add(new Vec3(d4, d5, d6));
       }
 
       return list;
@@ -162,29 +162,29 @@ public class RotationManager implements IMinecraft {
       for (double i = 0.1; i < 0.9; i += 0.1) {
          for (double j = 0.1; j < 0.9; j += 0.1) {
             for (double k = 0.1; k < 0.9; k += 0.1) {
-               Vec3d vec = new Vec3d(mc.player.getX(), mc.player.getBoundingBox().minY + mc.player.getEyeHeight(mc.player.getPose()), mc.player.getZ());
-               Vec3d vec2 = new Vec3d(pos.getX() + i, pos.getY() + j, pos.getZ() + k);
+               Vec3 vec = new Vec3(mc.player.getX(), mc.player.getBoundingBox().minY + mc.player.getEyeHeight(mc.player.getPose()), mc.player.getZ());
+               Vec3 vec2 = new Vec3(pos.getX() + i, pos.getY() + j, pos.getZ() + k);
                double dist = vec.distanceTo(vec2);
                double dx = vec2.x - vec.x;
                double dy = vec2.y - vec.y;
                double dz = vec2.z - vec.z;
                double dist2 = Math.sqrt(dx * dx + dz * dz);
                Rotation rotation = new Rotation(
-                  MathHelper.wrapDegrees((float)Math.toDegrees(Math.atan2(dz, dx)) - 90.0F),
-                  MathHelper.wrapDegrees((float)(-Math.toDegrees(Math.atan2(dy, dist2))))
+                  Mth.wrapDegrees((float)Math.toDegrees(Math.atan2(dz, dx)) - 90.0F),
+                  Mth.wrapDegrees((float)(-Math.toDegrees(Math.atan2(dy, dist2))))
                );
                Rotation rotation2 = rotation;
                float pitch = rotation2.pitch;
                float yaw = rotation2.yaw;
                float f = pitch * (float) (Math.PI / 180.0);
                float f2 = -yaw * (float) (Math.PI / 180.0);
-               float f3 = MathHelper.cos(f2);
-               float f4 = MathHelper.sin(f2);
-               float f5 = MathHelper.cos(f);
-               float f6 = MathHelper.sin(f);
-               Vec3d vec3 = new Vec3d(f4 * f5, -f6, f3 * f5);
-               Vec3d vec4 = vec.add(vec3.x * dist, vec3.y * dist, vec3.z * dist);
-               BlockHitResult hitResult = mc.world.raycast(new RaycastContext(vec, vec4, ShapeType.COLLIDER, FluidHandling.NONE, mc.player));
+               float f3 = Mth.cos(f2);
+               float f4 = Mth.sin(f2);
+               float f5 = Mth.cos(f);
+               float f6 = Mth.sin(f);
+               Vec3 vec3 = new Vec3(f4 * f5, -f6, f3 * f5);
+               Vec3 vec4 = vec.add(vec3.x * dist, vec3.y * dist, vec3.z * dist);
+               BlockHitResult hitResult = mc.level.clip(new ClipContext(vec, vec4, Block.COLLIDER, Fluid.NONE, mc.player));
                if (hitResult.getType() == Type.BLOCK) {
                   PositionRecord positionRecord2 = new PositionRecord(vec2, rotation);
                   if (positionRecord != null) {
@@ -233,9 +233,9 @@ public class RotationManager implements IMinecraft {
    }
 
    public static Rotation getRotationToBlockFace(BlockPos pos, Direction direction) {
-      double d = pos.getX() + 0.5 + direction.getOffsetX() * 0.5;
-      double d2 = pos.getY() + 0.5 + direction.getOffsetY() * 0.5;
-      double d3 = pos.getZ() + 0.5 + direction.getOffsetZ() * 0.5;
+      double d = pos.getX() + 0.5 + direction.getStepX() * 0.5;
+      double d2 = pos.getY() + 0.5 + direction.getStepY() * 0.5;
+      double d3 = pos.getZ() + 0.5 + direction.getStepZ() * 0.5;
       double x = mc.player.getX();
       double d4 = mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose());
       double z = mc.player.getZ();
@@ -257,24 +257,24 @@ public class RotationManager implements IMinecraft {
          return currentRotation;
       }
 
-      ClientPlayerEntity player = mc.player;
-      return player == null ? new Rotation(0.0F, 0.0F) : new Rotation(player.getYaw(), player.getPitch());
+      LocalPlayer player = mc.player;
+      return player == null ? new Rotation(0.0F, 0.0F) : new Rotation(player.getYRot(), player.getXRot());
    }
 
-   public static Rotation getRotationToPos(Vec3d vec) {
-      ClientPlayerEntity player = MinecraftClient.getInstance().player;
+   public static Rotation getRotationToPos(Vec3 vec) {
+      LocalPlayer player = Minecraft.getInstance().player;
       if (player == null) {
          return new Rotation(0.0F, 0.0F);
       }
 
-      Vec3d vec2 = new Vec3d(player.getX(), player.getEyeY(), player.getZ());
+      Vec3 vec2 = new Vec3(player.getX(), player.getEyeY(), player.getZ());
       return getRotationFromDelta(vec.subtract(vec2));
    }
 
-   private static Rotation getRotationFromDelta(Vec3d vec) {
-      double horizDist = MathHelper.hypot(vec.x, vec.z);
-      float f = (float)(MathHelper.atan2(vec.z, vec.x) * (180.0 / Math.PI)) - 90.0F;
-      float f2 = (float)(-(MathHelper.atan2(vec.y, horizDist) * (180.0 / Math.PI)));
+   private static Rotation getRotationFromDelta(Vec3 vec) {
+      double horizDist = Mth.length(vec.x, vec.z);
+      float f = (float)(Mth.atan2(vec.z, vec.x) * (180.0 / Math.PI)) - 90.0F;
+      float f2 = (float)(-(Mth.atan2(vec.y, horizDist) * (180.0 / Math.PI)));
       return new Rotation(f, f2);
    }
 
@@ -289,8 +289,8 @@ public class RotationManager implements IMinecraft {
          float f = (float)Math.toDegrees(Math.atan2(dz, dx)) - 90.0F;
          float f2 = (float)(-Math.toDegrees(Math.atan2(d, dist)));
          return new Rotation(
-            mc.player.getYaw() + MathHelper.wrapDegrees(f - mc.player.getYaw()),
-            mc.player.getPitch() + MathHelper.wrapDegrees(f2 - mc.player.getPitch())
+            mc.player.getYRot() + Mth.wrapDegrees(f - mc.player.getYRot()),
+            mc.player.getXRot() + Mth.wrapDegrees(f2 - mc.player.getXRot())
          );
       } else {
          return null;
@@ -299,8 +299,8 @@ public class RotationManager implements IMinecraft {
 
    public static Rotation getBowRotationToEntity(Entity entity) {
       double dist = mc.player.distanceTo(entity);
-      double d = entity.getX() + (entity.getX() - entity.lastRenderX) * dist * 0.8;
-      double d2 = entity.getZ() + (entity.getZ() - entity.lastRenderZ) * dist * 0.8;
+      double d = entity.getX() + (entity.getX() - entity.xOld) * dist * 0.8;
+      double d2 = entity.getZ() + (entity.getZ() - entity.zOld) * dist * 0.8;
       double d3 = d - mc.player.getX();
       double d4 = d2 - mc.player.getZ();
       double d5 = entity.getY() + 1.0 - (mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()));
@@ -317,18 +317,18 @@ public class RotationManager implements IMinecraft {
       return new Rotation(f, f9);
    }
 
-   public static double computeDistance(Box box) {
-      Vec3d eyePos = mc.player.getEyePos();
-      Vec3d vec = null;
+   public static double computeDistance(AABB box) {
+      Vec3 eyePos = mc.player.getEyePosition();
+      Vec3 vec = null;
 
       for (double i = 0.0; i <= 1.0; i += 0.05) {
          for (double j = 0.0; j < 1.0; j += 0.05) {
             for (double k = 0.0; k <= 1.0; k += 0.05) {
-               Vec3d vec2 = new Vec3d(
+               Vec3 vec2 = new Vec3(
                   box.minX + (box.maxX - box.minX) * i, box.minY + (box.maxY - box.minY) * j, box.minZ + (box.maxZ - box.minZ) * k
                );
-               double dist = eyePos.squaredDistanceTo(vec2);
-               if (vec == null || eyePos.squaredDistanceTo(vec) > dist) {
+               double dist = eyePos.distanceToSqr(vec2);
+               if (vec == null || eyePos.distanceToSqr(vec) > dist) {
                   vec = vec2;
                }
             }
@@ -344,25 +344,25 @@ public class RotationManager implements IMinecraft {
 
    public static Rotation computeRotation(MutableVec3d mutableVec3d, Direction direction) {
       MutableVec3d mutableVec3d2 = new MutableVec3d(
-         mutableVec3d.getX() + 0.5 + direction.getOffsetX() * 0.5, mutableVec3d.getY() + 0.5 + direction.getOffsetY() * 0.5, mutableVec3d.getZ() + 0.5 + direction.getOffsetZ() * 0.5
+         mutableVec3d.getX() + 0.5 + direction.getStepX() * 0.5, mutableVec3d.getY() + 0.5 + direction.getStepY() * 0.5, mutableVec3d.getZ() + 0.5 + direction.getStepZ() * 0.5
       );
-      Vec3d pos = mc.player.getPos();
+      Vec3 pos = mc.player.position();
       Double val = 0.0;
       float f = 1.62F;
       if (mc.player.isSleeping()) {
          f = 0.2F;
       }
 
-      if (mc.player.isSneaking()) {
+      if (mc.player.isShiftKeyDown()) {
          f -= 0.08F;
       }
 
       Float val2 = f;
-      Vec3d vec = pos.add(val, val2.floatValue(), 0.0);
+      Vec3 vec = pos.add(val, val2.floatValue(), 0.0);
       MutableVec3d mutableVec3d3 = mutableVec3d2.getMutableVec3d(new MutableVec3d(vec.x, vec.y, vec.z));
       return new Rotation(
-         (float)(MathHelper.atan2(mutableVec3d3.getZ(), mutableVec3d3.getX()) * 180.0 / (float) Math.PI) - 90.0F,
-         (float)(-(MathHelper.atan2(mutableVec3d3.getY(), Math.hypot(mutableVec3d3.getX(), mutableVec3d3.getZ())) * 180.0 / (float) Math.PI))
+         (float)(Mth.atan2(mutableVec3d3.getZ(), mutableVec3d3.getX()) * 180.0 / (float) Math.PI) - 90.0F,
+         (float)(-(Mth.atan2(mutableVec3d3.getY(), Math.hypot(mutableVec3d3.getX(), mutableVec3d3.getZ())) * 180.0 / (float) Math.PI))
       );
    }
 
@@ -395,7 +395,7 @@ public class RotationManager implements IMinecraft {
       double d = mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose());
       double z = mc.player.getZ();
       double x2 = entity.getX();
-      double d2 = entity.getY() + entity.getHeight() / 2.0F;
+      double d2 = entity.getY() + entity.getBbHeight() / 2.0F;
       double z2 = entity.getZ();
       double d3 = x - x2;
       double d4 = d - d2;
@@ -406,36 +406,36 @@ public class RotationManager implements IMinecraft {
       return new float[]{(float)d6, (float)(90.0 - d7)};
    }
 
-   public static Vec2fMath getVec2fMath(Vec3d vec, Vec3d vec2) {
+   public static Vec2fMath getVec2fMath(Vec3 vec, Vec3 vec2) {
       double dx = vec2.x - vec.x;
       double dy = vec2.y - vec.y;
       double dz = vec2.z - vec.z;
       double dist = Math.sqrt(dx * dx + dz * dz);
       float f = (float)Math.toDegrees(Math.atan2(dz, dx)) - 90.0F;
       float f2 = (float)(-Math.toDegrees(Math.atan2(dy, dist)));
-      return new Vec2fMath(MathHelper.wrapDegrees(f), MathHelper.wrapDegrees(f2));
+      return new Vec2fMath(Mth.wrapDegrees(f), Mth.wrapDegrees(f2));
    }
 
-   public static void performActionEx(PlayerEntityRenderState renderState, float f) {
+   public static void performActionEx(AvatarRenderState renderState, float f) {
       if (currentRotation != null && prevRotation != null) {
-         renderState.pitch = MathHelper.lerpAngleDegrees(f, prevRotation.pitch, currentRotation.pitch);
+         renderState.xRot = Mth.rotLerp(f, prevRotation.pitch, currentRotation.pitch);
       }
    }
 
-   public static Vec3d computePosition(BlockPos pos, Direction direction) {
-      World world = mc.player.getWorld();
+   public static Vec3 computePosition(BlockPos pos, Direction direction) {
+      Level world = mc.player.level();
       BlockState blockState = world.getBlockState(pos);
-      ShapeContext shapeContext = ShapeContext.of(mc.player);
-      VoxelShape outlineShape = blockState.getOutlineShape(world, pos, shapeContext);
+      CollisionContext shapeContext = CollisionContext.of(mc.player);
+      VoxelShape outlineShape = blockState.getShape(world, pos, shapeContext);
       if (outlineShape.isEmpty()) {
          outlineShape = blockState.getCollisionShape(world, pos, shapeContext);
       }
 
       if (outlineShape.isEmpty()) {
-         outlineShape = VoxelShapes.fullCube();
+         outlineShape = Shapes.block();
       }
 
-      ArrayList list = new ArrayList(outlineShape.getBoundingBoxes());
+      ArrayList list = new ArrayList(outlineShape.toAabbs());
       double positive_infinity = Double.POSITIVE_INFINITY;
       double negative_infinity = Double.NEGATIVE_INFINITY;
       double positive_infinity2 = Double.POSITIVE_INFINITY;
@@ -444,7 +444,7 @@ public class RotationManager implements IMinecraft {
       double negative_infinity3 = Double.NEGATIVE_INFINITY;
 
       for (Object obj : list) {
-         Box box = (Box)obj;
+         AABB box = (AABB)obj;
          if (box.minX < positive_infinity) {
             positive_infinity = box.minX;
          }
@@ -473,7 +473,7 @@ public class RotationManager implements IMinecraft {
       ArrayList list2 = new ArrayList();
 
       for (Object obj2 : list) {
-         Box box2 = (Box)obj2;
+         AABB box2 = (AABB)obj2;
          switch (direction) {
             case EAST:
                double maxX = box2.maxX;
@@ -539,7 +539,7 @@ public class RotationManager implements IMinecraft {
 
       if (list2.isEmpty()) {
          for (Object obj3 : list) {
-            Box box3 = (Box)obj3;
+            AABB box3 = (AABB)obj3;
             double d7 = switch (direction.getAxis()) {
                case X -> (box3.maxY - box3.minY) * (box3.maxZ - box3.minZ);
                case Y -> (box3.maxX - box3.minX) * (box3.maxZ - box3.minZ);
@@ -559,7 +559,7 @@ public class RotationManager implements IMinecraft {
       }
 
       double d9 = threadLocalRandom.nextDouble() * d8;
-      Box box4 = null;
+      AABB box4 = null;
 
       for (Object obj5 : list2) {
          RotationManager.Entry entry2 = (RotationManager.Entry)obj5;
@@ -621,7 +621,7 @@ public class RotationManager implements IMinecraft {
             z += box4.minZ;
       }
 
-      return new Vec3d(x, y, z);
+      return new Vec3(x, y, z);
    }
 
    public static List<ValuePair<Rotation, Integer>> getRotationRequests() {
@@ -629,8 +629,8 @@ public class RotationManager implements IMinecraft {
    }
 
    public static float[] getFloatList(float x, float y, float width, float height) {
-      MinecraftClient instance = MinecraftClient.getInstance();
-      float f = ((Double)instance.options.getMouseSensitivity().getValue()).floatValue();
+      Minecraft instance = Minecraft.getInstance();
+      float f = ((Double)instance.options.sensitivity().get()).floatValue();
       float f2 = f * 0.6F + 0.2F;
       float f3 = f2 * f2 * f2 * 1.2F;
       float f4 = x - width;
@@ -653,12 +653,12 @@ public class RotationManager implements IMinecraft {
    @EventTarget(priority = -1145144)
    public void onConnection(ConnectionEvent connectionEvent) {
       Packet packet = connectionEvent.packet;
-      if (packet instanceof PlayerMoveC2SPacket playerMoveC2SPacket && playerMoveC2SPacket.changeLook) {
-         serverRotation = new Rotation(playerMoveC2SPacket.getYaw(mc.player.getYaw()), playerMoveC2SPacket.getPitch(mc.player.getPitch()));
+      if (packet instanceof ServerboundMovePlayerPacket playerMoveC2SPacket && playerMoveC2SPacket.hasRot) {
+         serverRotation = new Rotation(playerMoveC2SPacket.getYRot(mc.player.getYRot()), playerMoveC2SPacket.getXRot(mc.player.getXRot()));
       }
 
-      if (packet instanceof PlayerPositionLookS2CPacket playerPositionLookS2CPacket) {
-         serverRotation = new Rotation(playerPositionLookS2CPacket.change().yaw(), playerPositionLookS2CPacket.change().pitch());
+      if (packet instanceof ClientboundPlayerPositionPacket playerPositionLookS2CPacket) {
+         serverRotation = new Rotation(playerPositionLookS2CPacket.change().yRot(), playerPositionLookS2CPacket.change().xRot());
       }
    }
 
@@ -666,15 +666,15 @@ public class RotationManager implements IMinecraft {
       return Math.max(y, Math.min(z, x));
    }
 
-   public static void performActionAlt(PlayerEntityRenderState renderState, float f) {
+   public static void performActionAlt(AvatarRenderState renderState, float f) {
       if (currentRotation != null && prevRotation != null) {
-         float interpolated = MathHelper.lerpAngleDegrees(f, prevRotation.yaw, currentRotation.yaw);
-         ClientPlayerEntity player = mc.player;
-         ClientPlayerEntity player2 = player;
+         float interpolated = Mth.rotLerp(f, prevRotation.yaw, currentRotation.yaw);
+         LocalPlayer player = mc.player;
+         LocalPlayer player2 = player;
          float f2;
          if (player2.getVehicle() instanceof LivingEntity living) {
-            float interpolated2 = MathHelper.lerpAngleDegrees(f, living.prevBodyYaw, living.bodyYaw);
-            float clamped = MathHelper.clamp(MathHelper.wrapDegrees(interpolated - interpolated2), -85.0F, 85.0F);
+            float interpolated2 = Mth.rotLerp(f, living.yBodyRotO, living.yBodyRot);
+            float clamped = Mth.clamp(Mth.wrapDegrees(interpolated - interpolated2), -85.0F, 85.0F);
             interpolated2 = interpolated - clamped;
             if (Math.abs(clamped) > 50.0F) {
                interpolated2 += clamped * 0.2F;
@@ -682,12 +682,12 @@ public class RotationManager implements IMinecraft {
 
             f2 = interpolated2;
          } else {
-            f2 = MathHelper.lerpAngleDegrees(f, player2.prevBodyYaw, player2.bodyYaw);
+            f2 = Mth.rotLerp(f, player2.yBodyRotO, player2.yBodyRot);
          }
 
          Float val = f2;
-         renderState.bodyYaw = val;
-         renderState.yawDegrees = MathHelper.wrapDegrees(interpolated - renderState.bodyYaw);
+         renderState.bodyRot = val;
+         renderState.yRot = Mth.wrapDegrees(interpolated - renderState.bodyRot);
       }
    }
 
@@ -706,10 +706,10 @@ public class RotationManager implements IMinecraft {
       }
    }
 
-   public static Rotation computeRotation(Vec3d vec, Vec3d vec2, boolean flag) {
-      Vec3d delta = vec2.subtract(vec);
-      float wrapped = MathHelper.wrapDegrees((float)Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90.0F);
-      float wrapped2 = MathHelper.wrapDegrees((float)(-Math.toDegrees(Math.atan2(delta.y, Math.sqrt(delta.x * delta.x + delta.z * delta.z)))));
+   public static Rotation computeRotation(Vec3 vec, Vec3 vec2, boolean flag) {
+      Vec3 delta = vec2.subtract(vec);
+      float wrapped = Mth.wrapDegrees((float)Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90.0F);
+      float wrapped2 = Mth.wrapDegrees((float)(-Math.toDegrees(Math.atan2(delta.y, Math.sqrt(delta.x * delta.x + delta.z * delta.z)))));
       float f = flag ? (float)ThreadLocalRandom.current().nextGaussian() * 5.0F : 0.0F;
       float f2 = wrapped + f;
       float f3 = flag ? (float)ThreadLocalRandom.current().nextGaussian() * 2.0F : 0.0F;
@@ -718,9 +718,9 @@ public class RotationManager implements IMinecraft {
    }
 
    public static float getMovementYaw() {
-      float yaw = mc.player.getYaw();
-      float forwardSpeed = mc.player.forwardSpeed;
-      float sidewaysSpeed = mc.player.sidewaysSpeed;
+      float yaw = mc.player.getYRot();
+      float forwardSpeed = mc.player.zza;
+      float sidewaysSpeed = mc.player.xxa;
       float f = yaw;
       float f2 = f;
       if (forwardSpeed < 0.0F) {
@@ -745,7 +745,7 @@ public class RotationManager implements IMinecraft {
       return f2;
    }
 
-   public static Vec3d computePosition(Box box, Direction direction, Vec3d vec, float f, double d) {
+   public static Vec3 computePosition(AABB box, Direction direction, Vec3 vec, float f, double d) {
       double d2;
       if (direction.getAxis() == Axis.X) {
          if (direction == Direction.EAST) {
@@ -779,21 +779,21 @@ public class RotationManager implements IMinecraft {
          d4 = (box.minZ + box.maxZ) * 0.5;
       }
 
-      Vec3d vec2 = new Vec3d(d2, d3, d4);
-      Vec3d vec3;
-      Vec3d vec4;
+      Vec3 vec2 = new Vec3(d2, d3, d4);
+      Vec3 vec3;
+      Vec3 vec4;
       switch (direction.getAxis()) {
          case X:
-            vec3 = new Vec3d(0.0, 1.0, 0.0);
-            vec4 = new Vec3d(0.0, 0.0, 1.0);
+            vec3 = new Vec3(0.0, 1.0, 0.0);
+            vec4 = new Vec3(0.0, 0.0, 1.0);
             break;
          case Y:
-            vec3 = new Vec3d(1.0, 0.0, 0.0);
-            vec4 = new Vec3d(0.0, 0.0, 1.0);
+            vec3 = new Vec3(1.0, 0.0, 0.0);
+            vec4 = new Vec3(0.0, 0.0, 1.0);
             break;
          default:
-            vec3 = new Vec3d(1.0, 0.0, 0.0);
-            vec4 = new Vec3d(0.0, 1.0, 0.0);
+            vec3 = new Vec3(1.0, 0.0, 0.0);
+            vec4 = new Vec3(0.0, 1.0, 0.0);
       }
 
       double d5;
@@ -817,18 +817,18 @@ public class RotationManager implements IMinecraft {
 
       double d8 = d7 * 0.5;
       double d9 = Math.toRadians(f + 90.0F);
-      Vec3d vec5 = new Vec3d(Math.cos(d9), 0.0, Math.sin(d9));
-      Vec3d vec6 = new Vec3d(direction.getOffsetX(), direction.getOffsetY(), direction.getOffsetZ());
-      double d10 = vec6.dotProduct(vec5);
+      Vec3 vec5 = new Vec3(Math.cos(d9), 0.0, Math.sin(d9));
+      Vec3 vec6 = new Vec3(direction.getStepX(), direction.getStepY(), direction.getStepZ());
+      double d10 = vec6.dot(vec5);
       if (Math.abs(d10) > 1.0E-6) {
-         double d11 = vec6.dotProduct(vec2.subtract(vec)) / d10;
+         double d11 = vec6.dot(vec2.subtract(vec)) / d10;
          if (d11 > 0.0) {
-            Vec3d vec7 = vec.add(vec5.multiply(d11));
-            double d12 = vec7.subtract(vec2).dotProduct(vec3);
-            double d13 = vec7.subtract(vec2).dotProduct(vec4);
+            Vec3 vec7 = vec.add(vec5.scale(d11));
+            double d12 = vec7.subtract(vec2).dot(vec3);
+            double d13 = vec7.subtract(vec2).dot(vec4);
             if (Math.abs(d12) <= d6 && Math.abs(d13) <= d8) {
-               Vec3d vec8 = vec3;
-               Vec3d vec9 = vec4;
+               Vec3 vec8 = vec3;
+               Vec3 vec9 = vec4;
                double d14 = d12;
                double d15 = d13;
                if (Math.abs(d12) >= d6 - 1.0E-4) {
@@ -839,16 +839,16 @@ public class RotationManager implements IMinecraft {
                   d15 = Math.copySign(d8 - d, d13);
                }
 
-               return vec2.add(vec8.multiply(d14)).add(vec9.multiply(d15));
+               return vec2.add(vec8.scale(d14)).add(vec9.scale(d15));
             }
          }
       }
 
-      Vec3d vec10 = vec3;
-      Vec3d vec11 = vec4;
-      Vec3d vec12 = vec.add(vec5.multiply(100.0));
-      double d16 = vec12.subtract(vec2).dotProduct(vec10);
-      double d17 = vec12.subtract(vec2).dotProduct(vec11);
+      Vec3 vec10 = vec3;
+      Vec3 vec11 = vec4;
+      Vec3 vec12 = vec.add(vec5.scale(100.0));
+      double d16 = vec12.subtract(vec2).dot(vec10);
+      double d17 = vec12.subtract(vec2).dot(vec11);
       d16 = Math.max(-d6, Math.min(d6, d16));
       d17 = Math.max(-d8, Math.min(d8, d17));
       double d18 = d16;
@@ -861,7 +861,7 @@ public class RotationManager implements IMinecraft {
          d19 = Math.copySign(d8 - d, d17);
       }
 
-      return vec2.add(vec10.multiply(d18)).add(vec11.multiply(d19));
+      return vec2.add(vec10.scale(d18)).add(vec11.scale(d19));
    }
 
    public static Rotation computeRotation(List<ValuePair<Rotation, Integer>> list) {
@@ -886,31 +886,31 @@ public class RotationManager implements IMinecraft {
    }
 
    public static float computeFloat(Entity entity) {
-      return Math.abs(getFloatList(entity)[0] - mc.player.getYaw()) % 360.0F > 180.0F
-         ? 360.0F - Math.abs(getFloatList(entity)[0] - mc.player.getYaw()) % 360.0F
-         : Math.abs(getFloatList(entity)[0] - mc.player.getYaw()) % 360.0F;
+      return Math.abs(getFloatList(entity)[0] - mc.player.getYRot()) % 360.0F > 180.0F
+         ? 360.0F - Math.abs(getFloatList(entity)[0] - mc.player.getYRot()) % 360.0F
+         : Math.abs(getFloatList(entity)[0] - mc.player.getYRot()) % 360.0F;
    }
 
    public static Rotation raycast(Entity entity, Entity entity2, double d) {
-      MinecraftClient instance = MinecraftClient.getInstance();
-      if (instance.world != null && entity != null && entity2 != null) {
-         Vec3d eyePos = entity.getEyePos();
+      Minecraft instance = Minecraft.getInstance();
+      if (instance.level != null && entity != null && entity2 != null) {
+         Vec3 eyePos = entity.getEyePosition();
          List list = collectItems(entity2.getBoundingBox());
          Rotation rotation = null;
          double max_value = Double.MAX_VALUE;
 
          for (Object obj : list) {
-            Vec3d vec = (Vec3d)obj;
+            Vec3 vec = (Vec3)obj;
             double dist = eyePos.distanceTo(vec);
             if (!(dist > d)) {
-               MinecraftClient instance2 = MinecraftClient.getInstance();
-               BlockHitResult hitResult = instance2.world.raycast(new RaycastContext(eyePos, vec, ShapeType.COLLIDER, FluidHandling.NONE, instance2.player));
+               Minecraft instance2 = Minecraft.getInstance();
+               BlockHitResult hitResult = instance2.level.clip(new ClipContext(eyePos, vec, Block.COLLIDER, Fluid.NONE, instance2.player));
                if (hitResult.getType() != Type.MISS) {
-                  Vec3d pos = hitResult.getPos();
-                  double dx = eyePos.x - pos.getX();
-                  double dy = eyePos.y - pos.getY();
-                  double dz = eyePos.z - pos.getZ();
-                  if (!(dx * dx + dy * dy + dz * dz >= eyePos.squaredDistanceTo(vec) - 0.01)) {
+                  Vec3 pos = hitResult.getLocation();
+                  double dx = eyePos.x - pos.x();
+                  double dy = eyePos.y - pos.y();
+                  double dz = eyePos.z - pos.z();
+                  if (!(dx * dx + dy * dy + dz * dz >= eyePos.distanceToSqr(vec) - 0.01)) {
                      continue;
                   }
                }
@@ -939,34 +939,34 @@ public class RotationManager implements IMinecraft {
          return null;
       }
 
-      Vec3d eyePos = entity.getEyePos();
-      Vec3d eyePos2 = mc.player.getEyePos();
-      double y = mc.player.getEyePos().y;
+      Vec3 eyePos = entity.getEyePosition();
+      Vec3 eyePos2 = mc.player.getEyePosition();
+      double y = mc.player.getEyePosition().y;
       double minY = entity.getBoundingBox().minY;
       double maxY = entity.getBoundingBox().maxY;
       double d3 = y < minY ? minY : Math.min(y, maxY);
-      Rotation rotation = computeRotation(eyePos2, new Vec3d(eyePos.x, d3, eyePos.z), false);
+      Rotation rotation = computeRotation(eyePos2, new Vec3(eyePos.x, d3, eyePos.z), false);
       Entity cameraEntity = RaytraceUtils.mc.cameraEntity;
       EntityHitResult entityHit;
       if (cameraEntity == null) {
          entityHit = null;
       } else {
-         Vec3d eyePos3 = cameraEntity.getEyePos();
-         float f2 = MathHelper.cos(-rotation.yaw * (float) (Math.PI / 180.0));
-         float f3 = MathHelper.sin(-rotation.yaw * (float) (Math.PI / 180.0));
-         float f4 = MathHelper.cos(rotation.pitch * (float) (Math.PI / 180.0));
-         float f5 = MathHelper.sin(rotation.pitch * (float) (Math.PI / 180.0));
-         Vec3d vec = new Vec3d(f3 * f4, -f5, f2 * f4);
-         Vec3d vec2 = eyePos3.add(vec.x * d, vec.y * d, vec.z * d);
-         Box box = cameraEntity.getBoundingBox().stretch(vec.multiply(d)).expand(1.0, 1.0, 1.0);
-         EntityHitResult hitResult = ProjectileUtil.raycast(cameraEntity, eyePos3, vec2, box, RaytraceUtils::isValidTarget, d * d);
+         Vec3 eyePos3 = cameraEntity.getEyePosition();
+         float f2 = Mth.cos(-rotation.yaw * (float) (Math.PI / 180.0));
+         float f3 = Mth.sin(-rotation.yaw * (float) (Math.PI / 180.0));
+         float f4 = Mth.cos(rotation.pitch * (float) (Math.PI / 180.0));
+         float f5 = Mth.sin(rotation.pitch * (float) (Math.PI / 180.0));
+         Vec3 vec = new Vec3(f3 * f4, -f5, f2 * f4);
+         Vec3 vec2 = eyePos3.add(vec.x * d, vec.y * d, vec.z * d);
+         AABB box = cameraEntity.getBoundingBox().expandTowards(vec.scale(d)).inflate(1.0, 1.0, 1.0);
+         EntityHitResult hitResult = ProjectileUtil.getEntityHitResult(cameraEntity, eyePos3, vec2, box, RaytraceUtils::isValidTarget, d * d);
          entityHit = hitResult;
       }
 
       return entityHit != null && entityHit.getType() == Type.ENTITY ? rotation : raycastEx(entity, d, d2, f);
    }
 
-   public static Rotation computeRotation(Vec3d vec, Vec3d vec2) {
+   public static Rotation computeRotation(Vec3 vec, Vec3 vec2) {
       double dx = vec2.x - vec.x;
       double dy = vec2.y - vec.y;
       double dz = vec2.z - vec.z;
@@ -982,7 +982,7 @@ public class RotationManager implements IMinecraft {
          f3 += 360.0F;
       }
 
-      f2 = MathHelper.clamp(f2, -90.0F, 90.0F);
+      f2 = Mth.clamp(f2, -90.0F, 90.0F);
       return new Rotation(f3, f2);
    }
 
@@ -1009,10 +1009,10 @@ public class RotationManager implements IMinecraft {
       }
    }
 
-   public static boolean isValid(Vec3d vec, HitResult hitResult, Entity entity) {
+   public static boolean isValid(Vec3 vec, HitResult hitResult, Entity entity) {
       if (hitResult.getType() == Type.ENTITY && ((EntityHitResult)hitResult).getEntity() == entity) {
-         Vec3d pos = hitResult.getPos();
-         Box boundingBox = entity.getBoundingBox();
+         Vec3 pos = hitResult.getLocation();
+         AABB boundingBox = entity.getBoundingBox();
          boolean flag = vec.x > boundingBox.minX && vec.x < boundingBox.maxX && vec.y > boundingBox.minY && vec.y < boundingBox.maxY && vec.z > boundingBox.minZ && vec.z < boundingBox.maxZ;
          return flag || pos.distanceTo(vec) <= 3.0;
       } else {
@@ -1021,39 +1021,39 @@ public class RotationManager implements IMinecraft {
    }
 
    public static HitResult raycast(Vec2fMath vec2fMath) {
-      double blockInteractionRange = mc.player.getBlockInteractionRange();
+      double blockInteractionRange = mc.player.blockInteractionRange();
       BlockHitResult hitResult = null;
       Entity cameraEntity = RaytraceUtils.mc.getCameraEntity();
-      if (cameraEntity != null && RaytraceUtils.mc.world != null) {
+      if (cameraEntity != null && RaytraceUtils.mc.level != null) {
          float x = vec2fMath.getX();
          float y = vec2fMath.getY();
-         Vec3d vec = new Vec3d(RaytraceUtils.mc.player.getX(), RaytraceUtils.mc.player.getEyeY(), RaytraceUtils.mc.player.getZ());
-         Vec3d vec2 = RaytraceUtils.computePosition(y, x);
-         Vec3d vec3 = vec.add(vec2.x * blockInteractionRange, vec2.y * blockInteractionRange, vec2.z * blockInteractionRange);
-         ShapeType outline = ShapeType.OUTLINE;
-         ClientWorld world = RaytraceUtils.mc.world;
-         FluidHandling none = FluidHandling.NONE;
-         ClientPlayerEntity player = RaytraceUtils.mc.player;
-         hitResult = world.raycast(new RaycastContext(vec, vec3, outline, none, player));
+         Vec3 vec = new Vec3(RaytraceUtils.mc.player.getX(), RaytraceUtils.mc.player.getEyeY(), RaytraceUtils.mc.player.getZ());
+         Vec3 vec2 = RaytraceUtils.computePosition(y, x);
+         Vec3 vec3 = vec.add(vec2.x * blockInteractionRange, vec2.y * blockInteractionRange, vec2.z * blockInteractionRange);
+         Block outline = Block.OUTLINE;
+         ClientLevel world = RaytraceUtils.mc.level;
+         Fluid none = Fluid.NONE;
+         LocalPlayer player = RaytraceUtils.mc.player;
+         hitResult = world.clip(new ClipContext(vec, vec3, outline, none, player));
       }
 
       Object obj = hitResult;
-      Vec3d cameraPosVec = mc.player.getCameraPosVec(1.0F);
+      Vec3 cameraPosVec = mc.player.getEyePosition(1.0F);
       boolean flag = blockInteractionRange > 3.0;
       double d = blockInteractionRange * blockInteractionRange;
       if (hitResult != null) {
-         d = hitResult.getPos().squaredDistanceTo(cameraPosVec);
+         d = hitResult.getLocation().distanceToSqr(cameraPosVec);
       }
 
-      Vec3d vec4 = computePosition(vec2fMath.x, vec2fMath.y);
-      Vec3d vec5 = cameraPosVec.add(vec4.x * blockInteractionRange, vec4.y * blockInteractionRange, vec4.z * blockInteractionRange);
-      Box box = mc.player.getBoundingBox().stretch(vec4.multiply(blockInteractionRange)).expand(1.0);
-      EntityHitResult hitResult2 = ProjectileUtil.raycast(mc.player, cameraPosVec, vec5, box, RotationManager::isValidTarget, d);
+      Vec3 vec4 = computePosition(vec2fMath.x, vec2fMath.y);
+      Vec3 vec5 = cameraPosVec.add(vec4.x * blockInteractionRange, vec4.y * blockInteractionRange, vec4.z * blockInteractionRange);
+      AABB box = mc.player.getBoundingBox().expandTowards(vec4.scale(blockInteractionRange)).inflate(1.0);
+      EntityHitResult hitResult2 = ProjectileUtil.getEntityHitResult(mc.player, cameraPosVec, vec5, box, RotationManager::isValidTarget, d);
       if (hitResult2 != null) {
-         Vec3d pos = hitResult2.getPos();
-         double dist = cameraPosVec.squaredDistanceTo(pos);
+         Vec3 pos = hitResult2.getLocation();
+         double dist = cameraPosVec.distanceToSqr(pos);
          if (flag && dist > 9.0) {
-            obj = BlockHitResult.createMissed(pos, Direction.getFacing(vec4.x, vec4.y, vec4.z), BlockPos.ofFloored(pos));
+            obj = BlockHitResult.miss(pos, Direction.getApproximateNearest(vec4.x, vec4.y, vec4.z), BlockPos.containing(pos));
          } else if (dist < d || hitResult == null) {
             obj = hitResult2;
          }
@@ -1082,44 +1082,44 @@ public class RotationManager implements IMinecraft {
    }
 
    public static Rotation computeRotation(BlockPos pos, Direction direction, float f, float f2) {
-      ClientPlayerEntity player = MinecraftClient.getInstance().player;
+      LocalPlayer player = Minecraft.getInstance().player;
       if (player == null) {
          return new Rotation(f, 80.5F);
       }
 
       Rotation rotation = new Rotation(f, f2);
-      if (BlockLookUtils.isValid(MinecraftClient.getInstance().player, rotation.yaw, rotation.pitch, pos, direction, true)) {
+      if (BlockLookUtils.isValid(Minecraft.getInstance().player, rotation.yaw, rotation.pitch, pos, direction, true)) {
          return rotation;
       }
 
-      BlockState blockState = player.getWorld().getBlockState(pos);
-      VoxelShape outlineShape = blockState.getOutlineShape(player.getWorld(), pos);
+      BlockState blockState = player.level().getBlockState(pos);
+      VoxelShape outlineShape = blockState.getShape(player.level(), pos);
       if (outlineShape.isEmpty()) {
-         outlineShape = VoxelShapes.fullCube();
+         outlineShape = Shapes.block();
       }
 
-      List boundingBoxes = outlineShape.getBoundingBoxes();
+      List boundingBoxes = outlineShape.toAabbs();
       Rotation rotation2 = null;
       Rotation rotation3 = null;
       double max_value = Double.MAX_VALUE;
-      Vec3d vector = BlockLookUtils.vector;
+      Vec3 vector = BlockLookUtils.vector;
 
       for (Object obj : boundingBoxes) {
-         Box box = (Box)obj;
-         Box box2 = box.offset(pos);
-         Vec3d vec = null;
+         AABB box = (AABB)obj;
+         AABB box2 = box.move(pos);
+         Vec3 vec = null;
          ArrayList list = new ArrayList();
          List list2 = collectItems(box2, direction, vector, f);
          double max_value2 = Double.MAX_VALUE;
 
          for (Object obj2 : list2) {
-            Vec3d vec2 = (Vec3d)obj2;
+            Vec3 vec2 = (Vec3)obj2;
             Rotation rotationFromDelta = getRotationFromDelta(vec2.subtract(vector));
             if (Math.abs(rotationFromDelta.pitch) > 89.9F) {
                rotationFromDelta.yaw = f;
             }
 
-            if (BlockLookUtils.isValid(MinecraftClient.getInstance().player, rotationFromDelta.yaw, rotationFromDelta.pitch, pos, direction, true)) {
+            if (BlockLookUtils.isValid(Minecraft.getInstance().player, rotationFromDelta.yaw, rotationFromDelta.pitch, pos, direction, true)) {
                double d = rotationFromDelta.yaw - f;
                double d2 = Math.abs(((d + 180.0) % 360.0 + 360.0) % 360.0 - 180.0);
                if (d2 < max_value2) {
@@ -1134,15 +1134,15 @@ public class RotationManager implements IMinecraft {
             list.add(vec);
          }
 
-         Vec3d vec3 = computePosition(box2, direction, vector, f, RandomUtils.computeFloat(0.05F, 0.1F));
+         Vec3 vec3 = computePosition(box2, direction, vector, f, RandomUtils.computeFloat(0.05F, 0.1F));
          rotation3 = getRotationFromDelta(vec3.subtract(vector));
          Rotation rotationFromDelta2 = getRotationFromDelta(vec3.subtract(vector));
-         if (BlockLookUtils.isValid(MinecraftClient.getInstance().player, rotationFromDelta2.yaw, rotationFromDelta2.pitch, pos, direction, true)) {
+         if (BlockLookUtils.isValid(Minecraft.getInstance().player, rotationFromDelta2.yaw, rotationFromDelta2.pitch, pos, direction, true)) {
             list.add(vec3);
          }
 
          for (Object obj3 : list) {
-            Vec3d vec4 = (Vec3d)obj3;
+            Vec3 vec4 = (Vec3)obj3;
             Rotation rotationFromDelta3 = getRotationFromDelta(vec4.subtract(vector));
             if (Math.abs(rotationFromDelta3.pitch) > 89.9F) {
                rotationFromDelta3.yaw = f;
@@ -1176,10 +1176,10 @@ public class RotationManager implements IMinecraft {
       return serverRotation;
    }
 
-   public static Rotation computeRotation(Vec3d vec, float f) {
-      Vec3d vec2 = new Vec3d(mc.player.getX(), mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()), mc.player.getZ())
-         .add(mc.player.getVelocity().multiply(f));
-      Vec3d delta = vec.subtract(vec2);
+   public static Rotation computeRotation(Vec3 vec, float f) {
+      Vec3 vec2 = new Vec3(mc.player.getX(), mc.player.getY() + mc.player.getEyeHeight(mc.player.getPose()), mc.player.getZ())
+         .add(mc.player.getDeltaMovement().scale(f));
+      Vec3 delta = vec.subtract(vec2);
       double x = delta.x;
       double z = delta.z;
       double dist = Math.sqrt(x * x + z * z);
@@ -1188,26 +1188,26 @@ public class RotationManager implements IMinecraft {
       return new Rotation(f2, f3);
    }
 
-   public static Rotation computeRotation(Vec3d vec, Direction direction) {
+   public static Rotation computeRotation(Vec3 vec, Direction direction) {
       double d = vec.x + 0.5;
       double d2 = vec.y + 0.5;
       double d3 = vec.z + 0.5;
-      Vec3i vector = direction.getVector();
+      Vec3i vector = direction.getUnitVec3i();
       d += vector.getX() * 0.5;
       d2 += vector.getY() * 0.5;
       d3 += vector.getZ() * 0.5;
-      Vec3d vec2 = new Vec3d(d, d2, d3);
-      MinecraftClient instance = MinecraftClient.getInstance();
-      ClientPlayerEntity player = instance.player;
+      Vec3 vec2 = new Vec3(d, d2, d3);
+      Minecraft instance = Minecraft.getInstance();
+      LocalPlayer player = instance.player;
       Rotation rotation;
       if (player == null) {
          rotation = new Rotation(0.0F, 0.0F);
       } else {
-         Vec3d vec3 = new Vec3d(player.getX(), player.getEyeY(), player.getZ());
-         Vec3d delta = vec2.subtract(vec3);
-         double horizDist = MathHelper.hypot(delta.x, delta.z);
-         float f = (float)(MathHelper.atan2(delta.z, delta.x) * (180.0 / Math.PI)) - 90.0F;
-         float f2 = (float)(-(MathHelper.atan2(delta.y, horizDist) * (180.0 / Math.PI)));
+         Vec3 vec3 = new Vec3(player.getX(), player.getEyeY(), player.getZ());
+         Vec3 delta = vec2.subtract(vec3);
+         double horizDist = Mth.length(delta.x, delta.z);
+         float f = (float)(Mth.atan2(delta.z, delta.x) * (180.0 / Math.PI)) - 90.0F;
+         float f2 = (float)(-(Mth.atan2(delta.y, horizDist) * (180.0 / Math.PI)));
          rotation = new Rotation(f, f2);
       }
 
@@ -1215,32 +1215,32 @@ public class RotationManager implements IMinecraft {
    }
 
    public static double raycast(Entity entity) {
-      Box boundingBox = entity.getBoundingBox();
-      if (entity instanceof EndCrystalEntity) {
-         Vec3d pos = entity.getPos();
-         boundingBox = new Box(pos.x - 1.0, pos.y, pos.z - 1.0, pos.x + 1.0, pos.y + 2.0, pos.z + 1.0);
+      AABB boundingBox = entity.getBoundingBox();
+      if (entity instanceof EndCrystal) {
+         Vec3 pos = entity.position();
+         boundingBox = new AABB(pos.x - 1.0, pos.y, pos.z - 1.0, pos.x + 1.0, pos.y + 2.0, pos.z + 1.0);
       }
 
-      boundingBox = boundingBox.expand(0.03);
+      boundingBox = boundingBox.inflate(0.03);
       double d = 6.0;
-      float yaw = getRotationToPos(entity.getPos()).yaw;
-      float pitch = getRotationToPos(entity.getPos()).pitch;
+      float yaw = getRotationToPos(entity.position()).yaw;
+      float pitch = getRotationToPos(entity.position()).pitch;
       double d2 = Math.toRadians(-yaw);
       double d3 = Math.toRadians(-pitch);
       double d4 = Math.cos(d3) * Math.sin(d2);
       double d5 = Math.sin(d3);
       double d6 = Math.cos(d3) * Math.cos(d2);
-      Vec3d vec = new Vec3d(d4, d5, d6);
+      Vec3 vec = new Vec3(d4, d5, d6);
       double eyeHeight = mc.player.getEyeHeight(mc.player.getPose());
-      Vec3d vec2 = new Vec3d(mc.player.getX(), mc.player.getY() + eyeHeight, mc.player.getZ());
-      Vec3d vec3 = vec2.add(vec.multiply(d));
+      Vec3 vec2 = new Vec3(mc.player.getX(), mc.player.getY() + eyeHeight, mc.player.getZ());
+      Vec3 vec3 = vec2.add(vec.scale(d));
       if (boundingBox.contains(vec2)) {
          return 0.0;
       }
 
-      Optional hitResult = boundingBox.raycast(vec2, vec3);
+      Optional hitResult = boundingBox.clip(vec2, vec3);
       if (hitResult.isPresent()) {
-         double dist = vec2.distanceTo((Vec3d)hitResult.get());
+         double dist = vec2.distanceTo((Vec3)hitResult.get());
          if (dist < Double.MAX_VALUE) {
             return dist;
          }
@@ -1250,31 +1250,31 @@ public class RotationManager implements IMinecraft {
    }
 
    public static Rotation raycastEx(Entity entity, double d, double d2, float f) {
-      Box boundingBox = entity.getBoundingBox();
+      AABB boundingBox = entity.getBoundingBox();
       if (f != 0.0F) {
-         boundingBox = boundingBox.offset((entity.getX() - entity.lastRenderX) * f, (entity.getY() - entity.lastRenderY) * f, (entity.getZ() - entity.lastRenderZ) * f);
+         boundingBox = boundingBox.move((entity.getX() - entity.xOld) * f, (entity.getY() - entity.yOld) * f, (entity.getZ() - entity.zOld) * f);
       }
 
-      Vec3d vec = null;
+      Vec3 vec = null;
       if (mc.player != null) {
-         vec = mc.player.getEyePos();
+         vec = mc.player.getEyePosition();
       }
 
-      Vec3d vec2 = null;
+      Vec3 vec2 = null;
       if (vec != null) {
          double d3 = vec.x < boundingBox.minX ? boundingBox.minX : Math.min(vec.x, boundingBox.maxX);
          double d4 = vec.y < boundingBox.minY ? boundingBox.minY : Math.min(vec.y, boundingBox.maxY);
          double d5 = vec.z < boundingBox.minZ ? boundingBox.minZ : Math.min(vec.z, boundingBox.maxZ);
-         vec2 = new Vec3d(d3, d4, d5);
+         vec2 = new Vec3(d3, d4, d5);
       }
 
       Rotation rotation = null;
       if (vec2 != null) {
-         Vec3d eyePos = mc.player.getEyePos();
+         Vec3 eyePos = mc.player.getEyePosition();
          rotation = computeRotation(eyePos, vec2, false);
       }
 
-      if (vec2 != null && vec2.subtract(vec).lengthSquared() <= d2 * d2) {
+      if (vec2 != null && vec2.subtract(vec).lengthSqr() <= d2 * d2) {
          return rotation;
       }
 
@@ -1284,20 +1284,20 @@ public class RotationManager implements IMinecraft {
       if (cameraEntity == null) {
          entityHit = null;
       } else {
-         Vec3d eyePos2 = cameraEntity.getEyePos();
-         float f2 = MathHelper.cos(-rotation2.yaw * (float) (Math.PI / 180.0));
-         float f3 = MathHelper.sin(-rotation2.yaw * (float) (Math.PI / 180.0));
-         float f4 = MathHelper.cos(rotation2.pitch * (float) (Math.PI / 180.0));
-         float f5 = MathHelper.sin(rotation2.pitch * (float) (Math.PI / 180.0));
-         Vec3d vec3 = new Vec3d(f3 * f4, -f5, f2 * f4);
-         Vec3d vec4 = eyePos2.add(vec3.x * d, vec3.y * d, vec3.z * d);
-         Box box = cameraEntity.getBoundingBox().stretch(vec3.multiply(d)).expand(1.0, 1.0, 1.0);
-         EntityHitResult hitResult = ProjectileUtil.raycast(cameraEntity, eyePos2, vec4, box, RaytraceUtils::isValidTarget, d * d);
+         Vec3 eyePos2 = cameraEntity.getEyePosition();
+         float f2 = Mth.cos(-rotation2.yaw * (float) (Math.PI / 180.0));
+         float f3 = Mth.sin(-rotation2.yaw * (float) (Math.PI / 180.0));
+         float f4 = Mth.cos(rotation2.pitch * (float) (Math.PI / 180.0));
+         float f5 = Mth.sin(rotation2.pitch * (float) (Math.PI / 180.0));
+         Vec3 vec3 = new Vec3(f3 * f4, -f5, f2 * f4);
+         Vec3 vec4 = eyePos2.add(vec3.x * d, vec3.y * d, vec3.z * d);
+         AABB box = cameraEntity.getBoundingBox().expandTowards(vec3.scale(d)).inflate(1.0, 1.0, 1.0);
+         EntityHitResult hitResult = ProjectileUtil.getEntityHitResult(cameraEntity, eyePos2, vec4, box, RaytraceUtils::isValidTarget, d * d);
          entityHit = hitResult;
       }
 
       double d6 = Math.max(d2, d);
-      return entityHit != null && entityHit.getEntity() == entity && entityHit.getPos().subtract(vec).lengthSquared() <= d6 * d6 ? rotation : null;
+      return entityHit != null && entityHit.getEntity() == entity && entityHit.getLocation().subtract(vec).lengthSqr() <= d6 * d6 ? rotation : null;
    }
 
    public static float[] getFloatList(double x, double y, double z) {
@@ -1317,17 +1317,17 @@ public class RotationManager implements IMinecraft {
       }
    }
 
-   public static List<Vec3d> collectItems(Box box, Direction direction, Vec3d vec, float f) {
+   public static List<Vec3> collectItems(AABB box, Direction direction, Vec3 vec, float f) {
       ArrayList list = new ArrayList();
       double d = RandomUtils.computeFloat(0.1F, 0.15F);
       if (direction.getAxis() == Axis.Y) {
          double d2 = direction == Direction.UP ? box.maxY : box.minY;
-         double clamped = MathHelper.clamp(vec.x, box.minX + d, box.maxX - d);
-         double clamped2 = MathHelper.clamp(vec.z, box.minZ + d, box.maxZ - d);
-         list.add(new Vec3d(clamped, d2, clamped2));
+         double clamped = Mth.clamp(vec.x, box.minX + d, box.maxX - d);
+         double clamped2 = Mth.clamp(vec.z, box.minZ + d, box.maxZ - d);
+         list.add(new Vec3(clamped, d2, clamped2));
          double d3 = (box.minX + box.maxX) * 0.5;
          double d4 = (box.minZ + box.maxZ) * 0.5;
-         list.add(new Vec3d(d3, d2, d4));
+         list.add(new Vec3(d3, d2, d4));
       } else {
          double d5;
          if (direction.getAxis() == Axis.X) {
@@ -1352,7 +1352,7 @@ public class RotationManager implements IMinecraft {
             d7 = (box.minZ + box.maxZ) * 0.5;
          }
 
-         list.add(new Vec3d(d5, d6, d7));
+         list.add(new Vec3(d5, d6, d7));
          double d8 = Math.toRadians(f);
          double d9 = -Math.sin(d8);
          double d10 = Math.cos(d8);
@@ -1364,7 +1364,7 @@ public class RotationManager implements IMinecraft {
                double d14 = (d13 - vec.z) / d10;
                if (d14 > 0.0) {
                   double d15 = vec.x + d14 * d9;
-                  d11 = MathHelper.clamp(d15, box.minX + d, box.maxX - d);
+                  d11 = Mth.clamp(d15, box.minX + d, box.maxX - d);
                   d12 = d13;
                }
             }
@@ -1374,18 +1374,18 @@ public class RotationManager implements IMinecraft {
                double d17 = (d16 - vec.x) / d9;
                if (d17 > 0.0) {
                   double d18 = vec.z + d17 * d10;
-                  d12 = MathHelper.clamp(d18, box.minZ + d, box.maxZ - d);
+                  d12 = Mth.clamp(d18, box.minZ + d, box.maxZ - d);
                   d11 = d16;
                }
             }
          }
 
          for (double i = box.minY + 0.1; i < box.maxY; i += 0.4) {
-            list.add(new Vec3d(d11, i, d12));
+            list.add(new Vec3(d11, i, d12));
          }
 
-         list.add(new Vec3d(d11, box.maxY - 0.1, d12));
-         list.add(new Vec3d(d11, box.minY + 0.1, d12));
+         list.add(new Vec3(d11, box.maxY - 0.1, d12));
+         list.add(new Vec3(d11, box.minY + 0.1, d12));
       }
 
       return list;
@@ -1395,15 +1395,15 @@ public class RotationManager implements IMinecraft {
       return prevRotation;
    }
 
-   public static Vec3d computePosition(float x, float y) {
-      float f = MathHelper.cos(-x * (float) (Math.PI / 180.0) - (float) Math.PI);
-      float f2 = MathHelper.sin(-x * (float) (Math.PI / 180.0) - (float) Math.PI);
-      float f3 = -MathHelper.cos(-y * (float) (Math.PI / 180.0));
-      float f4 = MathHelper.sin(-y * (float) (Math.PI / 180.0));
-      return new Vec3d(f2 * f3, f4, f * f3);
+   public static Vec3 computePosition(float x, float y) {
+      float f = Mth.cos(-x * (float) (Math.PI / 180.0) - (float) Math.PI);
+      float f2 = Mth.sin(-x * (float) (Math.PI / 180.0) - (float) Math.PI);
+      float f3 = -Mth.cos(-y * (float) (Math.PI / 180.0));
+      float f4 = Mth.sin(-y * (float) (Math.PI / 180.0));
+      return new Vec3(f2 * f3, f4, f * f3);
    }
 
-   public static Vec3d computePosition(Box box, Direction direction) {
+   public static Vec3 computePosition(AABB box, Direction direction) {
       double d = (box.minX + box.maxX) * 0.5;
       double d2 = (box.minY + box.maxY) * 0.5;
       double d3 = (box.minZ + box.maxZ) * 0.5;
@@ -1427,12 +1427,12 @@ public class RotationManager implements IMinecraft {
             d3 = box.minZ;
       }
 
-      return new Vec3d(d, d2, d3);
+      return new Vec3(d, d2, d3);
    }
 
-   public record Entry(Box box, double weight) {
+   public record Entry(AABB box, double weight) {
 
-      public Box getBox() {
+      public AABB getBox() {
          return this.box;
       }
 

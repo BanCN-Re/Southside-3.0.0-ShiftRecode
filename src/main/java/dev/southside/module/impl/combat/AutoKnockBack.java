@@ -21,18 +21,18 @@ import dev.southside.utils.RotationManager;
 import dev.southside.utils.NanoTimer;
 import dev.southside.utils.Rotation;
 import java.util.Optional;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.BowItem;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.EnderPearlItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.EnderpearlItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 
 public class AutoKnockBack extends Module {
    @SerializedName("minRange")
@@ -54,7 +54,7 @@ public class AutoKnockBack extends Module {
    @SerializedName("throwTimer")
    public NanoTimer throwTimer = new NanoTimer();
    @SerializedName("target")
-   public PlayerEntity target;
+   public Player target;
    @SerializedName("previousSlot")
    public int previousSlot = -1;
    @SerializedName("throwQueued")
@@ -64,15 +64,15 @@ public class AutoKnockBack extends Module {
       super(Category.Combat, "AutoKnockBack", "test");
    }
 
-   public static Optional<PlayerEntity> getTarget(float x, float y) {
+   public static Optional<Player> getTarget(float x, float y) {
       double d = x * x;
       double d2 = y * y;
-      PlayerEntity player = null;
+      Player player = null;
       double max_value = Double.MAX_VALUE;
 
-      for (Entity entity : Module.mc.world.getEntities()) {
-         if (entity instanceof PlayerEntity player2 && player2.isAlive() && EntityTargetUtils.isLivingEntity(player2)) {
-            double dist = Module.mc.player.squaredDistanceTo(player2);
+      for (Entity entity : Module.mc.level.entitiesForRendering()) {
+         if (entity instanceof Player player2 && player2.isAlive() && EntityTargetUtils.isLivingEntity(player2)) {
+            double dist = Module.mc.player.distanceToSqr(player2);
             if (dist <= d2 && dist >= d && dist < max_value) {
                max_value = dist;
                player = player2;
@@ -85,10 +85,10 @@ public class AutoKnockBack extends Module {
 
    @EventTarget
    public void onState(StateEvent stateEvent) {
-      if (stateEvent.getState() == Stage.PRE && Module.mc.player != null && Module.mc.world != null && (Boolean)this.prediction.getValue()) {
-         for (Entity entity : Module.mc.world.getEntities()) {
-            if (entity instanceof PlayerEntity player && player.isAlive() && EntityTargetUtils.isLivingEntity(player)) {
-               double dist = Module.mc.player.squaredDistanceTo(player);
+      if (stateEvent.getState() == Stage.PRE && Module.mc.player != null && Module.mc.level != null && (Boolean)this.prediction.getValue()) {
+         for (Entity entity : Module.mc.level.entitiesForRendering()) {
+            if (entity instanceof Player player && player.isAlive() && EntityTargetUtils.isLivingEntity(player)) {
+               double dist = Module.mc.player.distanceToSqr(player);
                double d = ((Number)this.maxRange.getValue()).floatValue();
                if (dist <= d * d) {
                   EntityPositionHistory.updateEntity(player);
@@ -100,26 +100,26 @@ public class AutoKnockBack extends Module {
 
    @EventTarget
    public void onDisableRotation(DisableRotationEvent disableRotationEvent) {
-      if (Module.mc.player != null && Module.mc.world != null && !Module.mc.player.isUsingItem()) {
+      if (Module.mc.player != null && Module.mc.level != null && !Module.mc.player.isUsingItem()) {
          if (!Southside.INSTANCE.getModuleManager().getModule(Scaffold.class).isEnabled()
-            && Module.mc.currentScreen == null
-            && !Module.mc.options.attackKey.isPressed()) {
+            && Module.mc.screen == null
+            && !Module.mc.options.keyAttack.isDown()) {
             if (!BowSpammer.activeValue && !KeyPearl.isWorking()) {
                Optional target2 = getTarget(((Number)this.minRange.getValue()).floatValue(), ((Number)this.maxRange.getValue()).floatValue());
                this.target = null;
                if (!target2.isEmpty()) {
-                  PlayerEntity player = (PlayerEntity)target2.get();
+                  Player player = (Player)target2.get();
                   this.target = player;
                   Rotation rotation;
                   if ((Boolean)this.prediction.getValue()) {
                      int n = ((Number)this.predictTicks.getValue()).intValue();
-                     Vec3d vec = EntityPositionHistory.computePosition(player, n, (Boolean)this.wallCheck.getValue());
+                     Vec3 vec = EntityPositionHistory.computePosition(player, n, (Boolean)this.wallCheck.getValue());
                      rotation = EntityPositionHistory.computeRotation(vec);
                   } else {
                      rotation = RotationManager.getBowRotationToEntity(player);
                   }
 
-                  if (Module.mc.player.canSee(player)) {
+                  if (Module.mc.player.hasLineOfSight(player)) {
                      if (this.throwTimer.hasTimePassedDouble((double)((Number)this.delay.getValue()).longValue())) {
                         boolean flag = (Boolean)this.autoSwitchOnlyMainHand.getValue() && this.computeInt() != -1;
                         if (flag || this.isValidEx()) {
@@ -140,19 +140,19 @@ public class AutoKnockBack extends Module {
    }
 
    private boolean isValidItemEx(ItemStack stack) {
-      return isValidItem(stack) && (!(Boolean)this.noSpecialItems.getValue() || !stack.contains(DataComponentTypes.CUSTOM_NAME));
+      return isValidItem(stack) && (!(Boolean)this.noSpecialItems.getValue() || !stack.has(DataComponents.CUSTOM_NAME));
    }
 
    public boolean isValidEx() {
-      return this.isValidItemEx(Module.mc.player.getOffHandStack());
+      return this.isValidItemEx(Module.mc.player.getOffhandItem());
    }
 
    private int computeInt() {
-      if (!(Module.mc.player.getInventory().getMainHandStack().getItem() instanceof EnderPearlItem)
-         && !(Module.mc.player.getInventory().getMainHandStack().getItem() instanceof BowItem)
-         && !(Module.mc.player.getInventory().getMainHandStack().getItem() instanceof CrossbowItem)) {
+      if (!(Module.mc.player.getInventory().getSelected().getItem() instanceof EnderpearlItem)
+         && !(Module.mc.player.getInventory().getSelected().getItem() instanceof BowItem)
+         && !(Module.mc.player.getInventory().getSelected().getItem() instanceof CrossbowItem)) {
          for (int i = 0; i < 9; i++) {
-            if (this.isValidItemEx(Module.mc.player.getInventory().getStack(i))) {
+            if (this.isValidItemEx(Module.mc.player.getInventory().getItem(i))) {
                return i;
             }
          }
@@ -167,30 +167,30 @@ public class AutoKnockBack extends Module {
    public void onMinecraftClient(MinecraftClientEvent minecraftClientEvent) {
       if (Module.mc.player != null) {
          if (this.previousSlot != -1) {
-            Module.mc.player.getInventory().selectedSlot = this.previousSlot;
+            Module.mc.player.getInventory().selected = this.previousSlot;
             this.previousSlot = -1;
          }
 
-         if (this.throwQueued && !Module.mc.player.usingItem) {
+         if (this.throwQueued && !Module.mc.player.startedUsingItem) {
             if (this.throwTimer.hasTimePassedDouble((double)((Number)this.delay.getValue()).longValue())
                && this.isValidEx()
                && !(Boolean)this.autoSwitchOnlyMainHand.getValue()) {
-               this.performAction(Hand.OFF_HAND);
+               this.performAction(InteractionHand.OFF_HAND);
             }
 
             if (this.throwTimer.hasTimePassedDouble((double)((Number)this.delay.getValue()).longValue())) {
                int n = this.computeInt();
                if (n != -1 && (Boolean)this.autoSwitchOnlyMainHand.getValue()) {
-                  if (KillAura.targets.isEmpty() && Module.mc.player.getInventory().getMainHandStack().getItem() != Items.BOW) {
+                  if (KillAura.targets.isEmpty() && Module.mc.player.getInventory().getSelected().getItem() != Items.BOW) {
                      int n2 = this.computeInt();
                      if (n2 != -1) {
-                        this.previousSlot = Module.mc.player.getInventory().selectedSlot;
-                        Module.mc.player.getInventory().selectedSlot = n2;
+                        this.previousSlot = Module.mc.player.getInventory().selected;
+                        Module.mc.player.getInventory().selected = n2;
                      }
                   }
 
-                  if (isValidItem(Module.mc.player.getMainHandStack())) {
-                     this.performAction(Hand.MAIN_HAND);
+                  if (isValidItem(Module.mc.player.getMainHandItem())) {
+                     this.performAction(InteractionHand.MAIN_HAND);
                   }
                }
             }
@@ -198,11 +198,11 @@ public class AutoKnockBack extends Module {
       }
    }
 
-   private void performAction(Hand hand) {
-      ClientPlayerEntity player = Module.mc.player;
-      ActionResult actionResult = Module.mc.interactionManager != null ? Module.mc.interactionManager.interactItem(player, hand) : ActionResult.FAIL;
-      if (actionResult.isAccepted()) {
-         Module.mc.player.swingHand(hand);
+   private void performAction(InteractionHand hand) {
+      LocalPlayer player = Module.mc.player;
+      InteractionResult actionResult = Module.mc.gameMode != null ? Module.mc.gameMode.useItem(player, hand) : InteractionResult.FAIL;
+      if (actionResult.consumesAction()) {
+         Module.mc.player.swing(hand);
          this.throwTimer.reset();
          this.throwQueued = false;
       }

@@ -16,13 +16,13 @@ import dev.southside.utils.PacketUtils;
 import dev.southside.utils.ServerPacketManager;
 import java.util.Locale;
 import java.util.concurrent.LinkedBlockingQueue;
-import net.minecraft.entity.player.PlayerPosition;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode;
-import net.minecraft.network.packet.s2c.common.CommonPingS2CPacket;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.ClientboundPingPacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action;
+import net.minecraft.world.entity.PositionMoveRotation;
+import net.minecraft.world.phys.Vec3;
 
 public class GrimFly extends Module {
    @SerializedName("mode")
@@ -77,12 +77,12 @@ public class GrimFly extends Module {
    @EventTarget
    public void onDirection(DirectionEvent directionEvent) {
       if (mc2.player != null && directionEvent.getDirection() == TransferOrigin.RECEIVE && !directionEvent.isCancelled()) {
-         if (directionEvent.getPacket() instanceof CommonPingS2CPacket) {
+         if (directionEvent.getPacket() instanceof ClientboundPingPacket) {
             directionEvent.setCancelled(true);
             this.pendingPings.add(directionEvent.getPacket());
-         } else if (directionEvent.getPacket() instanceof PlayerPositionLookS2CPacket playerPositionLookS2CPacket) {
+         } else if (directionEvent.getPacket() instanceof ClientboundPlayerPositionPacket playerPositionLookS2CPacket) {
             if (this.mode.matches("2随意") && !this.reachedPeak) {
-               this.peakY = PlayerPosition.apply(PlayerPosition.fromEntity(mc2.player), playerPositionLookS2CPacket.change(), playerPositionLookS2CPacket.relatives()).position().y;
+               this.peakY = PositionMoveRotation.calculateAbsolute(PositionMoveRotation.of(mc2.player), playerPositionLookS2CPacket.change(), playerPositionLookS2CPacket.relatives()).position().y;
                this.reachedPeak = true;
             }
 
@@ -103,17 +103,17 @@ public class GrimFly extends Module {
    @EventTarget
    public void onDrawContext(DrawContextEvent drawContextEvent) {
       if (mc2.player != null && (Boolean)this.velocityHUD.getValue()) {
-         Vec3d velocity = mc2.player.getVelocity();
+         Vec3 velocity = mc2.player.getDeltaMovement();
          String formatted = String.format(Locale.US, "x: %.3f y: %.3f z: %.3f", velocity.x, velocity.y, velocity.z);
-         int n = (mc2.getWindow().getScaledWidth() - mc2.textRenderer.getWidth(formatted)) / 2;
-         int n2 = mc2.getWindow().getScaledHeight() / 2 + 30;
-         drawContextEvent.getDrawContext().drawText(mc2.textRenderer, formatted, n, n2, 16777215, true);
+         int n = (mc2.getWindow().getGuiScaledWidth() - mc2.font.width(formatted)) / 2;
+         int n2 = mc2.getWindow().getGuiScaledHeight() / 2 + 30;
+         drawContextEvent.getDrawContext().drawString(mc2.font, formatted, n, n2, 16777215, true);
       }
    }
 
    @EventTarget
    public void onX(XEvent xevent) {
-      if (mc2.player != null && mc2.getNetworkHandler() != null && xevent.getPhase() != Stage.POST) {
+      if (mc2.player != null && mc2.getConnection() != null && xevent.getPhase() != Stage.POST) {
          boolean flag = this.mode.matches("2随意");
          if (flag && !this.wasCustomHeightMode) {
             this.performActionImpl();
@@ -132,20 +132,20 @@ public class GrimFly extends Module {
                this.shouldFly = true;
          }
 
-         if (mc2.options.sneakKey.isPressed()) {
+         if (mc2.options.keyShift.isDown()) {
             this.shouldFly = false;
          }
 
          this.wasCustomHeightMode = flag;
          if (++this.tickCounter % 2 == 0 && this.shouldFly) {
-            mc2.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(mc2.player, Mode.START_FALL_FLYING));
+            mc2.getConnection().send(new ServerboundPlayerCommandPacket(mc2.player, Action.START_FALL_FLYING));
          }
       }
    }
 
    private void performActionAlt() {
-      boolean isPressed = mc2.options.jumpKey.isPressed();
-      boolean isPressed2 = mc2.options.sneakKey.isPressed();
+      boolean isPressed = mc2.options.keyJump.isDown();
+      boolean isPressed2 = mc2.options.keyShift.isDown();
       double y = mc2.player.getY();
       if ((Boolean)this.selectMaxVelocity.getValue()) {
          if (isPressed && !this.jumpWasPressed) {
@@ -154,7 +154,7 @@ public class GrimFly extends Module {
          }
 
          if (isPressed) {
-            if (!this.risingPhase && Math.abs(mc2.player.getVelocity().y) >= 0.4) {
+            if (!this.risingPhase && Math.abs(mc2.player.getDeltaMovement().y) >= 0.4) {
                this.risingPhase = true;
             }
 
@@ -173,7 +173,7 @@ public class GrimFly extends Module {
 
          if (this.waitingForDescent) {
             this.maxJumpY = Math.max(this.maxJumpY, y);
-            if (mc2.player.getVelocity().y <= 0.0) {
+            if (mc2.player.getDeltaMovement().y <= 0.0) {
                this.peakY = this.maxJumpY;
                this.reachedPeak = true;
                this.waitingForDescent = false;

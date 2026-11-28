@@ -2,7 +2,7 @@ package dev.southside.event.events;
 
 import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.CancellableEvent;
-import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screens.Screen;
 
 public class ScreenEvent extends CancellableEvent {
    @SerializedName("screen")

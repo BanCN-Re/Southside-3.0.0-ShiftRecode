@@ -9,10 +9,10 @@ import dev.southside.module.Module;
 import dev.southside.module.values.BooleanValue;
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.packet.s2c.play.ScoreboardScoreUpdateS2CPacket;
-import net.minecraft.scoreboard.ScoreboardDisplaySlot;
-import net.minecraft.scoreboard.ScoreboardObjective;
+import net.minecraft.network.protocol.game.ClientboundSetScorePacket;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.scores.DisplaySlot;
+import net.minecraft.world.scores.Objective;
 
 public class HealthBypass extends Module {
    @SerializedName("smooth")
@@ -32,12 +32,12 @@ public class HealthBypass extends Module {
 
    @EventTarget
    public void onDirection(DirectionEvent directionEvent) {
-      if (directionEvent.getPacket() instanceof ScoreboardScoreUpdateS2CPacket scoreboardScoreUpdateS2CPacket && mc2.world != null && scoreboardScoreUpdateS2CPacket.objectiveName() != null) {
-         ScoreboardObjective nullableObjective = mc2.world.getScoreboard().getNullableObjective(scoreboardScoreUpdateS2CPacket.objectiveName());
-         if (mc2.world.getScoreboard().getObjectiveForSlot(ScoreboardDisplaySlot.BELOW_NAME) == nullableObjective) {
+      if (directionEvent.getPacket() instanceof ClientboundSetScorePacket scoreboardScoreUpdateS2CPacket && mc2.level != null && scoreboardScoreUpdateS2CPacket.objectiveName() != null) {
+         Objective nullableObjective = mc2.level.getScoreboard().getObjective(scoreboardScoreUpdateS2CPacket.objectiveName());
+         if (mc2.level.getScoreboard().getDisplayObjective(DisplaySlot.BELOW_NAME) == nullableObjective) {
             mc2.execute(() -> {
-               if (mc2.player != null && !scoreboardScoreUpdateS2CPacket.scoreHolderName().equals(mc2.player.getGameProfile().getName())) {
-                  HEALTHS.put(scoreboardScoreUpdateS2CPacket.scoreHolderName(), scoreboardScoreUpdateS2CPacket.score());
+               if (mc2.player != null && !scoreboardScoreUpdateS2CPacket.owner().equals(mc2.player.getGameProfile().name())) {
+                  HEALTHS.put(scoreboardScoreUpdateS2CPacket.owner(), scoreboardScoreUpdateS2CPacket.score());
                }
             });
          }
@@ -46,8 +46,8 @@ public class HealthBypass extends Module {
 
    @EventTarget
    public void onClientPlayerEntity(ClientPlayerEntityEvent clientPlayerEntityEvent) {
-      if (mc2.world != null) {
-         for (PlayerEntity player : mc2.world.getPlayers()) {
+      if (mc2.level != null) {
+         for (Player player : mc2.level.players()) {
             if (player != mc2.player) {
                String string = player.getName().getString();
                Integer integer = HEALTHS.get(string);

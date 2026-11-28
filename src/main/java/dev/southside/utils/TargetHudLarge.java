@@ -1,7 +1,7 @@
 package dev.southside.utils;
 
 import com.google.gson.annotations.SerializedName;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.player.AbstractClientPlayer;
 
 public class TargetHudLarge {
    private static final float DEFAULT_FLOAT = 280.0F;
@@ -11,9 +11,9 @@ public class TargetHudLarge {
    @SerializedName("healthAnimation")
    public final SmoothFloat healthAnimation = new SmoothFloat(4.0F, 1.0F);
    @SerializedName("player")
-   public AbstractClientPlayerEntity player;
+   public AbstractClientPlayer player;
 
-   public TargetHudLarge(AbstractClientPlayerEntity player2) {
+   public TargetHudLarge(AbstractClientPlayer player2) {
       this.player = player2;
    }
 

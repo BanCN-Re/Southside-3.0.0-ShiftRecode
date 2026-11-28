@@ -6,30 +6,30 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
-import net.minecraft.block.Blocks;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.AxeItem;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.BowItem;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.ExperienceBottleItem;
-import net.minecraft.item.FireworkRocketItem;
-import net.minecraft.item.FishingRodItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.PickaxeItem;
-import net.minecraft.item.ShovelItem;
-import net.minecraft.item.SwordItem;
-import net.minecraft.item.WritableBookItem;
-import net.minecraft.item.WrittenBookItem;
-import net.minecraft.screen.slot.Slot;
-import net.minecraft.util.collection.DefaultedList;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ExperienceBottleItem;
+import net.minecraft.world.item.FireworkRocketItem;
+import net.minecraft.world.item.FishingRodItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.WritableBookItem;
+import net.minecraft.world.item.WrittenBookItem;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.block.Blocks;
 
 public class InventorySlotClassifier {
-   public static final MinecraftClient mc = MinecraftClient.getInstance();
+   public static final Minecraft mc = Minecraft.getInstance();
    private static final long DEFAULT_LONG = 8983992343849861220L;
 
    private static boolean isValidItem(ItemStack stack) {
@@ -37,57 +37,57 @@ public class InventorySlotClassifier {
    }
 
    public static boolean matchesSlot(Slot slot) {
-      ItemStack stack = slot.getStack();
+      ItemStack stack = slot.getItem();
       return !stack.isEmpty() && (stack.getItem() == Items.EGG || stack.getItem() == Items.SNOWBALL) && isValidItem(stack);
    }
 
    public static boolean matchesSlotEx(Slot slot) {
-      ItemStack stack = slot.getStack();
+      ItemStack stack = slot.getItem();
       return !stack.isEmpty() && stack.getItem() instanceof BowItem && isValidItem(stack);
    }
 
    public static boolean matchesSlotAlt(Slot slot) {
-      ItemStack stack = slot.getStack();
+      ItemStack stack = slot.getItem();
       return !stack.isEmpty() && stack.getItem() instanceof CrossbowItem && isValidItem(stack);
    }
 
    public static boolean matchesSlotImpl(Slot slot) {
-      ItemStack stack = slot.getStack();
+      ItemStack stack = slot.getItem();
       return !stack.isEmpty() && stack.getItem() instanceof SwordItem;
    }
 
    public static boolean matchesSlotDirect(Slot slot) {
-      ItemStack stack = slot.getStack();
+      ItemStack stack = slot.getItem();
       return !stack.isEmpty() && stack.getItem() instanceof AxeItem && !isValidItemAlt(stack) && isValidItem(stack);
    }
 
    public static boolean matchesSlotSafe(Slot slot) {
-      ItemStack stack = slot.getStack();
+      ItemStack stack = slot.getItem();
       return !stack.isEmpty() && stack.getItem() instanceof PickaxeItem && isValidItem(stack);
    }
 
    public static boolean matchesSlotCustom(Slot slot) {
-      ItemStack stack = slot.getStack();
+      ItemStack stack = slot.getItem();
       return !stack.isEmpty() && stack.getItem() instanceof ShovelItem && isValidItem(stack);
    }
 
    public static boolean matchesSlotWithOffset(Slot slot) {
-      ItemStack stack = slot.getStack();
+      ItemStack stack = slot.getItem();
       return !stack.isEmpty() && stack.getItem() instanceof FishingRodItem && isValidItem(stack);
    }
 
    public static boolean matchesSlotByIndex(Slot slot) {
-      ItemStack stack = slot.getStack();
+      ItemStack stack = slot.getItem();
       return !stack.isEmpty() && stack.getItem() instanceof BlockItem blockItem && !Scaffold.invalidBlocks.contains(blockItem.getBlock()) && isValidItem(stack);
    }
 
    public static boolean matchesSlotInternal(Slot slot) {
-      ItemStack stack = slot.getStack();
+      ItemStack stack = slot.getItem();
       return !stack.isEmpty() && stack.getItem() instanceof AxeItem && isValidItemAlt(stack) && isValidItem(stack) && !isValidItemEx(stack);
    }
 
    private static boolean isValidItemEx(ItemStack stack) {
-      return stack.getName().getString().contains("一刀")
+      return stack.getHoverName().getString().contains("一刀")
          || !stack.getComponents().isEmpty() && stack.getComponents().toString().contains("一刀")
          || stack.getItem() == Items.GOLDEN_AXE && EnchantmentUtils.computeInt(Enchantments.SHARPNESS, stack) > (int)DEFAULT_LONG;
    }
@@ -162,7 +162,7 @@ public class InventorySlotClassifier {
       if (stack != null && !stack.isEmpty()) {
          float f = 0.0F;
          if (stack.getItem() instanceof SwordItem) {
-            f += stack.getDamage() + 1.0F;
+            f += stack.getDamageValue() + 1.0F;
          }
 
          int n = EnchantmentUtils.computeInt(Enchantments.SHARPNESS, stack);
@@ -199,11 +199,11 @@ public class InventorySlotClassifier {
    }
 
    public static List<Slot> collectItems() {
-      return new ArrayList<>(mc.player.currentScreenHandler.slots);
+      return new ArrayList<>(mc.player.containerMenu.slots);
    }
 
    public static boolean matchesSlotHelper(Slot slot) {
-      return slot.inventory != mc.player.getInventory();
+      return slot.container != mc.player.getInventory();
    }
 
    private static Optional<Slot> getOptional(Predicate<Slot> predicate, Comparator<Slot> comparator) {
@@ -215,60 +215,60 @@ public class InventorySlotClassifier {
    }
 
    public static double computeDouble(Slot slot) {
-      return -slot.getStack().getCount();
+      return -slot.getItem().getCount();
    }
 
    public static ItemStack getItemStack9() {
       return getOptional(InventorySlotClassifier::matchesSlotByIndex, Comparator.comparingDouble(InventorySlotClassifier::computeDouble))
-         .<ItemStack>map(Slot::getStack)
+         .<ItemStack>map(Slot::getItem)
          .orElse(null);
    }
 
    public static ItemStack getItemStack5() {
-      return getOptional(InventorySlotClassifier::matchesSlotImpl, Comparator.comparingInt(slot -> (int)(computeFloatDirect(slot.getStack()) * 100.0F)))
-         .<ItemStack>map(Slot::getStack)
+      return getOptional(InventorySlotClassifier::matchesSlotImpl, Comparator.comparingInt(slot -> (int)(computeFloatDirect(slot.getItem()) * 100.0F)))
+         .<ItemStack>map(Slot::getItem)
          .orElse(null);
    }
 
    public static ItemStack getItemStack2() {
-      return getOptional(InventorySlotClassifier::matchesSlotInternal, Comparator.comparingInt(slot -> computeInt(computeFloatImpl(slot.getStack()))))
-         .<ItemStack>map(Slot::getStack)
+      return getOptional(InventorySlotClassifier::matchesSlotInternal, Comparator.comparingInt(slot -> computeInt(computeFloatImpl(slot.getItem()))))
+         .<ItemStack>map(Slot::getItem)
          .orElse(null);
    }
 
    public static ItemStack getItemStack() {
-      return getOptional(InventorySlotClassifier::matchesSlotDirect, Comparator.comparingInt(slot -> computeInt(computeFloatSafe(slot.getStack()))))
-         .<ItemStack>map(Slot::getStack)
+      return getOptional(InventorySlotClassifier::matchesSlotDirect, Comparator.comparingInt(slot -> computeInt(computeFloatSafe(slot.getItem()))))
+         .<ItemStack>map(Slot::getItem)
          .orElse(null);
    }
 
    public static ItemStack getItemStack6() {
-      return getOptional(InventorySlotClassifier::matchesSlotSafe, Comparator.comparingDouble(slot -> -computeFloatSafe(slot.getStack())))
-         .<ItemStack>map(Slot::getStack)
+      return getOptional(InventorySlotClassifier::matchesSlotSafe, Comparator.comparingDouble(slot -> -computeFloatSafe(slot.getItem())))
+         .<ItemStack>map(Slot::getItem)
          .orElse(null);
    }
 
    public static ItemStack getItemStack8() {
-      return getOptional(InventorySlotClassifier::matchesSlotCustom, Comparator.comparingInt(slot -> computeInt(computeFloatImpl(slot.getStack()))))
-         .<ItemStack>map(Slot::getStack)
+      return getOptional(InventorySlotClassifier::matchesSlotCustom, Comparator.comparingInt(slot -> computeInt(computeFloatImpl(slot.getItem()))))
+         .<ItemStack>map(Slot::getItem)
          .orElse(null);
    }
 
    public static ItemStack getItemStack10() {
-      return getOptional(InventorySlotClassifier::matchesSlotAlt, Comparator.comparingInt(slot -> computeInt(computeFloatAlt(slot.getStack()))))
-         .<ItemStack>map(Slot::getStack)
+      return getOptional(InventorySlotClassifier::matchesSlotAlt, Comparator.comparingInt(slot -> computeInt(computeFloatAlt(slot.getItem()))))
+         .<ItemStack>map(Slot::getItem)
          .orElse(null);
    }
 
    public static ItemStack getItemStack3() {
-      return getOptional(InventorySlotClassifier::matchesSlotEx, Comparator.comparingInt(slot -> computeInt(computeFloat(slot.getStack()))))
-         .<ItemStack>map(Slot::getStack)
+      return getOptional(InventorySlotClassifier::matchesSlotEx, Comparator.comparingInt(slot -> computeInt(computeFloat(slot.getItem()))))
+         .<ItemStack>map(Slot::getItem)
          .orElse(null);
    }
 
    public static ItemStack getItemStack4() {
-      return getOptional(InventorySlotClassifier::matchesSlotEx, Comparator.comparingInt(slot -> computeInt(computeFloatEx(slot.getStack()))))
-         .<ItemStack>map(Slot::getStack)
+      return getOptional(InventorySlotClassifier::matchesSlotEx, Comparator.comparingInt(slot -> computeInt(computeFloatEx(slot.getItem()))))
+         .<ItemStack>map(Slot::getItem)
          .orElse(null);
    }
 
@@ -277,55 +277,55 @@ public class InventorySlotClassifier {
          .stream()
          .filter(InventorySlotClassifier::matchesSlotWithOffset)
          .filter(InventorySlotClassifier::matchesSlotHelper)
-         .<ItemStack>map(Slot::getStack)
+         .<ItemStack>map(Slot::getItem)
          .findFirst()
          .orElse(null);
    }
 
    public static float getProgress() {
-      return getOptional(InventorySlotClassifier::matchesSlotImpl, Comparator.comparingDouble(slot -> computeFloatDirect(slot.getStack())))
-         .map(slot2 -> computeFloatDirect(slot2.getStack()))
+      return getOptional(InventorySlotClassifier::matchesSlotImpl, Comparator.comparingDouble(slot -> computeFloatDirect(slot.getItem())))
+         .map(slot2 -> computeFloatDirect(slot2.getItem()))
          .orElse(0.0F);
    }
 
    public static float getProgressEx() {
-      return getOptional(InventorySlotClassifier::matchesSlotDirect, Comparator.comparingDouble(slot -> -computeFloatSafe(slot.getStack())))
-         .map(slot2 -> computeFloatSafe(slot2.getStack()))
+      return getOptional(InventorySlotClassifier::matchesSlotDirect, Comparator.comparingDouble(slot -> -computeFloatSafe(slot.getItem())))
+         .map(slot2 -> computeFloatSafe(slot2.getItem()))
          .orElse(0.0F);
    }
 
    public static float getProgressAlt() {
-      return getOptional(InventorySlotClassifier::matchesSlotSafe, Comparator.comparingDouble(slot -> -computeFloatSafe(slot.getStack())))
-         .map(slot2 -> computeFloatSafe(slot2.getStack()))
+      return getOptional(InventorySlotClassifier::matchesSlotSafe, Comparator.comparingDouble(slot -> -computeFloatSafe(slot.getItem())))
+         .map(slot2 -> computeFloatSafe(slot2.getItem()))
          .orElse(0.0F);
    }
 
    public static float getProgressImpl() {
-      return getOptional(InventorySlotClassifier::matchesSlotCustom, Comparator.comparingDouble(slot -> -computeFloatSafe(slot.getStack())))
-         .map(slot2 -> computeFloatSafe(slot2.getStack()))
+      return getOptional(InventorySlotClassifier::matchesSlotCustom, Comparator.comparingDouble(slot -> -computeFloatSafe(slot.getItem())))
+         .map(slot2 -> computeFloatSafe(slot2.getItem()))
          .orElse(0.0F);
    }
 
    public static float getProgressDirect() {
-      return getOptional(InventorySlotClassifier::matchesSlotAlt, Comparator.comparingDouble(slot -> -computeFloatAlt(slot.getStack())))
-         .map(slot2 -> computeFloatAlt(slot2.getStack()))
+      return getOptional(InventorySlotClassifier::matchesSlotAlt, Comparator.comparingDouble(slot -> -computeFloatAlt(slot.getItem())))
+         .map(slot2 -> computeFloatAlt(slot2.getItem()))
          .orElse(0.0F);
    }
 
    public static float getProgressSafe() {
-      return getOptional(InventorySlotClassifier::matchesSlotEx, Comparator.comparingDouble(slot -> -computeFloat(slot.getStack())))
-         .map(slot2 -> computeFloat(slot2.getStack()))
+      return getOptional(InventorySlotClassifier::matchesSlotEx, Comparator.comparingDouble(slot -> -computeFloat(slot.getItem())))
+         .map(slot2 -> computeFloat(slot2.getItem()))
          .orElse(0.0F);
    }
 
    public static float getProgressCustom() {
-      return getOptional(InventorySlotClassifier::matchesSlotEx, Comparator.comparingDouble(slot -> -computeFloatEx(slot.getStack())))
-         .map(slot2 -> computeFloatEx(slot2.getStack()))
+      return getOptional(InventorySlotClassifier::matchesSlotEx, Comparator.comparingDouble(slot -> -computeFloatEx(slot.getItem())))
+         .map(slot2 -> computeFloatEx(slot2.getItem()))
          .orElse(0.0F);
    }
 
    public static int computeInt(Item item) {
-      DefaultedList main = mc.player.getInventory().main;
+      NonNullList main = mc.player.getInventory().items;
 
       for (int i = 0; i < main.size(); i++) {
          if (((ItemStack)main.get(i)).getItem() == item) {

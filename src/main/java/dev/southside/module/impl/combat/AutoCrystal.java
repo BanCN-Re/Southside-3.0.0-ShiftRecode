@@ -14,13 +14,13 @@ import dev.southside.utils.RotationManager;
 import dev.southside.utils.BlockLookUtils;
 import dev.southside.utils.Rotation;
 import dev.southside.utils.rotation.MoveFixMode;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.decoration.EndCrystalEntity;
-import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
+import net.minecraft.world.phys.Vec3;
 
 public class AutoCrystal extends Module {
    @SerializedName("range")
@@ -43,18 +43,18 @@ public class AutoCrystal extends Module {
 
    @EventTarget(priority = 200)
    public void onDisableRotation(DisableRotationEvent disableRotationEvent) {
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         for (Entity entity : Module.mc.world.getEntities()) {
-            if (entity instanceof EndCrystalEntity) {
-               Vec3d vec = BoxRaytraceUtils.computePosition(Module.mc.player.getEyePos(), entity.getBoundingBox());
-               if (Module.mc.player.getEyePos().distanceTo(vec) <= this.range.getCurrentValue()) {
+      if (Minecraft.getInstance() != null && Minecraft.getInstance().player != null && Minecraft.getInstance().level != null) {
+         for (Entity entity : Module.mc.level.entitiesForRendering()) {
+            if (entity instanceof EndCrystal) {
+               Vec3 vec = BoxRaytraceUtils.computePosition(Module.mc.player.getEyePosition(), entity.getBoundingBox());
+               if (Module.mc.player.getEyePosition().distanceTo(vec) <= this.range.getCurrentValue()) {
                   Rotation rotation = AimPointUtils.computeRotation(AimPointUtils.getInner(Module.mc.player, entity, 1.0F));
                   if (BlockLookUtils.isHovered(rotation.yaw, rotation.pitch, 3.0, entity.getBoundingBox())) {
-                     Rotation rotation2 = RotationManager.computeRotation(Module.mc.player.getEyePos(), vec, false);
+                     Rotation rotation2 = RotationManager.computeRotation(Module.mc.player.getEyePosition(), vec, false);
                      RotationManager.rotationRequests.add(new ValuePair<>(rotation2, this.getHeightAlt()));
                      RotationManager.moveFixMode = MoveFixMode.Silent;
-                     PacketUtils.sendPacketDirect(PlayerInteractEntityC2SPacket.attack(entity, Module.mc.player.isSneaking()));
-                     PacketUtils.sendPacketDirect(new HandSwingC2SPacket(Hand.MAIN_HAND));
+                     PacketUtils.sendPacketDirect(ServerboundInteractPacket.createAttackPacket(entity, Module.mc.player.isShiftKeyDown()));
+                     PacketUtils.sendPacketDirect(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
                   }
                   break;
                }

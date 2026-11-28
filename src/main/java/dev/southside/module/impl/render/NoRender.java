@@ -7,10 +7,10 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.values.BooleanValue;
 import java.util.ArrayList;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.Entity.RemovalReason;
-import net.minecraft.entity.decoration.ArmorStandEntity;
-import net.minecraft.entity.projectile.thrown.PotionEntity;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.Entity.RemovalReason;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.projectile.ThrownPotion;
 
 public class NoRender extends Module {
    @SerializedName("potions")
@@ -42,17 +42,17 @@ public class NoRender extends Module {
    public void onX(XEvent xevent) {
       boolean flag = (Boolean)this.potions.getValue();
       boolean flag2 = (Boolean)this.noArmorStands.getValue();
-      if (mc2.player != null && mc2.world != null && (flag || flag2)) {
+      if (mc2.player != null && mc2.level != null && (flag || flag2)) {
          ArrayList<Entity> list = new ArrayList<>();
 
-         for (Entity entity : mc2.world.getEntities()) {
-            if (flag && entity instanceof PotionEntity || flag2 && entity instanceof ArmorStandEntity) {
+         for (Entity entity : mc2.level.entitiesForRendering()) {
+            if (flag && entity instanceof ThrownPotion || flag2 && entity instanceof ArmorStand) {
                list.add(entity);
             }
          }
 
          for (Entity entity2 : list) {
-            mc2.world.removeEntity(entity2.getId(), RemovalReason.KILLED);
+            mc2.level.removeEntity(entity2.getId(), RemovalReason.KILLED);
          }
       }
    }

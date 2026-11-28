@@ -8,19 +8,19 @@ import dev.southside.module.values.BooleanValue;
 import dev.southside.utils.ColorValue;
 import dev.southside.utils.ModeValue;
 import java.awt.Color;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.component.type.DyedColorComponent;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.Monster;
-import net.minecraft.entity.passive.AnimalEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ArmorItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.registry.tag.ItemTags;
-import net.minecraft.scoreboard.Team;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.DyedItemColor;
+import net.minecraft.world.scores.PlayerTeam;
 
 public class Glow extends Module {
    private static final Color teamsTeammateColor = new Color(170, 60, 255);
@@ -82,12 +82,12 @@ public class Glow extends Module {
    public boolean isValidTarget(Entity entity) {
       if (!this.isEnabled() || entity == null || mc2.player == null || entity == mc2.player) {
          return false;
-      } else if (entity instanceof PlayerEntity player) {
+      } else if (entity instanceof Player player) {
          return player.isAlive();
       } else {
          return this.itemsGlow.getValue() && entity instanceof ItemEntity itemEntity
-            ? this.blendColor(itemEntity.getStack()) != null
-            : this.matches("Custom") && entity instanceof LivingEntity living && living.isAlive() && (entity instanceof AnimalEntity || entity instanceof Monster);
+            ? this.blendColor(itemEntity.getItem()) != null
+            : this.matches("Custom") && entity instanceof LivingEntity living && living.isAlive() && (entity instanceof Animal || entity instanceof Enemy);
       }
    }
 
@@ -96,7 +96,7 @@ public class Glow extends Module {
          return -1;
       }
 
-      if (entity instanceof PlayerEntity player && player.isAlive()) {
+      if (entity instanceof Player player && player.isAlive()) {
          Color color = this.blendColor(player);
          if (color != null) {
             return color.getRGB();
@@ -109,33 +109,33 @@ public class Glow extends Module {
          }
       } else {
          if ((Boolean)this.itemsGlow.getValue() && entity instanceof ItemEntity itemEntity) {
-            Color color2 = this.blendColor(itemEntity.getStack());
+            Color color2 = this.blendColor(itemEntity.getItem());
             if (color2 != null) {
                return color2.getRGB();
             }
          }
 
          if (this.matches("Custom")) {
-            if (entity instanceof AnimalEntity) {
+            if (entity instanceof Animal) {
                return ((OneColor)this.animalColor.getValue()).blendColor().getRGB();
             }
 
-            if (entity instanceof Monster) {
+            if (entity instanceof Enemy) {
                return ((OneColor)this.monsterColor.getValue()).blendColor().getRGB();
             }
          }
 
-         Team scoreboardTeam = entity.getScoreboardTeam();
-         Integer integer = scoreboardTeam == null ? null : scoreboardTeam.getColor().getColorValue();
+         PlayerTeam scoreboardTeam = entity.getTeam();
+         Integer integer = scoreboardTeam == null ? null : scoreboardTeam.getColor().getColor();
          return integer == null ? -1 : 0xFF000000 | integer;
       }
    }
 
-   private Color blendColor(PlayerEntity player) {
+   private Color blendColor(Player player) {
       for (int i = 3; i >= 2; i--) {
-         ItemStack armorStack = player.getInventory().getArmorStack(i);
-         if (!armorStack.isEmpty() && armorStack.getItem() instanceof ArmorItem && armorStack.isIn(ItemTags.DYEABLE)) {
-            int color = DyedColorComponent.getColor(armorStack, 0);
+         ItemStack armorStack = player.getInventory().getArmor(i);
+         if (!armorStack.isEmpty() && armorStack.getItem() instanceof ArmorItem && armorStack.is(ItemTags.DYEABLE)) {
+            int color = DyedItemColor.getOrDefault(armorStack, 0);
             if (color != 0) {
                return new Color(color | 0xFF000000, true);
             }
@@ -145,33 +145,33 @@ public class Glow extends Module {
       return ((OneColor)this.fallbackColor.getValue()).blendColor();
    }
 
-   private boolean isValidTarget(PlayerEntity player) {
+   private boolean isValidTarget(Player player) {
       if (mc2.player == null) {
          return false;
       }
 
-      Team team = this.getTeam(mc2.player);
-      Team team2 = this.getTeam(player);
+      PlayerTeam team = this.getTeam(mc2.player);
+      PlayerTeam team2 = this.getTeam(player);
       if (team != null && team2 != null) {
          if (team.getName().equals(team2.getName())) {
             return true;
          }
 
-         Integer integer = team.getColor() == null ? null : team.getColor().getColorValue();
-         Integer integer2 = team2.getColor() == null ? null : team2.getColor().getColorValue();
+         Integer integer = team.getColor() == null ? null : team.getColor().getColor();
+         Integer integer2 = team2.getColor() == null ? null : team2.getColor().getColor();
          return integer != null && integer.equals(integer2);
       } else {
          return false;
       }
    }
 
-   private Team getTeam(PlayerEntity player) {
-      if (mc2.getNetworkHandler() == null) {
+   private PlayerTeam getTeam(Player player) {
+      if (mc2.getConnection() == null) {
          return null;
       }
 
-      PlayerListEntry playerListEntry = mc2.getNetworkHandler().getPlayerListEntry(player.getUuid());
-      return playerListEntry == null ? null : playerListEntry.getScoreboardTeam();
+      PlayerInfo playerListEntry = mc2.getConnection().getPlayerInfo(player.getUUID());
+      return playerListEntry == null ? null : playerListEntry.getTeam();
    }
 
    private Color blendColor(ItemStack stack) {
@@ -187,11 +187,11 @@ public class Glow extends Module {
       }
 
       if ((Boolean)this.bedwarsItems.getValue()) {
-         if (stack.isOf(Items.DIAMOND)) {
+         if (stack.is(Items.DIAMOND)) {
             return customAnimalColor;
          }
 
-         if (stack.isOf(Items.EMERALD)) {
+         if (stack.is(Items.EMERALD)) {
             return customMonsterColor;
          }
       }
@@ -201,8 +201,8 @@ public class Glow extends Module {
 
    private Color blendColor(LivingEntity living) {
       if ((Boolean)this.itemsGlow.getValue() && (Boolean)this.godItems.getValue()) {
-         Color color = this.blendColorEx(living.getMainHandStack());
-         return color != null ? color : this.blendColorEx(living.getOffHandStack());
+         Color color = this.blendColorEx(living.getMainHandItem());
+         return color != null ? color : this.blendColorEx(living.getOffhandItem());
       } else {
          return null;
       }
@@ -211,14 +211,14 @@ public class Glow extends Module {
    private Color blendColorEx(ItemStack stack) {
       if (stack.isEmpty()) {
          return null;
-      } else if (stack.isOf(Items.END_CRYSTAL)) {
+      } else if (stack.is(Items.END_CRYSTAL)) {
          return teamsTeammateColor;
-      } else if (stack.isOf(Items.GOLDEN_AXE) && stack.getComponents().toString().contains("一刀999!")) {
+      } else if (stack.is(Items.GOLDEN_AXE) && stack.getComponents().toString().contains("一刀999!")) {
          return teamsEnemyColor;
-      } else if (stack.isOf(Items.TOTEM_OF_UNDYING)) {
+      } else if (stack.is(Items.TOTEM_OF_UNDYING)) {
          return bedwarsFallbackColor;
       } else {
-         return stack.isOf(Items.SLIME_BALL) ? customPlayerColor : null;
+         return stack.is(Items.SLIME_BALL) ? customPlayerColor : null;
       }
    }
 }

@@ -2,8 +2,8 @@ package dev.southside.utils;
 
 import com.google.gson.JsonObject;
 import com.google.gson.annotations.SerializedName;
-import net.minecraft.text.ClickEvent;
-import net.minecraft.text.ClickEvent.Action;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.ClickEvent.Action;
 
 public class IrcClickEvent {
    @SerializedName("clickAction")

@@ -19,16 +19,16 @@ import dev.southside.utils.rotation.MoveFixMode;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class BlockIn extends Module {
    private static final double DEFAULT_DOUBLE = 0.15;
@@ -71,15 +71,15 @@ public class BlockIn extends Module {
    public void onEnable() {
       super.onEnable();
       if (mc2.player != null) {
-         this.origin = mc2.player.getBlockPos();
-         this.roofPosition = this.origin.up(2);
+         this.origin = mc2.player.blockPosition();
+         this.roofPosition = this.origin.above(2);
          this.performActionAlt();
          this.roofSupportDirection = null;
          this.placement = null;
          this.placementAttempts = 0;
          this.jumpStarted = false;
          this.placeTimer.reset();
-         this.roofAlreadyPresent = mc2.world != null && !this.isValidBlock(this.roofPosition);
+         this.roofAlreadyPresent = mc2.level != null && !this.isValidBlock(this.roofPosition);
          this.state = this.autoCenter.getValue() ? BlockIn.Mode.CENTER : BlockIn.Mode.BUILD_WALLS;
       }
    }
@@ -102,10 +102,10 @@ public class BlockIn extends Module {
 
    @EventTarget
    public void onDisableRotation(DisableRotationEvent disableRotationEvent) {
-      if (mc2.player != null && mc2.world != null && mc2.currentScreen == null && this.state != BlockIn.Mode.DONE) {
+      if (mc2.player != null && mc2.level != null && mc2.screen == null && this.state != BlockIn.Mode.DONE) {
          if (this.origin == null) {
-            this.origin = mc2.player.getBlockPos();
-            this.roofPosition = this.origin.up(2);
+            this.origin = mc2.player.blockPosition();
+            this.roofPosition = this.origin.above(2);
          }
 
          switch (this.state) {
@@ -130,14 +130,14 @@ public class BlockIn extends Module {
 
    private void performActionAlt() {
       this.wallPositions.clear();
-      Direction horizontalFacing = mc2.player.getHorizontalFacing();
+      Direction horizontalFacing = mc2.player.getDirection();
 
       for (int i = 0; i < 2; i++) {
-         this.wallPositions.add(this.origin.offset(horizontalFacing).up(i));
+         this.wallPositions.add(this.origin.relative(horizontalFacing).above(i));
 
          for (Direction direction : CARDINAL) {
             if (direction != horizontalFacing) {
-               this.wallPositions.add(this.origin.offset(direction).up(i));
+               this.wallPositions.add(this.origin.relative(direction).above(i));
             }
          }
       }
@@ -153,7 +153,7 @@ public class BlockIn extends Module {
       if (this.computeDistance() <= 0.15) {
          this.performAction(BlockIn.Mode.BUILD_WALLS);
       } else {
-         Vec3d eyePos = mc2.player.getEyePos();
+         Vec3 eyePos = mc2.player.getEyePosition();
          double d = this.origin.getX() + 0.5 - eyePos.x;
          double d2 = this.origin.getZ() + 0.5 - eyePos.z;
          float f = (float)(Math.atan2(d2, d) * 180.0 / Math.PI) - 90.0F;
@@ -195,17 +195,17 @@ public class BlockIn extends Module {
    }
 
    private void performActionSafe() {
-      if (!this.jumpStarted && mc2.player.isOnGround()) {
-         mc2.options.jumpKey.setPressed(true);
+      if (!this.jumpStarted && mc2.player.onGround()) {
+         mc2.options.keyJump.setDown(true);
          this.jumpStarted = true;
          this.jumpKeyHeld = true;
          this.placeTimer.reset();
       } else {
-         if (this.jumpKeyHeld && (!mc2.player.isOnGround() || this.placeTimer.hasElapsed(n))) {
+         if (this.jumpKeyHeld && (!mc2.player.onGround() || this.placeTimer.hasElapsed(n))) {
             this.performActionCustom();
          }
 
-         if (this.jumpStarted && !mc2.player.isOnGround()) {
+         if (this.jumpStarted && !mc2.player.onGround()) {
             this.performAction(BlockIn.Mode.RAISE_SUPPORT);
          }
       }
@@ -213,18 +213,18 @@ public class BlockIn extends Module {
 
    private void performActionCustom() {
       if (this.jumpKeyHeld) {
-         mc2.options.jumpKey.setPressed(false);
+         mc2.options.keyJump.setDown(false);
          this.jumpKeyHeld = false;
       }
    }
 
    private void performActionWithOffset() {
       if (this.isValidEx() && this.isValidAlt()) {
-         BlockPos pos = this.origin.offset(this.roofSupportDirection).up(2);
+         BlockPos pos = this.origin.relative(this.roofSupportDirection).above(2);
          if (!this.isValidBlock(pos)) {
             this.performAction(BlockIn.Mode.PLACE_ROOF);
          } else {
-            BlockIn.Entry entry = this.buildPlan(pos, this.origin.offset(this.roofSupportDirection).up(), Direction.UP);
+            BlockIn.Entry entry = this.buildPlan(pos, this.origin.relative(this.roofSupportDirection).above(), Direction.UP);
             if (entry == null) {
                this.performAction(BlockIn.Mode.PLACE_ROOF);
             } else {
@@ -236,13 +236,13 @@ public class BlockIn extends Module {
 
    private void performActionByIndex() {
       if (this.roofPosition == null) {
-         this.roofPosition = this.origin.up(2);
+         this.roofPosition = this.origin.above(2);
       }
 
       if (!this.isValidBlock(this.roofPosition)) {
          this.performActionV2();
-      } else if (mc2.player.isOnGround() && this.jumpStarted && this.isValidEx() && this.isValidAlt()) {
-         BlockIn.Entry entry = this.buildPlan(this.roofPosition, this.origin.offset(this.roofSupportDirection).up(2), this.roofSupportDirection.getOpposite());
+      } else if (mc2.player.onGround() && this.jumpStarted && this.isValidEx() && this.isValidAlt()) {
+         BlockIn.Entry entry = this.buildPlan(this.roofPosition, this.origin.relative(this.roofSupportDirection).above(2), this.roofSupportDirection.getOpposite());
          if (entry == null) {
             this.performActionV2();
          } else {
@@ -277,7 +277,7 @@ public class BlockIn extends Module {
    }
 
    private Direction getDirection() {
-      Direction horizontalFacing = mc2.player.getHorizontalFacing();
+      Direction horizontalFacing = mc2.player.getDirection();
 
       for (int i = 2; i >= 1; i--) {
          if (this.isValid(horizontalFacing, i)) {
@@ -295,8 +295,8 @@ public class BlockIn extends Module {
    }
 
    private boolean isValid(Direction direction, int n2) {
-      BlockPos pos = this.origin.offset(direction);
-      return !mc2.world.getBlockState(pos).isAir() && (n2 == 1 || !mc2.world.getBlockState(pos.up()).isAir());
+      BlockPos pos = this.origin.relative(direction);
+      return !mc2.level.getBlockState(pos).isAir() && (n2 == 1 || !mc2.level.getBlockState(pos.above()).isAir());
    }
 
    private BlockIn.Entry buildPlan(BlockPos pos, BlockPos pos2, Direction direction) {
@@ -309,7 +309,7 @@ public class BlockIn extends Module {
       }
 
       for (Direction direction2 : columnTargets) {
-         BlockPos pos3 = pos.offset(direction2.getOpposite());
+         BlockPos pos3 = pos.relative(direction2.getOpposite());
          if (this.isValidBlockEx(pos3)) {
             return new BlockIn.Entry(pos, pos3, direction2, RotationManager.getRotationToBlockFace(pos3, direction2));
          }
@@ -331,28 +331,28 @@ public class BlockIn extends Module {
 
    @EventTarget
    public void onMinecraftClient(MinecraftClientEvent minecraftClientEvent) {
-      if (this.placement != null && mc2.player != null && mc2.world != null && mc2.interactionManager != null) {
+      if (this.placement != null && mc2.player != null && mc2.level != null && mc2.gameMode != null) {
          int n2 = this.computeInt();
          if (n2 == -1) {
             this.performActionV2();
          } else {
             Rotation currentRotation = RotationManager.getCurrentRotation();
             if (currentRotation != null) {
-               BlockLookUtils.vector = mc2.player.getEyePos();
+               BlockLookUtils.vector = mc2.player.getEyePosition();
                BlockHitResult hitResult = BlockLookUtils.raycast(currentRotation.yaw, currentRotation.pitch, BlockLookUtils::isValidBlock);
-               if (hitResult != null && this.placement.support.equals(hitResult.getBlockPos()) && this.placement.face == hitResult.getSide()) {
-                  int selectedSlot = mc2.player.getInventory().selectedSlot;
+               if (hitResult != null && this.placement.support.equals(hitResult.getBlockPos()) && this.placement.face == hitResult.getDirection()) {
+                  int selectedSlot = mc2.player.getInventory().selected;
                   BlockPos target = this.placement.target;
-                  mc2.player.getInventory().selectedSlot = n2;
+                  mc2.player.getInventory().selected = n2;
 
                   boolean flag;
                   try {
-                     flag = mc2.interactionManager.interactBlock(mc2.player, Hand.MAIN_HAND, hitResult).isAccepted();
+                     flag = mc2.gameMode.useItemOn(mc2.player, InteractionHand.MAIN_HAND, hitResult).consumesAction();
                      if (flag) {
-                        mc2.player.swingHand(Hand.MAIN_HAND);
+                        mc2.player.swing(InteractionHand.MAIN_HAND);
                      }
                   } finally {
-                     mc2.player.getInventory().selectedSlot = selectedSlot;
+                     mc2.player.getInventory().selected = selectedSlot;
                   }
 
                   if (flag) {
@@ -412,7 +412,7 @@ public class BlockIn extends Module {
 
    private int computeInt() {
       for (int i = 0; i < 9; i++) {
-         if (isValidItem(mc2.player.getInventory().getStack(i))) {
+         if (isValidItem(mc2.player.getInventory().getItem(i))) {
             return i;
          }
       }
@@ -435,13 +435,13 @@ public class BlockIn extends Module {
    }
 
    private boolean isValidBlock(BlockPos pos) {
-      BlockState blockState = mc2.world.getBlockState(pos);
-      return blockState.isAir() || blockState.isOf(Blocks.WATER) || blockState.isOf(Blocks.LAVA);
+      BlockState blockState = mc2.level.getBlockState(pos);
+      return blockState.isAir() || blockState.is(Blocks.WATER) || blockState.is(Blocks.LAVA);
    }
 
    private boolean isValidBlockEx(BlockPos pos) {
-      BlockState blockState = mc2.world.getBlockState(pos);
-      return !blockState.isAir() && !blockState.isOf(Blocks.WATER) && !blockState.isOf(Blocks.LAVA);
+      BlockState blockState = mc2.level.getBlockState(pos);
+      return !blockState.isAir() && !blockState.is(Blocks.WATER) && !blockState.is(Blocks.LAVA);
    }
 
    private record Entry(BlockPos target, BlockPos support, Direction face, Rotation rotation) {

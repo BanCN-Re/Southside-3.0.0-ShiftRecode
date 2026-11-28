@@ -18,16 +18,16 @@ import dev.southside.utils.ModeValue;
 import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Stream;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.PotionContentsComponent;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
-import net.minecraft.potion.Potions;
-import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.alchemy.PotionContents;
+import net.minecraft.world.item.alchemy.Potions;
 
 public class AutoOffhand extends Module {
    private static final List<Item> THROWABLE_PRIORITY = List.of(Items.SNOWBALL, Items.EGG);
@@ -55,8 +55,8 @@ public class AutoOffhand extends Module {
 
    @EventTarget
    public void onForward(ForwardEvent forwardEvent) {
-      if (this.sprintBlocked && mc2.player != null && (!mc2.options.jumpKey.isPressed() || !mc2.player.isOnGround())) {
-         mc2.options.sprintKey.setPressed(false);
+      if (this.sprintBlocked && mc2.player != null && (!mc2.options.keyJump.isDown() || !mc2.player.onGround())) {
+         mc2.options.keySprint.setDown(false);
          mc2.player.setSprinting(false);
          forwardEvent.setSprint(false);
       }
@@ -73,16 +73,16 @@ public class AutoOffhand extends Module {
    public void onX(XEvent xevent) {
       if (xevent.getPhase() == Stage.PRE
          && mc2.player != null
-         && mc2.world != null
-         && mc2.getNetworkHandler() != null
-         && !mc2.player.isDead()
-         && !(mc2.currentScreen instanceof InventoryScreen)) {
-         if (mc2.player.isUsingItem() || mc2.player.handSwinging || mc2.options.useKey.isPressed()) {
+         && mc2.level != null
+         && mc2.getConnection() != null
+         && !mc2.player.isDeadOrDying()
+         && !(mc2.screen instanceof InventoryScreen)) {
+         if (mc2.player.isUsingItem() || mc2.player.swinging || mc2.options.keyUse.isDown()) {
             this.swapCooldownTicks = 4;
          } else if (this.swapCooldownTicks > 0) {
             this.swapCooldownTicks--;
          } else {
-            ItemStack offHandStack = mc2.player.getOffHandStack();
+            ItemStack offHandStack = mc2.player.getOffhandItem();
             if (mc2.player.getHealth() + mc2.player.getAbsorptionAmount() <= ((Number)this.minHealth.getValue()).doubleValue()) {
                this.performAction(offHandStack);
             } else {
@@ -123,13 +123,13 @@ public class AutoOffhand extends Module {
    }
 
    private int computeInt() {
-      ItemStack stack = Stream.<ItemStack>concat(mc2.player.getInventory().main.stream(), mc2.player.getInventory().armor.stream())
+      ItemStack stack = Stream.<ItemStack>concat(mc2.player.getInventory().items.stream(), mc2.player.getInventory().armor.stream())
          .filter(InventoryUtils::isValidItemAlt)
          .max(Comparator.comparingInt(ItemStack::getCount))
          .orElse(null);
       if (stack != null) {
          for (int i = 0; i < 9; i++) {
-            if (mc2.player.getInventory().getStack(i) == stack) {
+            if (mc2.player.getInventory().getItem(i) == stack) {
                return i;
             }
          }
@@ -147,7 +147,7 @@ public class AutoOffhand extends Module {
 
    private int computeIntEx() {
       for (int i = 8; i >= 0; i--) {
-         if (isValidItemAlt(mc2.player.getInventory().getStack(i))) {
+         if (isValidItemAlt(mc2.player.getInventory().getItem(i))) {
             return i;
          }
       }
@@ -157,7 +157,7 @@ public class AutoOffhand extends Module {
 
    private int computeInt(Item item) {
       for (int i = 0; i < 9; i++) {
-         ItemStack stack = mc2.player.getInventory().getStack(i);
+         ItemStack stack = mc2.player.getInventory().getItem(i);
          if (!stack.isEmpty() && stack.getItem() == item) {
             return i;
          }
@@ -176,7 +176,7 @@ public class AutoOffhand extends Module {
       int min_value = Integer.MIN_VALUE;
 
       for (int i = 0; i < 9; i++) {
-         ItemStack stack = mc2.player.getInventory().getStack(i);
+         ItemStack stack = mc2.player.getInventory().getItem(i);
          if (isValidItemEx(stack)) {
             int n3 = computeInt(stack);
             if (n3 > min_value) {
@@ -198,8 +198,8 @@ public class AutoOffhand extends Module {
    private static boolean isValidItemEx(ItemStack stack) {
       Item item = stack.getItem();
       if (!stack.isEmpty() && (item == Items.POTION || item == Items.SPLASH_POTION || item == Items.LINGERING_POTION)) {
-         PotionContentsComponent orDefault = (PotionContentsComponent)stack.getOrDefault(DataComponentTypes.POTION_CONTENTS, PotionContentsComponent.DEFAULT);
-         return orDefault.matches(Potions.HEALING) || orDefault.matches(Potions.STRONG_HEALING);
+         PotionContents orDefault = (PotionContents)stack.getOrDefault(DataComponents.POTION_CONTENTS, PotionContents.EMPTY);
+         return orDefault.is(Potions.HEALING) || orDefault.is(Potions.STRONG_HEALING);
       } else {
          return false;
       }
@@ -220,17 +220,17 @@ public class AutoOffhand extends Module {
    }
 
    private void sendPacket(int n) {
-      if (n >= 0 && n < 9 && mc2.interactionManager != null && mc2.player.networkHandler != null) {
+      if (n >= 0 && n < 9 && mc2.gameMode != null && mc2.player.connection != null) {
          if (!Southside.INSTANCE.getModuleManager().getModule(Scaffold.class).isEnabled()) {
             this.sprintBlocked = true;
          }
 
-         if (!mc2.player.lastSprinting) {
-            ItemStack stack = mc2.player.getInventory().getStack(n);
-            if (stack.isEmpty() || !ItemStack.areItemsEqual(stack, mc2.player.getOffHandStack())) {
-               int syncId = mc2.player.playerScreenHandler.syncId;
-               mc2.interactionManager.clickSlot(syncId, n + 36, 40, SlotActionType.SWAP, mc2.player);
-               mc2.player.networkHandler.sendPacket(new CloseHandledScreenC2SPacket(syncId));
+         if (!mc2.player.wasSprinting) {
+            ItemStack stack = mc2.player.getInventory().getItem(n);
+            if (stack.isEmpty() || !ItemStack.isSameItem(stack, mc2.player.getOffhandItem())) {
+               int syncId = mc2.player.inventoryMenu.containerId;
+               mc2.gameMode.handleInventoryMouseClick(syncId, n + 36, 40, ClickType.SWAP, mc2.player);
+               mc2.player.connection.send(new ServerboundContainerClosePacket(syncId));
                this.swapCooldownTicks = Math.max(this.swapCooldownTicks, 3);
             }
          }

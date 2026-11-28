@@ -1,26 +1,27 @@
 package dev.southside.utils;
 
 import com.google.gson.annotations.SerializedName;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.PoseStack.Pose;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.EndTick;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.client.util.math.MatrixStack.Entry;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.Direction.Axis;
-import net.minecraft.util.shape.VoxelShape;
+import java.util.concurrent.atomic.AtomicBoolean;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction.Axis;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 
@@ -32,11 +33,20 @@ public final class RainDropEffect {
    private static final int DEFAULT_INT = 235;
    private static final int DEFAULT_INT_VALUE = 190;
    private static final List<RainDropEffect.Inner> inners = new ArrayList<>();
+   private static final AtomicBoolean REGISTERED = new AtomicBoolean(false);
 
    private RainDropEffect() {
    }
 
+   public static void register() {
+      if (REGISTERED.compareAndSet(false, true)) {
+         NeoForge.EVENT_BUS.addListener(RainDropEffect::onClientTick);
+         NeoForge.EVENT_BUS.addListener(RainDropEffect::onAfterEntities);
+      }
+   }
+
    public static void onMouseClick(double x, double y, double z) {
+      register();
       inners.add(new RainDropEffect.Inner(x, y, z));
    }
 
@@ -44,14 +54,18 @@ public final class RainDropEffect {
       inners.clear();
    }
 
+   private static void onClientTick(ClientTickEvent.Post event) {
+      performAction();
+   }
+
    private static void performAction() {
       if (!inners.isEmpty()) {
-         ClientWorld world = MinecraftClient.getInstance().world;
+         ClientLevel world = Minecraft.getInstance().level;
          long now = System.currentTimeMillis();
-         Iterator it = inners.iterator();
+         Iterator<RainDropEffect.Inner> it = inners.iterator();
 
          while (it.hasNext()) {
-            RainDropEffect.Inner inner = (RainDropEffect.Inner)it.next();
+            RainDropEffect.Inner inner = it.next();
             if (inner.resting) {
                if (now >= inner.expiresAt) {
                   it.remove();
@@ -60,14 +74,14 @@ public final class RainDropEffect {
                it.remove();
             } else {
                inner.y -= 0.055;
-               BlockPos pos = BlockPos.ofFloored(inner.x, inner.y - 0.001, inner.z);
+               BlockPos pos = BlockPos.containing(inner.x, inner.y - 0.001, inner.z);
                BlockState blockState = world.getBlockState(pos);
                VoxelShape collisionShape = blockState.getCollisionShape(world, pos);
                if (!collisionShape.isEmpty()) {
-                  inner.y = pos.getY() + collisionShape.getMax(Axis.Y) + 0.012;
+                  inner.y = pos.getY() + collisionShape.max(Axis.Y) + 0.012;
                   inner.resting = true;
                   inner.expiresAt = now + 60000L;
-               } else if (inner.y < world.getBottomY() - 1.0) {
+               } else if (inner.y < world.getMinY() - 1.0) {
                   it.remove();
                }
             }
@@ -75,62 +89,55 @@ public final class RainDropEffect {
       }
    }
 
-   private static void render(WorldRenderContext renderContext) {
+   private static void onAfterEntities(RenderLevelStageEvent.AfterEntities event) {
       if (!inners.isEmpty()) {
-         VertexConsumerProvider vertexConsumers = renderContext.consumers();
-         if (vertexConsumers != null) {
-            Camera camera = renderContext.camera();
-            Vec3d pos = camera.getPos();
-            Quaternionf rotation = camera.getRotation();
-            MatrixStack matrices = renderContext.matrixStack();
-            if (matrices == null) {
-               matrices = new MatrixStack();
+         Minecraft mc = Minecraft.getInstance();
+         BufferSource vertexConsumers = mc.renderBuffers().bufferSource();
+         Camera camera = mc.gameRenderer.getMainCamera();
+         Vec3 pos = camera.position();
+         Quaternionf rotation = camera.rotation();
+         PoseStack matrices = event.getPoseStack();
+         RenderType renderType = RenderTypes.debugQuads();
+         VertexConsumer buffer = vertexConsumers.getBuffer(renderType);
+         Matrix4f positionMatrix = matrices.last().pose();
+         boolean flag = Math.abs(positionMatrix.m30() + pos.x) < 0.5 && Math.abs(positionMatrix.m31() + pos.y) < 0.5 && Math.abs(positionMatrix.m32() + pos.z) < 0.5;
+         double d = flag ? 0.0 : pos.x;
+         double d2 = flag ? 0.0 : pos.y;
+         double d3 = flag ? 0.0 : pos.z;
+
+         for (RainDropEffect.Inner inner : inners) {
+            matrices.pushPose();
+            matrices.translate(inner.x - d, inner.y - d2, inner.z - d3);
+            if (inner.resting) {
+               performActionEx(buffer, matrices.last(), 0.055F, 190);
+            } else {
+               matrices.mulPose(rotation);
+               performAction(buffer, matrices.last(), 0.032F, 235);
             }
 
-            VertexConsumer buffer = vertexConsumers.getBuffer(RenderLayer.getDebugQuads());
-            Matrix4f positionMatrix = matrices.peek().getPositionMatrix();
-            boolean flag = Math.abs(positionMatrix.m30() + pos.x) < 0.5 && Math.abs(positionMatrix.m31() + pos.y) < 0.5 && Math.abs(positionMatrix.m32() + pos.z) < 0.5;
-            double d = flag ? 0.0 : pos.x;
-            double d2 = flag ? 0.0 : pos.y;
-            double d3 = flag ? 0.0 : pos.z;
-
-            for (RainDropEffect.Inner inner : inners) {
-               matrices.push();
-               matrices.translate(inner.x - d, inner.y - d2, inner.z - d3);
-               if (inner.resting) {
-                  performActionEx(buffer, matrices.peek(), 0.055F, 190);
-               } else {
-                  matrices.multiply(rotation);
-                  performAction(buffer, matrices.peek(), 0.032F, 235);
-               }
-
-               matrices.pop();
-            }
+            matrices.popPose();
          }
+
+         vertexConsumers.endBatch(renderType);
       }
    }
 
-   private static void performAction(VertexConsumer consumer, Entry entry, float f, int n) {
+   private static void performAction(VertexConsumer consumer, Pose entry, float f, int n) {
       color(consumer, entry, -f, -f, 0.0F, n);
       color(consumer, entry, f, -f, 0.0F, n);
       color(consumer, entry, f, f, 0.0F, n);
       color(consumer, entry, -f, f, 0.0F, n);
    }
 
-   private static void performActionEx(VertexConsumer consumer, Entry entry, float f, int n) {
+   private static void performActionEx(VertexConsumer consumer, Pose entry, float f, int n) {
       color(consumer, entry, -f, 0.0F, -f, n);
       color(consumer, entry, f, 0.0F, -f, n);
       color(consumer, entry, f, 0.0F, f, n);
       color(consumer, entry, -f, 0.0F, f, n);
    }
 
-   private static void color(VertexConsumer consumer, Entry entry, float f, float f2, float f3, int n) {
-      consumer.vertex(entry, f, f2, f3).color(255, 255, 255, n);
-   }
-
-   static {
-      ClientTickEvents.END_CLIENT_TICK.register((EndTick)client -> performAction());
-      WorldRenderEvents.AFTER_ENTITIES.register(RainDropEffect::render);
+   private static void color(VertexConsumer consumer, Pose entry, float f, float f2, float f3, int n) {
+      consumer.addVertex(entry, f, f2, f3).setColor(255, 255, 255, n);
    }
 
    private static final class Inner {

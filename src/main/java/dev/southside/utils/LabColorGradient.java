@@ -4,7 +4,7 @@ import com.google.gson.annotations.SerializedName;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
 
 public class LabColorGradient {
    public static class Inner {
@@ -49,7 +49,7 @@ public class LabColorGradient {
       }
 
       public int computeInt(double d) {
-         double clamped = MathHelper.clamp(d, 0.0, 1.0);
+         double clamped = Mth.clamp(d, 0.0, 1.0);
          int n = this.numColors - 1;
          int n2 = (int)Math.floor(Math.max(0.0, clamped * n - 0.001));
          float f = (float)((clamped - (double)n2 / n) * n);
@@ -112,7 +112,7 @@ public class LabColorGradient {
          int[] intListEx = this.getIntListEx(floats[2], floats[1], floats[0]);
 
          for (int i = 0; i < 3; i++) {
-            intListEx[i] = MathHelper.clamp(intListEx[i], 0, 255);
+            intListEx[i] = Mth.clamp(intListEx[i], 0, 255);
          }
 
          return new Color(intListEx[0], intListEx[1], intListEx[2]);

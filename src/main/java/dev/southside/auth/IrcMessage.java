@@ -13,9 +13,9 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 public class IrcMessage {
    @SerializedName("content")
@@ -62,8 +62,8 @@ public class IrcMessage {
       return getIrcMessage(IrcTextContent.INSTANCE);
    }
 
-   public Text getTextEx() {
-      MutableText text = MutableText.of(this.content.getTextContent()).setStyle(this.style.getStyle());
+   public Component getTextEx() {
+      MutableComponent text = MutableComponent.create(this.content.getTextContent()).setStyle(this.style.getStyle());
 
       for (IrcMessage ircMessage : this.children) {
          text.append(ircMessage.getTextEx());
@@ -108,7 +108,7 @@ public class IrcMessage {
       return this.content;
    }
 
-   public IrcMessage getIrcMessage(Formatting formatting) {
+   public IrcMessage getIrcMessage(ChatFormatting formatting) {
       this.getIrcMessage2(this.getStyle().getIrcTextStyleEx(formatting));
       return this;
    }
@@ -151,7 +151,7 @@ public class IrcMessage {
       return sb.toString();
    }
 
-   public IrcMessage getIrcMessage(Formatting... formattingArray) {
+   public IrcMessage getIrcMessage(ChatFormatting... formattingArray) {
       this.getIrcMessage2(this.getStyle().getIrcTextStyle(formattingArray));
       return this;
    }

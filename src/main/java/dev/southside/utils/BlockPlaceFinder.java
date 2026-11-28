@@ -6,20 +6,20 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.block.Block;
-import net.minecraft.block.Blocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
 
 public class BlockPlaceFinder implements IMinecraft {
-   public boolean isValid(Vec3d vec, BlockPos pos, BlockPos pos2) {
-      return this.computeFloat(vec, pos2) > mc.player.getBlockInteractionRange() || pos2.getY() >= pos.getY();
+   public boolean isValid(Vec3 vec, BlockPos pos, BlockPos pos2) {
+      return this.computeFloat(vec, pos2) > mc.player.blockInteractionRange() || pos2.getY() >= pos.getY();
    }
 
    public boolean isValidBlock(BlockPos pos) {
-      Block block = mc.world.getBlockState(pos).getBlock();
+      Block block = mc.level.getBlockState(pos).getBlock();
       return !Arrays.asList(
             Blocks.ANVIL,
             Blocks.AIR,
@@ -38,7 +38,7 @@ public class BlockPlaceFinder implements IMinecraft {
          .contains(block);
    }
 
-   public PosRecord getPosRecord(BlockPos pos, Vec3d vec) {
+   public PosRecord getPosRecord(BlockPos pos, Vec3 vec) {
       PosRecord posRecord = this.getPosRecord(pos);
       if (posRecord == null) {
          BlockPos pos2 = this.findBlockPos(vec);
@@ -54,15 +54,15 @@ public class BlockPlaceFinder implements IMinecraft {
          posRecord = new PosRecord(pos2, direction);
       }
 
-      return this.isAir(posRecord.getPos().offset(posRecord.getFacing())) ? posRecord : null;
+      return this.isAir(posRecord.getPos().relative(posRecord.getFacing())) ? posRecord : null;
    }
 
    public static double getSquaredDistance(BlockPos pos, BlockPos pos2) {
-      return pos2.getSquaredDistance(pos);
+      return pos2.distSqr(pos);
    }
 
-   public PosRecord getPosRecord(Vec3d vec, float f) {
-      BlockPos pos = BlockPos.ofFloored(vec);
+   public PosRecord getPosRecord(Vec3 vec, float f) {
+      BlockPos pos = BlockPos.containing(vec);
       if (!this.isAir(pos)) {
          return null;
       }
@@ -72,17 +72,17 @@ public class BlockPlaceFinder implements IMinecraft {
    }
 
    public static boolean isAir(PosRecord posRecord) {
-      return !mc.world.getBlockState(posRecord.getPos().offset(posRecord.getFacing())).isAir();
+      return !mc.level.getBlockState(posRecord.getPos().relative(posRecord.getFacing())).isAir();
    }
 
-   public float computeFloat(Vec3d vec, BlockPos pos) {
-      float f = (float)(vec.getX() - pos.getX());
-      float f2 = (float)(vec.getY() - pos.getY());
-      float f3 = (float)(vec.getZ() - pos.getZ());
-      return MathHelper.sqrt(f * f + f2 * f2 + f3 * f3);
+   public float computeFloat(Vec3 vec, BlockPos pos) {
+      float f = (float)(vec.x() - pos.getX());
+      float f2 = (float)(vec.y() - pos.getY());
+      float f3 = (float)(vec.z() - pos.getZ());
+      return Mth.sqrt(f * f + f2 * f2 + f3 * f3);
    }
 
-   public Map<BlockPos, Block> buildMap(Vec3d vec) {
+   public Map<BlockPos, Block> buildMap(Vec3 vec) {
       HashMap map = new HashMap();
       if (vec == null) {
          return map;
@@ -91,7 +91,7 @@ public class BlockPlaceFinder implements IMinecraft {
       for (int i = 5; i >= -4; i--) {
          for (int j = 5; j >= -4; j--) {
             for (int k = 5; k >= -4; k--) {
-               BlockPos pos = new BlockPos((int)vec.getX() + i, (int)vec.getY() + j, (int)vec.getZ() + k);
+               BlockPos pos = new BlockPos((int)vec.x() + i, (int)vec.y() + j, (int)vec.z() + k);
                Block block = this.getBlock(pos);
                if (block != null) {
                   map.put(pos, block);
@@ -104,25 +104,25 @@ public class BlockPlaceFinder implements IMinecraft {
    }
 
    public static double getSquaredDistance(BlockPos pos, PosRecord posRecord) {
-      return posRecord.getPos().getSquaredDistance(pos);
+      return posRecord.getPos().distSqr(pos);
    }
 
    public PosRecord getPosRecord(BlockPos pos) {
-      if (this.isValidBlock(pos.add(-1, 0, 0))) {
-         return new PosRecord(pos.add(-1, 0, 0), Direction.EAST);
-      } else if (this.isValidBlock(pos.add(1, 0, 0))) {
-         return new PosRecord(pos.add(1, 0, 0), Direction.WEST);
-      } else if (this.isValidBlock(pos.add(0, 0, 1))) {
-         return new PosRecord(pos.add(0, 0, 1), Direction.NORTH);
-      } else if (this.isValidBlock(pos.add(0, 0, -1))) {
-         return new PosRecord(pos.add(0, 0, -1), Direction.SOUTH);
+      if (this.isValidBlock(pos.offset(-1, 0, 0))) {
+         return new PosRecord(pos.offset(-1, 0, 0), Direction.EAST);
+      } else if (this.isValidBlock(pos.offset(1, 0, 0))) {
+         return new PosRecord(pos.offset(1, 0, 0), Direction.WEST);
+      } else if (this.isValidBlock(pos.offset(0, 0, 1))) {
+         return new PosRecord(pos.offset(0, 0, 1), Direction.NORTH);
+      } else if (this.isValidBlock(pos.offset(0, 0, -1))) {
+         return new PosRecord(pos.offset(0, 0, -1), Direction.SOUTH);
       } else {
-         return this.isValidBlock(pos.add(0, -1, 0)) ? new PosRecord(pos.add(0, -1, 0), Direction.UP) : null;
+         return this.isValidBlock(pos.offset(0, -1, 0)) ? new PosRecord(pos.offset(0, -1, 0), Direction.UP) : null;
       }
    }
 
-   public BlockPos findBlockPos(Vec3d vec) {
-      BlockPos pos = BlockPos.ofFloored(vec);
+   public BlockPos findBlockPos(Vec3 vec) {
+      BlockPos pos = BlockPos.containing(vec);
       ArrayList<BlockPos> list = new ArrayList<>();
 
       for (BlockPos pos2 : this.buildMap(vec).keySet()) {
@@ -137,16 +137,16 @@ public class BlockPlaceFinder implements IMinecraft {
    }
 
    public boolean isAir(BlockPos pos) {
-      return mc.world != null && mc.world.getBlockState(pos).isAir();
+      return mc.level != null && mc.level.getBlockState(pos).isAir();
    }
 
    public Block getBlock(BlockPos pos) {
-      return mc.world.getBlockState(pos).getBlock();
+      return mc.level.getBlockState(pos).getBlock();
    }
 
-   public Direction getDirection(BlockPos pos, Vec3d vec) {
+   public Direction getDirection(BlockPos pos, Vec3 vec) {
       ArrayList<PosRecord> list = new ArrayList<>();
-      BlockPos pos2 = new BlockPos((int)Math.floor(vec.getX()), (int)Math.floor(vec.getY()), (int)Math.floor(vec.getZ()));
+      BlockPos pos2 = new BlockPos((int)Math.floor(vec.x()), (int)Math.floor(vec.y()), (int)Math.floor(vec.z()));
       if (this.isAir(pos.east()) && !pos.east().equals(pos2)) {
          list.add(new PosRecord(pos.east(), Direction.EAST));
       }

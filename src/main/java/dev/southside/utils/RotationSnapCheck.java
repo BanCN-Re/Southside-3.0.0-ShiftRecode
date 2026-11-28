@@ -2,7 +2,7 @@ package dev.southside.utils;
 
 import dev.southside.anticheat.player.PlayerData;
 import java.util.LinkedList;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.player.Player;
 
 public class RotationSnapCheck implements IHackerPlayerCheck {
    private static final double DEFAULT_DOUBLE = 35.0;
@@ -19,9 +19,9 @@ public class RotationSnapCheck implements IHackerPlayerCheck {
 
    @Override
    public void checkPlayer(PlayerData data) {
-      PlayerEntity player = data.getPlayer();
-      int age = player.age;
-      float yaw = player.getYaw();
+      Player player = data.getPlayer();
+      int age = player.tickCount;
+      float yaw = player.getYRot();
       LinkedList yawHistory = data.getYawHistory();
       yawHistory.addLast(yaw);
       if (yawHistory.size() > 10) {

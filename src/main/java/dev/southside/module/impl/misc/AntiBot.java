@@ -8,16 +8,16 @@ import dev.southside.module.Module;
 import dev.southside.module.values.BooleanValue;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 public class AntiBot extends Module {
    public static final BooleanValue checkShop = new BooleanValue("Check Shop", true);
    public static final BooleanValue checkInvisible = new BooleanValue("Check Invisible", true);
    public static final BooleanValue checkLatestBot = new BooleanValue("Check LatestBot", true);
-   private static final List<PlayerEntity> exclude = new ArrayList<>();
+   private static final List<Player> exclude = new ArrayList<>();
 
    @Override
    public void onDisable() {
@@ -33,8 +33,8 @@ public class AntiBot extends Module {
          return false;
       }
 
-      if (entity instanceof PlayerEntity player) {
-         if (player.getGameProfile().getName().isEmpty() && (Boolean)checkShop.getValue()) {
+      if (entity instanceof Player player) {
+         if (player.getGameProfile().name().isEmpty() && (Boolean)checkShop.getValue()) {
             return true;
          }
 
@@ -52,9 +52,9 @@ public class AntiBot extends Module {
                }
             }
 
-            boolean flag2 = player.getMainHandStack().isEmpty() && player.getOffHandStack().isEmpty();
+            boolean flag2 = player.getMainHandItem().isEmpty() && player.getOffhandItem().isEmpty();
             if (flag && flag2) {
-               float f = Math.abs(MathHelper.wrapDegrees(player.getYaw()));
+               float f = Math.abs(Mth.wrapDegrees(player.getYRot()));
                if (f <= 0.0F || Math.abs(f - 90.0F) <= 0.0F || Math.abs(f - 180.0F) <= 0.0F) {
                   return true;
                }

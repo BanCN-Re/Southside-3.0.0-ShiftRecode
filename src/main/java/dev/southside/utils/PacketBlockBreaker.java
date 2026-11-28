@@ -1,14 +1,14 @@
 package dev.southside.utils;
 
 import com.google.gson.annotations.SerializedName;
-import net.minecraft.block.BlockState;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 public final class PacketBlockBreaker implements IMinecraft {
@@ -32,12 +32,12 @@ public final class PacketBlockBreaker implements IMinecraft {
    private boolean swung;
 
    private static boolean isValid() {
-      return MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null;
+      return Minecraft.getInstance() != null && Minecraft.getInstance().player != null && Minecraft.getInstance().level != null;
    }
 
    private void sendSequencedPacket(Action action, BlockPos pos, Direction direction) {
-      if (mc.player != null && mc.interactionManager != null && mc.world != null) {
-         mc.interactionManager.sendSequencedPacket(mc.world, n -> new PlayerActionC2SPacket(action, pos, direction, n));
+      if (mc.player != null && mc.gameMode != null && mc.level != null) {
+         mc.gameMode.startPrediction(mc.level, n -> new ServerboundPlayerActionPacket(action, pos, direction, n));
       }
    }
 
@@ -46,17 +46,17 @@ public final class PacketBlockBreaker implements IMinecraft {
    }
 
    public boolean isValid(BlockPos pos, Direction direction, long l, @Nullable PacketBlockBreaker.Inner inner) {
-      if (isValid() && mc.interactionManager != null && pos != null && direction != null) {
+      if (isValid() && mc.gameMode != null && pos != null && direction != null) {
          if (System.currentTimeMillis() < this.nextBreakTime) {
             return false;
          }
 
-         ClientPlayerEntity player = mc.player;
+         LocalPlayer player = mc.player;
          if (player == null) {
             return false;
          }
 
-         BlockState blockState = mc.world.getBlockState(pos);
+         BlockState blockState = mc.level.getBlockState(pos);
          if (blockState.isAir()) {
             return false;
          }
@@ -69,7 +69,7 @@ public final class PacketBlockBreaker implements IMinecraft {
             this.performAction();
          }
 
-         this.targetPos = pos.toImmutable();
+         this.targetPos = pos.immutable();
          this.targetFace = direction;
          this.progress = 0.0F;
          this.breaking = true;
@@ -78,9 +78,9 @@ public final class PacketBlockBreaker implements IMinecraft {
          this.minimumCooldownMillis = getDurationMs(player);
          this.swung = false;
          this.sendSequencedPacket(Action.START_DESTROY_BLOCK, this.targetPos, this.targetFace);
-         float f = blockState.calcBlockBreakingDelta(player, player.clientWorld, this.targetPos);
-         if (player.getAbilities().creativeMode || f >= 1.0F) {
-            player.swingHand(Hand.MAIN_HAND);
+         float f = blockState.getDestroyProgress(player, player.clientLevel, this.targetPos);
+         if (player.getAbilities().instabuild || f >= 1.0F) {
+            player.swing(InteractionHand.MAIN_HAND);
             this.swung = true;
             this.progress = 1.0F;
             this.performAction(blockState);
@@ -95,11 +95,11 @@ public final class PacketBlockBreaker implements IMinecraft {
    public void performAction() {
       if (this.breaking && this.targetPos != null && this.targetFace != null && mc.player != null) {
          if (!this.swung && mc.player != null) {
-            mc.player.swingHand(Hand.MAIN_HAND);
+            mc.player.swing(InteractionHand.MAIN_HAND);
          }
 
          this.sendSequencedPacket(Action.ABORT_DESTROY_BLOCK, this.targetPos, this.targetFace);
-         mc.world.setBlockBreakingInfo(mc.player.getId(), this.targetPos, -1);
+         mc.level.destroyBlockProgress(mc.player.getId(), this.targetPos, -1);
          this.reset();
       }
 
@@ -118,25 +118,25 @@ public final class PacketBlockBreaker implements IMinecraft {
       return this.breaking;
    }
 
-   private static long getDurationMs(ClientPlayerEntity player) {
-      return player.getAbilities().creativeMode ? 50L : 250L;
+   private static long getDurationMs(LocalPlayer player) {
+      return player.getAbilities().instabuild ? 50L : 250L;
    }
 
    public void performActionEx() {
       if (this.breaking && isValid() && this.targetPos != null && this.targetFace != null) {
-         BlockState blockState = mc.world.getBlockState(this.targetPos);
-         ClientPlayerEntity player = mc.player;
-         if (player == null || mc.interactionManager == null) {
+         BlockState blockState = mc.level.getBlockState(this.targetPos);
+         LocalPlayer player = mc.player;
+         if (player == null || mc.gameMode == null) {
             this.performAction();
          } else if (blockState.isAir()) {
             this.performAction();
          } else {
-            float f = blockState.calcBlockBreakingDelta(player, player.clientWorld, this.targetPos);
+            float f = blockState.getDestroyProgress(player, player.clientLevel, this.targetPos);
             if (!(f <= 0.0F)) {
-               player.swingHand(Hand.MAIN_HAND);
+               player.swing(InteractionHand.MAIN_HAND);
                this.swung = true;
                this.progress += f;
-               mc.world.setBlockBreakingInfo(player.getId(), this.targetPos, (int)(this.progress * 10.0F) - 1);
+               mc.level.destroyBlockProgress(player.getId(), this.targetPos, (int)(this.progress * 10.0F) - 1);
                if (this.progress >= 1.0F) {
                   this.performAction(blockState);
                }
@@ -146,15 +146,15 @@ public final class PacketBlockBreaker implements IMinecraft {
    }
 
    private void performAction(BlockState state) {
-      if (mc.player != null && mc.interactionManager != null && this.targetPos != null && this.targetFace != null) {
+      if (mc.player != null && mc.gameMode != null && this.targetPos != null && this.targetFace != null) {
          if (!this.swung && mc.player != null) {
-            mc.player.swingHand(Hand.MAIN_HAND);
+            mc.player.swing(InteractionHand.MAIN_HAND);
             this.swung = true;
          }
 
          this.sendSequencedPacket(Action.STOP_DESTROY_BLOCK, this.targetPos, this.targetFace);
-         mc.interactionManager.breakBlock(this.targetPos);
-         mc.world.setBlockBreakingInfo(mc.player.getId(), this.targetPos, -1);
+         mc.gameMode.destroyBlock(this.targetPos);
+         mc.level.destroyBlockProgress(mc.player.getId(), this.targetPos, -1);
          this.reset();
          if (this.listener != null) {
             this.listener.updateBlock(this.targetPos, state);

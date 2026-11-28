@@ -4,13 +4,13 @@ import dev.southside.Southside;
 import dev.southside.event.TransferOrigin;
 import dev.southside.event.events.DirectionEvent;
 import java.util.concurrent.LinkedBlockingQueue;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.multiplayer.ConnectScreen;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.common.KeepAliveC2SPacket;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.ConnectScreen;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
 
 public final class ServerPacketManager {
-   public static MinecraftClient mc = MinecraftClient.getInstance();
+   public static Minecraft mc = Minecraft.getInstance();
    public static boolean active = false;
    public static LinkedBlockingQueue<Object> linkedBlockingQueue = new LinkedBlockingQueue<>();
    public static int count;
@@ -24,7 +24,7 @@ public final class ServerPacketManager {
    }
 
    public static boolean shouldHandlePacket(Packet<?> packet) {
-      if (mc.currentScreen instanceof ConnectScreen) {
+      if (mc.screen instanceof ConnectScreen) {
          clear();
          return false;
       }
@@ -44,7 +44,7 @@ public final class ServerPacketManager {
 
    public static void performActionEx() {
       if (active) {
-         linkedBlockingQueue.add(new KeepAliveC2SPacket(DEFAULT_LONG));
+         linkedBlockingQueue.add(new ServerboundKeepAlivePacket(DEFAULT_LONG));
       }
    }
 
@@ -70,7 +70,7 @@ public final class ServerPacketManager {
 
    public static void setActive(boolean flag) {
       try {
-         if (mc.getNetworkHandler() == null) {
+         if (mc.getConnection() == null) {
             clear();
             return;
          }
@@ -93,7 +93,7 @@ public final class ServerPacketManager {
                packet = packet2;
             }
 
-            if (!(packet instanceof KeepAliveC2SPacket)) {
+            if (!(packet instanceof ServerboundKeepAlivePacket)) {
                handlePacket(packet, flag);
             }
          }
@@ -103,11 +103,11 @@ public final class ServerPacketManager {
 
    @SuppressWarnings({"unchecked", "rawtypes"})
    public static void handlePacket(Packet<?> packet) {
-      ((Packet)packet).apply(mc.getNetworkHandler());
+      ((Packet)packet).handle(mc.getConnection());
    }
 
    public static void setActiveEx(boolean flag) {
-      if (mc.getNetworkHandler() == null) {
+      if (mc.getConnection() == null) {
          clear();
       } else {
          while (true) {
@@ -127,7 +127,7 @@ public final class ServerPacketManager {
                packet = packet2;
             }
 
-            if (packet instanceof KeepAliveC2SPacket) {
+            if (packet instanceof ServerboundKeepAlivePacket) {
                count = Math.max(0, count - 1);
                return;
             }
@@ -139,7 +139,7 @@ public final class ServerPacketManager {
 
    private static void handlePacket(Packet<?> packet, boolean flag) {
       if (flag) {
-         DirectionEvent directionEvent = new DirectionEvent(TransferOrigin.RECEIVE, packet, mc.getNetworkHandler().getConnection());
+         DirectionEvent directionEvent = new DirectionEvent(TransferOrigin.RECEIVE, packet, mc.getConnection().getConnection());
          Southside.INSTANCE.getEventBus().postCancellable(directionEvent);
          if (directionEvent.isCancelled()) {
             return;

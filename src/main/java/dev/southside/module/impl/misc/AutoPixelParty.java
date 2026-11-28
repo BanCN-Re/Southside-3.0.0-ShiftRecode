@@ -14,16 +14,16 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import net.minecraft.block.Block;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.BlockPos.Mutable;
-import net.minecraft.world.chunk.Chunk;
-import net.minecraft.world.chunk.ChunkStatus;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.BlockPos.MutableBlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.phys.Vec3;
 
 public class AutoPixelParty extends Module {
    private static final int DEFAULT_INT = 10;
@@ -115,9 +115,9 @@ public class AutoPixelParty extends Module {
    public void onState(StateEvent stateEvent) {
       if (stateEvent.getState() == Stage.PRE) {
          this.performActionDirect();
-         if (mc2.player != null && mc2.world != null) {
+         if (mc2.player != null && mc2.level != null) {
             int n = ((Number)this.hotbarIndex.getValue()).intValue() - 1;
-            ItemStack stack = n >= 0 && n < 9 ? mc2.player.getInventory().getStack(n) : ItemStack.EMPTY;
+            ItemStack stack = n >= 0 && n < 9 ? mc2.player.getInventory().getItem(n) : ItemStack.EMPTY;
             if (stack.isEmpty()) {
                if (this.pathStopDeadline < 0L) {
                   this.pathStopDeadline = System.currentTimeMillis() + 3000L;
@@ -136,7 +136,7 @@ public class AutoPixelParty extends Module {
 
                   if (!this.hasTarget && this.activeSearch == null) {
                      AutoPixelParty.RunnableImpl runnableImpl = new AutoPixelParty.RunnableImpl(
-                        mc2.world, mc2.player.getPos(), block, ((Number)this.searchChunkRadius.getValue()).intValue()
+                        mc2.level, mc2.player.position(), block, ((Number)this.searchChunkRadius.getValue()).intValue()
                      );
                      this.activeSearch = runnableImpl;
                      this.searchFuture = this.searchExecutor.submit(runnableImpl);
@@ -154,7 +154,7 @@ public class AutoPixelParty extends Module {
    }
 
    public void performAction(AutoPixelParty.RunnableImpl runnableImpl, BlockPos pos) {
-      if (this.activeSearch == runnableImpl && this.isEnabled() && mc2.world == runnableImpl.world) {
+      if (this.activeSearch == runnableImpl && this.isEnabled() && mc2.level == runnableImpl.world) {
          this.activeSearch = null;
          this.searchFuture = null;
          if (pos == null) {
@@ -179,15 +179,15 @@ public class AutoPixelParty extends Module {
 
    private void applyText(String text) {
       if (mc2.player != null) {
-         mc2.player.sendMessage(Text.literal("[AutoPixelParty] " + text), false);
+         mc2.player.displayClientMessage(Component.literal("[AutoPixelParty] " + text), false);
       }
    }
 
    private final class RunnableImpl implements Runnable {
       @SerializedName("world")
-      public final ClientWorld world;
+      public final ClientLevel world;
       @SerializedName("origin")
-      private final Vec3d origin;
+      private final Vec3 origin;
       @SerializedName("block")
       private final Block block;
       @SerializedName("radius")
@@ -197,31 +197,31 @@ public class AutoPixelParty extends Module {
       @SerializedName("maxY")
       private final int maxY;
       @SerializedName("cursor")
-      private final Mutable cursor = new Mutable();
+      private final MutableBlockPos cursor = new MutableBlockPos();
       @SerializedName("closest")
       private BlockPos closest;
       @SerializedName("closestDistanceSquared")
       private double closestDistanceSquared = Double.MAX_VALUE;
       private static final long DEFAULT_LONG = 8L;
 
-      public RunnableImpl(ClientWorld world2, Vec3d vec, Block block2, int n) {
+      public RunnableImpl(ClientLevel world2, Vec3 vec, Block block2, int n) {
          this.world = world2;
          this.origin = vec;
          this.block = block2;
          this.radius = n;
-         int y = BlockPos.ofFloored(vec).getY();
-         this.minY = Math.max(world2.getBottomY(), y - 10);
-         this.maxY = Math.min(world2.getBottomY() + world2.getHeight() - 1, y);
+         int y = BlockPos.containing(vec).getY();
+         this.minY = Math.max(world2.getMinY(), y - 10);
+         this.maxY = Math.min(world2.getMinY() + world2.getHeight() - 1, y);
       }
 
       private boolean isValid() {
-         return AutoPixelParty.this.activeSearch == this && !Thread.currentThread().isInterrupted() && AutoPixelParty.mc2.world == this.world;
+         return AutoPixelParty.this.activeSearch == this && !Thread.currentThread().isInterrupted() && AutoPixelParty.mc2.level == this.world;
       }
 
       @Override
       public void run() {
          try {
-            BlockPos pos = BlockPos.ofFloored(this.origin);
+            BlockPos pos = BlockPos.containing(this.origin);
             int n = pos.getX() >> 4;
             int n2 = pos.getZ() >> 4;
 
@@ -229,7 +229,7 @@ public class AutoPixelParty extends Module {
                for (int j = n - i; j <= n + i && this.isValid(); j++) {
                   for (int k = n2 - i; k <= n2 + i && this.isValid(); k++) {
                      if (i <= 0 || Math.abs(j - n) >= i || Math.abs(k - n2) >= i) {
-                        Chunk chunk = this.world.getChunk(j, k, ChunkStatus.FULL, false);
+                        ChunkAccess chunk = this.world.getChunk(j, k, ChunkStatus.FULL, false);
                         if (chunk != null) {
                            this.performAction(chunk, j << 4, k << 4);
                            Thread.sleep(DEFAULT_LONG);
@@ -250,7 +250,7 @@ public class AutoPixelParty extends Module {
          }
       }
 
-      private void performAction(Chunk chunk, int n, int n2) {
+      private void performAction(ChunkAccess chunk, int n, int n2) {
          for (int i = 0; i < 16 && this.isValid(); i++) {
             for (int j = 0; j < 16 && this.isValid(); j++) {
                int n3 = n + i;
@@ -261,9 +261,9 @@ public class AutoPixelParty extends Module {
                   for (int k = this.minY; k <= this.maxY && this.isValid(); k++) {
                      this.cursor.set(n3, k, n4);
                      if (chunk.getBlockState(this.cursor).getBlock() == this.block) {
-                        double dist = this.origin.squaredDistanceTo(this.cursor.toCenterPos());
+                        double dist = this.origin.distanceToSqr(this.cursor.getCenter());
                         if (this.closest == null || dist < this.closestDistanceSquared) {
-                           this.closest = this.cursor.toImmutable();
+                           this.closest = this.cursor.immutable();
                            this.closestDistanceSquared = dist;
                         }
                         break;

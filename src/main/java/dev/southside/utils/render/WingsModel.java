@@ -1,49 +1,49 @@
 package dev.southside.utils.render;
 
 import com.google.gson.annotations.SerializedName;
-import net.minecraft.client.model.ModelData;
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.model.ModelPartBuilder;
-import net.minecraft.client.model.ModelPartData;
-import net.minecraft.client.model.ModelTransform;
-import net.minecraft.client.model.TexturedModelData;
-import net.minecraft.client.render.entity.model.EntityModel;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeListBuilder;
+import net.minecraft.client.model.geom.builders.LayerDefinition;
+import net.minecraft.client.model.geom.builders.MeshDefinition;
+import net.minecraft.client.model.geom.builders.PartDefinition;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 
-public class WingsModel extends EntityModel<PlayerEntityRenderState> {
+public class WingsModel extends EntityModel<AvatarRenderState> {
    @SerializedName("wing")
    public final ModelPart wing = this.root.getChild("wing");
    @SerializedName("wingTip")
    public final ModelPart wingTip = this.wing.getChild("wingtip");
 
    @Override
-   public void setAngles(PlayerEntityRenderState renderState) {
+   public void setupAnim(AvatarRenderState renderState) {
    }
 
    public WingsModel() {
-      super(getTexturedModelData().createModel());
+      super(getTexturedModelData().bakeRoot());
    }
 
    public void setProgress(float f) {
-      this.wing.pitch = (float)Math.toRadians(-80.0) - (float)Math.cos(f) * 0.2F;
-      this.wing.yaw = (float)Math.toRadians(20.0) + (float)Math.sin(f) * 0.4F;
-      this.wing.roll = (float)Math.toRadians(20.0);
-      this.wingTip.roll = -((float)(Math.sin(f + 2.0F) + 0.5)) * 0.75F;
+      this.wing.xRot = (float)Math.toRadians(-80.0) - (float)Math.cos(f) * 0.2F;
+      this.wing.yRot = (float)Math.toRadians(20.0) + (float)Math.sin(f) * 0.4F;
+      this.wing.zRot = (float)Math.toRadians(20.0);
+      this.wingTip.zRot = -((float)(Math.sin(f + 2.0F) + 0.5)) * 0.75F;
    }
 
-   public static TexturedModelData getTexturedModelData() {
-      ModelData modelData = new ModelData();
-      ModelPartData root = modelData.getRoot();
-      ModelPartData modelPartData = root.addChild(
+   public static LayerDefinition getTexturedModelData() {
+      MeshDefinition modelData = new MeshDefinition();
+      PartDefinition root = modelData.getRoot();
+      PartDefinition modelPartData = root.addOrReplaceChild(
          "wing",
-         ModelPartBuilder.create().uv(0, 0).cuboid(-10.0F, -1.0F, -1.0F, 10.0F, 2.0F, 2.0F).uv(-10, 8).cuboid(-10.0F, 0.0F, 0.5F, 10.0F, 0.0F, 10.0F),
-         ModelTransform.pivot(-2.0F, 0.0F, 0.0F)
+         CubeListBuilder.create().texOffs(0, 0).addBox(-10.0F, -1.0F, -1.0F, 10.0F, 2.0F, 2.0F).texOffs(-10, 8).addBox(-10.0F, 0.0F, 0.5F, 10.0F, 0.0F, 10.0F),
+         PartPose.offset(-2.0F, 0.0F, 0.0F)
       );
-      modelPartData.addChild(
+      modelPartData.addOrReplaceChild(
          "wingtip",
-         ModelPartBuilder.create().uv(0, 5).cuboid(-10.0F, -0.5F, -0.5F, 10.0F, 1.0F, 1.0F).uv(-10, 18).cuboid(-10.0F, 0.0F, 0.5F, 10.0F, 0.0F, 10.0F),
-         ModelTransform.pivot(-10.0F, 0.0F, 0.0F)
+         CubeListBuilder.create().texOffs(0, 5).addBox(-10.0F, -0.5F, -0.5F, 10.0F, 1.0F, 1.0F).texOffs(-10, 18).addBox(-10.0F, 0.0F, 0.5F, 10.0F, 0.0F, 10.0F),
+         PartPose.offset(-10.0F, 0.0F, 0.0F)
       );
-      return TexturedModelData.of(modelData, 30, 30);
+      return LayerDefinition.create(modelData, 30, 30);
    }
 }

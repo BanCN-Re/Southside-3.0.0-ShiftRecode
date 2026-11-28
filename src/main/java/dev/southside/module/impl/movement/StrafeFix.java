@@ -19,7 +19,7 @@ public class StrafeFix extends Module {
 
    public MoveFixMode getMoveFixMode() {
       String displayTextEx = this.mode.getDisplayTextEx();
-      if (displayTextEx.equals("Silent") && (Boolean)this.targetStrafe.getValue() && mc2.options != null && mc2.options.jumpKey.isPressed()) {
+      if (displayTextEx.equals("Silent") && (Boolean)this.targetStrafe.getValue() && mc2.options != null && mc2.options.keyJump.isDown()) {
          return MoveFixMode.Strict;
       }
 

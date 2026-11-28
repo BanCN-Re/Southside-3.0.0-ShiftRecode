@@ -4,7 +4,7 @@ import cc.polyfrost.oneconfig.config.data.OptionType;
 import com.google.gson.annotations.SerializedName;
 import dev.southside.module.values.Value;
 import java.util.Arrays;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 
 public class ModeValue extends Value<Integer> {
@@ -62,7 +62,7 @@ public class ModeValue extends Value<Integer> {
 
    private static int computeInt(String[] textArray, Integer integer) {
       if (textArray != null && textArray.length != 0) {
-         return MathHelper.clamp(integer == null ? 0 : integer, 0, textArray.length - 1);
+         return Mth.clamp(integer == null ? 0 : integer, 0, textArray.length - 1);
       } else {
          throw new IllegalArgumentException("A mode setting must have at least one option");
       }

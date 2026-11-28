@@ -1,12 +1,12 @@
 package dev.southside.utils;
 
 import com.google.gson.annotations.SerializedName;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
 
 public class ChestOpenEvent {
    @SerializedName("player")
-   public PlayerEntity player;
+   public Player player;
    @SerializedName("pos")
    public BlockPos pos;
 
@@ -14,11 +14,11 @@ public class ChestOpenEvent {
       return this.pos;
    }
 
-   public PlayerEntity getPlayer() {
+   public Player getPlayer() {
       return this.player;
    }
 
-   public ChestOpenEvent(PlayerEntity player2, BlockPos pos2) {
+   public ChestOpenEvent(Player player2, BlockPos pos2) {
       this.player = player2;
       this.pos = pos2;
    }

@@ -21,21 +21,21 @@ import dev.southside.utils.BlinkUtils;
 import dev.southside.utils.MovementMathUtils;
 import dev.southside.utils.PacketUtils;
 import dev.southside.utils.ServerPacketManager;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
+import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.InteractionResult.Success;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.HitResult.Type;
 import dev.southside.utils.MovementUtils;
-import net.minecraft.item.BowItem;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.consume.UseAction;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractItemC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.ActionResult.Success;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
 
 public class NoSlow extends Module {
    public static boolean activeValue;
@@ -73,26 +73,26 @@ public class NoSlow extends Module {
    @EventTarget
    public void onDirection(DirectionEvent directionEvent) {
       if (!(Boolean)this.old.getValue() && mc2.player != null && !this.skipNext && directionEvent.getDirection() == TransferOrigin.SEND) {
-         if (directionEvent.getPacket() instanceof PlayerActionC2SPacket playerActionC2SPacket && playerActionC2SPacket.getAction() == Action.RELEASE_USE_ITEM && activeValue) {
+         if (directionEvent.getPacket() instanceof ServerboundPlayerActionPacket playerActionC2SPacket && playerActionC2SPacket.getAction() == Action.RELEASE_USE_ITEM && activeValue) {
             this.flushPending = true;
-         } else if (directionEvent.getPacket() instanceof PlayerInteractItemC2SPacket playerInteractItemC2SPacket) {
-            ItemStack stackInHand = mc2.player.getStackInHand(playerInteractItemC2SPacket.getHand());
+         } else if (directionEvent.getPacket() instanceof ServerboundUseItemPacket playerInteractItemC2SPacket) {
+            ItemStack stackInHand = mc2.player.getItemInHand(playerInteractItemC2SPacket.getHand());
             if (MovementMathUtils.isCrossbowItem(stackInHand) || isValidItemEx(stackInHand)) {
                return;
             }
 
-            UseAction useAction = stackInHand.getUseAction();
+            ItemUseAnimation useAction = stackInHand.getUseAnimation();
             if (!this.isValid(useAction)) {
                return;
             }
 
             activeValue = true;
-            if (!MovementMathUtils.isValid() && (useAction == UseAction.EAT || useAction == UseAction.DRINK)) {
+            if (!MovementMathUtils.isValid() && (useAction == ItemUseAnimation.EAT || useAction == ItemUseAnimation.DRINK)) {
                directionEvent.setCancelled(true);
                this.performActionSafe();
                this.swapPending = true;
-               Hand hand = playerInteractItemC2SPacket.getHand() == Hand.MAIN_HAND ? Hand.OFF_HAND : Hand.MAIN_HAND;
-               PacketUtils.sendPacketDirect(new PlayerInteractItemC2SPacket(hand, playerInteractItemC2SPacket.getSequence(), playerInteractItemC2SPacket.getYaw(), playerInteractItemC2SPacket.getPitch()));
+               InteractionHand hand = playerInteractItemC2SPacket.getHand() == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+               PacketUtils.sendPacketDirect(new ServerboundUseItemPacket(hand, playerInteractItemC2SPacket.getSequence(), playerInteractItemC2SPacket.getYRot(), playerInteractItemC2SPacket.getXRot()));
             }
 
             ServerPacketManager.performAction();
@@ -102,7 +102,7 @@ public class NoSlow extends Module {
 
    @EventTarget
    public void onCustomEvent2(RightClickEvent rightClickEvent) {
-      if (!(Boolean)this.old.getValue() && mc2.crosshairTarget != null && mc2.crosshairTarget.getType() != Type.MISS) {
+      if (!(Boolean)this.old.getValue() && mc2.hitResult != null && mc2.hitResult.getType() != Type.MISS) {
          this.skipNext = true;
       }
    }
@@ -111,12 +111,12 @@ public class NoSlow extends Module {
    public void onClientPlayerEntityEvent2(SlowDownEvent slowDownEvent) {
       if (mc2.player != null) {
          if (!(Boolean)this.old.getValue()) {
-            if (activeValue && !this.skipNext && !isValidItemEx(mc2.player.getActiveItem()) && this.isValid(mc2.player.getActiveItem().getUseAction())) {
+            if (activeValue && !this.skipNext && !isValidItemEx(mc2.player.getUseItem()) && this.isValid(mc2.player.getUseItem().getUseAnimation())) {
                slowDownEvent.setCancelled(true);
                mc2.player.setSprinting(true);
             }
          } else {
-            if (mc2.player.getItemUseTime() % 3 == 0 || this.isValidEx()) {
+            if (mc2.player.getTicksUsingItem() % 3 == 0 || this.isValidEx()) {
                this.bypassPrimed = false;
             } else if (!this.bypassPrimed) {
                this.bypassPrimed = true;
@@ -137,10 +137,10 @@ public class NoSlow extends Module {
             this.flushPending = false;
          }
 
-         int n = MovementMathUtils.isValidEx(mc2.player.getActiveItem().getUseAction()) ? 35 : 32;
+         int n = MovementMathUtils.isValidEx(mc2.player.getUseItem().getUseAnimation()) ? 35 : 32;
          if (activeValue && ServerPacketManager.active && ServerPacketManager.count >= n) {
             this.flushPending = true;
-            mc2.options.useKey.setPressed(false);
+            mc2.options.keyUse.setDown(false);
          }
 
          if (this.swapPending && !activeValue && !mc2.player.isUsingItem() && !ServerPacketManager.active) {
@@ -153,14 +153,14 @@ public class NoSlow extends Module {
    public void onHandEvent2(ItemUseEvent itemUseEvent) {
       if (!(Boolean)this.old.getValue()
          && mc2.player != null
-         && mc2.world != null
-         && itemUseEvent.getHand() == Hand.MAIN_HAND
+         && mc2.level != null
+         && itemUseEvent.getHand() == InteractionHand.MAIN_HAND
          && !isValidItem(itemUseEvent.getItemStack())
-         && isValidItem(mc2.player.getOffHandStack())) {
-         if (itemUseEvent.getItemStack().isOf(Items.FIRE_CHARGE)) {
+         && isValidItem(mc2.player.getOffhandItem())) {
+         if (itemUseEvent.getItemStack().is(Items.FIRE_CHARGE)) {
             this.skipNext = true;
          } else {
-            ActionResult actionResult = itemUseEvent.getItemStack().copy().getItem().use(mc2.world, mc2.player, Hand.MAIN_HAND);
+            InteractionResult actionResult = itemUseEvent.getItemStack().copy().getItem().use(mc2.level, mc2.player, InteractionHand.MAIN_HAND);
             if (actionResult instanceof Success) {
                this.skipNext = true;
             } else {
@@ -177,7 +177,7 @@ public class NoSlow extends Module {
             ServerPacketManager.performActionImpl();
             activeValue = false;
          }
-      } else if (mc2.player != null && mc2.world != null && (Boolean)this.useBlink.getValue()) {
+      } else if (mc2.player != null && mc2.level != null && (Boolean)this.useBlink.getValue()) {
          if (this.holdingPackets && !BlinkUtils.blinking) {
             this.holdingPackets = false;
             this.lagTicks = 0;
@@ -187,10 +187,10 @@ public class NoSlow extends Module {
             this.lagTicks++;
          }
 
-         if (mc2.player.getItemUseTime() > 16 && !this.isValidEx() && BlinkUtils.startBlink()) {
+         if (mc2.player.getTicksUsingItem() > 16 && !this.isValidEx() && BlinkUtils.startBlink()) {
             this.holdingPackets = true;
-            this.lagTicks = mc2.player.getItemUseTime();
-            mc2.options.useKey.setPressed(false);
+            this.lagTicks = mc2.player.getTicksUsingItem();
+            mc2.options.keyUse.setDown(false);
          }
 
          if (this.holdingPackets && this.lagTicks >= 32) {
@@ -238,11 +238,11 @@ public class NoSlow extends Module {
    }
 
    private void performActionSafe() {
-      PacketUtils.sendPacketDirect(new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ORIGIN, Direction.DOWN));
+      PacketUtils.sendPacketDirect(new ServerboundPlayerActionPacket(Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ZERO, Direction.DOWN));
       InteractionStateFlags.activeValue = true;
    }
 
-   private boolean isValid(UseAction useAction) {
+   private boolean isValid(ItemUseAnimation useAction) {
       return switch (useAction) {
          case EAT, DRINK, SPEAR -> true;
          case BOW, CROSSBOW -> this.bowNoSlow.getValue();
@@ -251,18 +251,18 @@ public class NoSlow extends Module {
    }
 
    private static boolean isValidItem(ItemStack stack) {
-      return switch (stack.getUseAction()) {
+      return switch (stack.getUseAnimation()) {
          case EAT, DRINK, SPEAR, BOW, CROSSBOW -> true;
          default -> false;
       };
    }
 
    private static boolean isValidItemEx(ItemStack stack) {
-      return stack.isOf(Items.MUSHROOM_STEW) || stack.isOf(Items.RABBIT_STEW) || stack.isOf(Items.BEETROOT_SOUP) || stack.isOf(Items.SUSPICIOUS_STEW);
+      return stack.is(Items.MUSHROOM_STEW) || stack.is(Items.RABBIT_STEW) || stack.is(Items.BEETROOT_SOUP) || stack.is(Items.SUSPICIOUS_STEW);
    }
 
    private boolean isValidEx() {
-      return mc2.player.getActiveItem().getItem() instanceof BowItem || mc2.player.getActiveItem().getItem() instanceof CrossbowItem;
+      return mc2.player.getUseItem().getItem() instanceof BowItem || mc2.player.getUseItem().getItem() instanceof CrossbowItem;
    }
 
    private void performActionCustom() {

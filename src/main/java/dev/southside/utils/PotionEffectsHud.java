@@ -2,22 +2,16 @@ package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.hud.Hud;
 import com.google.gson.annotations.SerializedName;
-import dev.southside.module.impl.render.PotionEffects;
-import dev.southside.render.UIMatrixStack;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.HashMap;
-import java.util.Map;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.texture.Sprite;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.effect.StatusEffect;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.entity.effect.StatusEffectUtil;
-import net.minecraft.screen.ScreenTexts;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.network.chat.CommonComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffectUtil;
+import org.joml.Matrix3x2fStack;
 
 public class PotionEffectsHud extends Hud {
    private static final float DEFAULT_FLOAT = 150.0F;
@@ -31,9 +25,9 @@ public class PotionEffectsHud extends Hud {
    }
 
    @Override
-   public void draw(DrawContext context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
+   public void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
       if (mc.player != null) {
-         Collection statusEffects = mc.player.getStatusEffects();
+         Collection statusEffects = mc.player.getActiveEffects();
          if (!(this.listHeight.getValue() < 1.0F) || flag || !statusEffects.isEmpty()) {
             ScissorHelper scissor = ScissorHelper.INSTANCE;
             NanoVGHelper.INSTANCE.performAction(true, l -> this.draw(l, scissor, f, f2, f3, flag, statusEffects));
@@ -60,14 +54,14 @@ public class PotionEffectsHud extends Hud {
       return this.listHeight == null ? 37.5F * f : this.listHeight.targetValue;
    }
 
-   private void draw(long l, ScissorHelper scissor, float f, float f2, float f3, boolean flag, Collection<StatusEffectInstance> collection) {
+   private void draw(long l, ScissorHelper scissor, float f, float f2, float f3, boolean flag, Collection<MobEffectInstance> collection) {
       ScissorRect clip = scissor.scissor(l, f, f2, 150.0F * f3, this.listHeight.getValue());
       if (!flag) {
          float f4 = 0.0F;
 
          for (Object obj : new ArrayList(collection)) {
-            StatusEffectInstance statusEffectInstance = (StatusEffectInstance)obj;
-            String string = ((StatusEffect)statusEffectInstance.getEffectType().value()).getName().getString();
+            MobEffectInstance statusEffectInstance = (MobEffectInstance)obj;
+            String string = ((MobEffect)statusEffectInstance.getEffect().value()).getDisplayName().getString();
             PotionEffectsHud.Inner inner = this.effectRows.computeIfAbsent(string, text -> new PotionEffectsHud.Inner(statusEffectInstance));
             inner.effect = statusEffectInstance;
             inner.slideOffset.setTarget(f4);
@@ -94,9 +88,9 @@ public class PotionEffectsHud extends Hud {
       @SerializedName("initialDuration")
       private final int initialDuration;
       @SerializedName("effect")
-      public StatusEffectInstance effect;
+      public MobEffectInstance effect;
 
-      public Inner(StatusEffectInstance statusEffectInstance) {
+      public Inner(MobEffectInstance statusEffectInstance) {
          this.effect = statusEffectInstance;
          this.initialDuration = statusEffectInstance.getDuration();
       }
@@ -106,8 +100,8 @@ public class PotionEffectsHud extends Hud {
             float f4 = this.slideOffset.getValue() + f2;
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
             String text = null;
-            if (IMinecraft.mc.world != null) {
-               text = StatusEffectUtil.getDurationText(this.effect, 1.0F, IMinecraft.mc.world.getTickManager().getTickRate()).getString();
+            if (IMinecraft.mc.level != null) {
+               text = MobEffectUtil.formatDuration(this.effect, 1.0F, IMinecraft.mc.level.tickRateManager().tickrate()).getString();
             }
 
             if (PotionEffects.style.matches("Simple")) {
@@ -122,7 +116,7 @@ public class PotionEffectsHud extends Hud {
          float f5 = 150.0F * f4;
          float f6 = f5 * (1.0F * this.effect.getDuration() / this.initialDuration);
          float f7 = 36.5F * f4;
-         int size = IMinecraft.mc.player.getStatusEffects().size();
+         int size = IMinecraft.mc.player.getActiveEffects().size();
          PotionEffectsHud.Inner.Mode mode;
          if (size == 1) {
             mode = PotionEffectsHud.Inner.Mode.SINGLE;
@@ -182,23 +176,22 @@ public class PotionEffectsHud extends Hud {
          }
       }
 
-      public void render(DrawContext context, float f, float f2, float f3) {
+      public void render(GuiGraphics context, float f, float f2, float f3) {
          if (!(this.slideOffset.getValue() < -30.0F)) {
             float f4 = this.slideOffset.getValue() + f2;
-            Sprite sprite = IMinecraft.mc.getStatusEffectSpriteManager().getSprite(this.effect.getEffectType());
-            MatrixStack matrices = context.getMatrices();
-            matrices.push();
-            matrices.translate(f, f4, 0.0F);
-            matrices.scale(f3 * 1.25F, f3 * 1.25F, f3 * 1.25F);
-            context.drawSpriteStretched(RenderLayer::getGuiTextured, sprite, 5, 5, 18, 18);
-            matrices.pop();
+            Matrix3x2fStack matrices = context.pose();
+            matrices.pushMatrix();
+            matrices.translate(f, f4);
+            matrices.scale(f3 * 1.25F, f3 * 1.25F);
+            context.blitSprite(RenderPipelines.GUI_TEXTURED, Gui.getMobEffectSprite(this.effect.getEffect()), 5, 5, 18, 18);
+            matrices.popMatrix();
          }
       }
 
-      private Text getText() {
-         MutableText text = ((StatusEffect)this.effect.getEffectType().value()).getName().copy();
+      private Component getText() {
+         MutableComponent text = ((MobEffect)this.effect.getEffect().value()).getDisplayName().copy();
          if (this.effect.getAmplifier() >= 1 && this.effect.getAmplifier() <= 9) {
-            text.append(ScreenTexts.SPACE).append(Text.translatable("enchantment.level." + (this.effect.getAmplifier() + 1)));
+            text.append(CommonComponents.SPACE).append(Component.translatable("enchantment.level." + (this.effect.getAmplifier() + 1)));
          }
 
          return text;

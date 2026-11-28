@@ -10,7 +10,7 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.impl.world.Scaffold;
 import dev.southside.utils.ModeValue;
-import net.minecraft.block.AirBlock;
+import net.minecraft.world.level.block.AirBlock;
 
 public class Eagle extends Module {
    @SerializedName("sneakMode")
@@ -24,11 +24,11 @@ public class Eagle extends Module {
 
    @EventTarget
    public void onX(XEvent xevent) {
-      if (xevent.getPhase() == Stage.PRE && mc2.world != null && mc2.player != null) {
-         this.shouldSneak = mc2.player.isOnGround()
-            && mc2.player.getPitch() > 70.0F
-            && mc2.world.getBlockState(mc2.player.getBlockPos().down()).getBlock() instanceof AirBlock;
-         if ("Hold".equals(this.sneakMode.getDisplayTextAlt()) && mc2.options.sneakKey.isPressed()) {
+      if (xevent.getPhase() == Stage.PRE && mc2.level != null && mc2.player != null) {
+         this.shouldSneak = mc2.player.onGround()
+            && mc2.player.getXRot() > 70.0F
+            && mc2.level.getBlockState(mc2.player.blockPosition().below()).getBlock() instanceof AirBlock;
+         if ("Hold".equals(this.sneakMode.getDisplayTextAlt()) && mc2.options.keyShift.isDown()) {
             this.shouldSneak = false;
          }
       }

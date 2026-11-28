@@ -12,8 +12,8 @@ public class NoJumpDelay extends Module {
 
    @EventTarget(priority = 8964)
    public void onDisableRotation(DisableRotationEvent disableRotationEvent) {
-      if (mc2.player != null && mc2.world != null) {
-         mc2.player.jumpingCooldown = 0;
+      if (mc2.player != null && mc2.level != null) {
+         mc2.player.noJumpDelay = 0;
       }
    }
 }

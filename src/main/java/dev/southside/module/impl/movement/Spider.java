@@ -6,7 +6,7 @@ import dev.southside.event.events.XEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.utils.ModeValue;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.Mth;
 
 public class Spider extends Module {
    @SerializedName("mode")
@@ -21,36 +21,36 @@ public class Spider extends Module {
    @EventTarget
    public void onX(XEvent xevent) {
       this.setInfoText(this.mode.getDisplayTextEx());
-      if (mc2.player != null && mc2.world != null && this.mode.matches("Test")) {
+      if (mc2.player != null && mc2.level != null && this.mode.matches("Test")) {
          if (mc2.player.horizontalCollision) {
             mc2.player.setSprinting(false);
-            if (!this.wallClimbing && mc2.player.isOnGround()) {
+            if (!this.wallClimbing && mc2.player.onGround()) {
                this.wallClimbing = true;
                this.onMotion(xevent);
             }
 
-            if (mc2.player.getVelocity().y <= 0.0 && this.wallClimbing) {
+            if (mc2.player.getDeltaMovement().y <= 0.0 && this.wallClimbing) {
                xevent.setOnGround(true);
-               mc2.player.jump();
+               mc2.player.jumpFromGround();
             }
-         } else if (mc2.player.isOnGround()) {
+         } else if (mc2.player.onGround()) {
             this.wallClimbing = false;
          }
       }
    }
 
    private void onMotion(XEvent xevent) {
-      float forwardSpeed = mc2.player.forwardSpeed;
-      float f = mc2.player.getYaw() + (forwardSpeed < 0.0F ? 180.0F : 0.0F);
+      float forwardSpeed = mc2.player.zza;
+      float f = mc2.player.getYRot() + (forwardSpeed < 0.0F ? 180.0F : 0.0F);
       float f2 = forwardSpeed < 0.0F ? -0.5F : (forwardSpeed > 0.0F ? 0.5F : 1.0F);
-      if (mc2.player.sidewaysSpeed > 0.0F) {
+      if (mc2.player.xxa > 0.0F) {
          f -= 70.0F * f2;
-      } else if (mc2.player.sidewaysSpeed < 0.0F) {
+      } else if (mc2.player.xxa < 0.0F) {
          f += 70.0F * f2;
       }
 
       float f3 = (float)Math.toRadians(f);
-      xevent.setX(xevent.getX() - -MathHelper.sin(f3) * 1.0E-4F);
-      xevent.setZ(xevent.getZ() - MathHelper.cos(f3) * 1.0E-4F);
+      xevent.setX(xevent.getX() - -Mth.sin(f3) * 1.0E-4F);
+      xevent.setZ(xevent.getZ() - Mth.cos(f3) * 1.0E-4F);
    }
 }

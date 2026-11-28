@@ -12,21 +12,21 @@ import dev.southside.utils.OneConfigScreen;
 import java.util.ArrayList;
 import java.util.LinkedList;
 import java.util.List;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 public class PlayerData {
    @SerializedName("player")
-   private final PlayerEntity player;
+   private final Player player;
    @SerializedName("violationLevel")
    private float violationLevel;
    @SerializedName("flagAnnouncementReady")
    private boolean flagAnnouncementReady = true;
    @SerializedName("lastPosition")
-   private Vec3d lastPosition;
+   private Vec3 lastPosition;
    @SerializedName("blinkCounter")
    private int blinkCounter;
    @SerializedName("stutterCounter")
@@ -66,12 +66,12 @@ public class PlayerData {
    @SerializedName("lastScaffoldSpeedFlagTick")
    private int lastScaffoldSpeedFlagTick = -1000;
 
-   public PlayerData(PlayerEntity player2) {
+   public PlayerData(Player player2) {
       this.player = player2;
-      this.lastPosition = player2.getPos();
+      this.lastPosition = player2.position();
    }
 
-   public PlayerEntity getPlayer() {
+   public Player getPlayer() {
       return this.player;
    }
 
@@ -91,11 +91,11 @@ public class PlayerData {
       this.flagAnnouncementReady = flag;
    }
 
-   public Vec3d getLastPosition() {
+   public Vec3 getLastPosition() {
       return this.lastPosition;
    }
 
-   public void setLastPosition(Vec3d vec) {
+   public void setLastPosition(Vec3 vec) {
       this.lastPosition = vec;
    }
 
@@ -242,12 +242,12 @@ public class PlayerData {
    public void addVl(float f, String text) {
       HackerDetector hackerDetector = Southside.INSTANCE.getModuleManager().getModule(HackerDetector.class);
       this.violationLevel += f;
-      if ((Boolean)hackerDetector.log.getValue() && MinecraftClient.getInstance().inGameHud != null) {
+      if ((Boolean)hackerDetector.log.getValue() && Minecraft.getInstance().gui != null) {
          String formatted = String.format("§7%s §cflagged §7%s §8(+%.1f, VL: %.1f)", this.player.getName().getString(), text, f, this.violationLevel);
-         MinecraftClient.getInstance().inGameHud.getChatHud().addMessage(Text.empty().append(IText.TEXT).append(Text.literal(formatted)));
+         Minecraft.getInstance().gui.getChat().addMessage(Component.empty().append(IText.TEXT).append(Component.literal(formatted)));
       }
 
-      if ((Boolean)hackerDetector.notification.getValue() && (Module.mc.world != null || Module.mc.currentScreen instanceof OneConfigScreen)) {
+      if ((Boolean)hackerDetector.notification.getValue() && (Module.mc.level != null || Module.mc.screen instanceof OneConfigScreen)) {
          EaseInOutCubicAnimation easeInOutCubicAnimation = new EaseInOutCubicAnimation(3000, 0.0F, 1.0F, false);
          Notifications.INSTANCE
             .send("HackerDetector", this.player.getName().getString() + " → " + text, Notification.iconUtil3, 3000.0F, () -> Notification.computeFloat(easeInOutCubicAnimation));

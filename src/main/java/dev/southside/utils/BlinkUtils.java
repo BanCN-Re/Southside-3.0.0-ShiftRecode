@@ -14,8 +14,8 @@ import java.util.Map.Entry;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.common.KeepAliveC2SPacket;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
 
 public class BlinkUtils {
    public static final BlinkUtils INSTANCE = new BlinkUtils();
@@ -92,12 +92,12 @@ public class BlinkUtils {
 
    @EventTarget
    public void onState(StateEvent stateEvent) {
-      if (IMinecraft.mc.getNetworkHandler() == null) {
+      if (IMinecraft.mc.getConnection() == null) {
          stopBlink();
       }
 
       if (blinking) {
-         queuedPackets.add(new KeepAliveC2SPacket(MathRandomUtils.secureRandom.nextLong()));
+         queuedPackets.add(new ServerboundKeepAlivePacket(MathRandomUtils.secureRandom.nextLong()));
       }
    }
 
@@ -163,7 +163,7 @@ public class BlinkUtils {
       try {
          while (!queuedPackets.isEmpty()) {
             Packet packet = queuedPackets.take();
-            if (packet instanceof KeepAliveC2SPacket) {
+            if (packet instanceof ServerboundKeepAlivePacket) {
                if (flag2) {
                   break;
                }
@@ -193,7 +193,7 @@ public class BlinkUtils {
 
    public static void dispatchPacket(Packet<?> packet, boolean flag) {
       if (flag) {
-         DirectionEvent directionEvent = new DirectionEvent(TransferOrigin.SEND, packet, IMinecraft.mc.getNetworkHandler().getConnection());
+         DirectionEvent directionEvent = new DirectionEvent(TransferOrigin.SEND, packet, IMinecraft.mc.getConnection().getConnection());
          Southside.INSTANCE.getEventBus().postCancellable(directionEvent);
          if (directionEvent.isCancelled()) {
             return;
@@ -206,12 +206,12 @@ public class BlinkUtils {
    private static void sendPacket(Packet<?> packet, boolean flag) {
       flushing = true;
       if (flag) {
-         if (PacketUtils.mc.getNetworkHandler() != null) {
-            PacketUtils.mc.getNetworkHandler().getConnection().send(packet, null);
+         if (PacketUtils.mc.getConnection() != null) {
+            PacketUtils.mc.getConnection().getConnection().send(packet, null);
             Southside.INSTANCE.getEventBus().dispatch(new PacketSentEvent(packet));
          }
       } else {
-         IMinecraft.mc.getNetworkHandler().sendPacket(packet);
+         IMinecraft.mc.getConnection().send(packet);
       }
 
       flushing = false;

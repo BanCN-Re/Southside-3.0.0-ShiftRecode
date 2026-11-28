@@ -11,11 +11,11 @@ import dev.southside.module.Module;
 import dev.southside.utils.EnchantmentUtils;
 import dev.southside.utils.ModeValue;
 import dev.southside.utils.MovementFreezeManager;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.screen.PlayerScreenHandler;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.enchantment.Enchantments;
 
 public class Criticals extends Module {
    public static final ModeValue mode = new ModeValue("Mode", "Switch", "Switch", "Stuck", "Packet");
@@ -52,15 +52,15 @@ public class Criticals extends Module {
       short s = 19773;
       this.previousSlot = -1;
       long l = 7401734771046767675L;
-      PlayerScreenHandler playerScreenHandler = Module.mc.player.playerScreenHandler;
+      InventoryMenu playerScreenHandler = Module.mc.player.inventoryMenu;
       double d = 0.0;
       int n = -1;
 
       for (int i = 36; i < 45; i++) {
-         ItemStack stack = playerScreenHandler.getSlot(i).getStack();
-         if (!stack.isEmpty() && Module.mc.player.getInventory().selectedSlot != i - 36) {
+         ItemStack stack = playerScreenHandler.getSlot(i).getItem();
+         if (!stack.isEmpty() && Module.mc.player.getInventory().selected != i - 36) {
             double d2 = 0.0;
-            if (stack.hasEnchantments()) {
+            if (stack.isEnchanted()) {
                d2 += EnchantmentUtils.computeInt(Enchantments.SHARPNESS, stack) * 0.5;
             }
 
@@ -71,18 +71,18 @@ public class Criticals extends Module {
          }
       }
 
-      if (n != -1 && Module.mc.player.getInventory().selectedSlot != n) {
-         this.previousSlot = Module.mc.player.getInventory().selectedSlot;
-         Module.mc.player.getInventory().selectedSlot = n;
+      if (n != -1 && Module.mc.player.getInventory().selected != n) {
+         this.previousSlot = Module.mc.player.getInventory().selected;
+         Module.mc.player.getInventory().selected = n;
       }
    }
 
    private void sendPacket() {
-      Module.mc.player.getInventory().selectedSlot = this.previousSlot;
-      int selectedSlot = Module.mc.player.getInventory().selectedSlot;
-      if (selectedSlot != Module.mc.interactionManager.lastSelectedSlot) {
-         Module.mc.interactionManager.lastSelectedSlot = selectedSlot;
-         Module.mc.interactionManager.networkHandler.sendPacket(new UpdateSelectedSlotC2SPacket(Module.mc.interactionManager.lastSelectedSlot));
+      Module.mc.player.getInventory().selected = this.previousSlot;
+      int selectedSlot = Module.mc.player.getInventory().selected;
+      if (selectedSlot != Module.mc.gameMode.carriedIndex) {
+         Module.mc.gameMode.carriedIndex = selectedSlot;
+         Module.mc.gameMode.connection.send(new ServerboundSetCarriedItemPacket(Module.mc.gameMode.carriedIndex));
       }
    }
 
@@ -90,7 +90,7 @@ public class Criticals extends Module {
    public void onClientPlayerEntity(ClientPlayerEntityEvent clientPlayerEntityEvent) {
       if (mode.getDisplayTextEx().equalsIgnoreCase("Stuck")) {
          if (KillAura.target != null && Southside.INSTANCE.getModuleManager().getModule(KillAura.class).isValidTarget(KillAura.target)) {
-            if (Module.mc.player.fallDistance > 0.0F && !this.fakeCritReady && Module.mc.player.getVelocity().y < 0.05) {
+            if (Module.mc.player.fallDistance > 0.0F && !this.fakeCritReady && Module.mc.player.getDeltaMovement().y < 0.05) {
                this.performActionImpl();
             } else if (this.fakeCritReady) {
                this.fakeCritReady = false;
@@ -102,10 +102,10 @@ public class Criticals extends Module {
    }
 
    private void performActionImpl() {
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
-         if (MovementFreezeManager.mc.player.getVelocity() != null && !MovementFreezeManager.activeValue && MovementFreezeManager.mc.player != null && !MovementFreezeManager.active) {
+      if (Minecraft.getInstance() != null && Minecraft.getInstance().player != null && Minecraft.getInstance().level != null) {
+         if (MovementFreezeManager.mc.player.getDeltaMovement() != null && !MovementFreezeManager.activeValue && MovementFreezeManager.mc.player != null && !MovementFreezeManager.active) {
             MovementFreezeManager.active = true;
-            MovementFreezeManager.vector = MovementFreezeManager.mc.player.getVelocity();
+            MovementFreezeManager.vector = MovementFreezeManager.mc.player.getDeltaMovement();
             MovementFreezeManager.factor = MovementFreezeManager.mc.player.fallDistance;
          }
       }

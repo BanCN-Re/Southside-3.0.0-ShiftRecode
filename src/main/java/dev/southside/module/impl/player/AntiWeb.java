@@ -7,12 +7,12 @@ import dev.southside.event.events.StateEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.utils.NumberValue;
-import net.minecraft.block.Blocks;
-import net.minecraft.item.Item;
-import net.minecraft.item.Items;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.BlockPos.Mutable;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.BlockPos.MutableBlockPos;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 
 public class AntiWeb extends Module {
    @SerializedName("recycleTick")
@@ -35,13 +35,13 @@ public class AntiWeb extends Module {
 
    @EventTarget
    public void onState(StateEvent stateEvent) {
-      if (stateEvent.getState() == Stage.PRE && mc2.player != null && mc2.world != null) {
-         BlockPos blockPos = mc2.player.getBlockPos();
-         if (this.waterPlacement == null && mc2.world.getBlockState(blockPos).isOf(Blocks.COBWEB)) {
+      if (stateEvent.getState() == Stage.PRE && mc2.player != null && mc2.level != null) {
+         BlockPos blockPos = mc2.player.blockPosition();
+         if (this.waterPlacement == null && mc2.level.getBlockState(blockPos).is(Blocks.COBWEB)) {
             this.updateBlock(blockPos);
          } else if (this.waterPlacement != null) {
             this.recycleTicks++;
-            if (this.recycleTicks >= ((Number)this.recycleTick.getValue()).intValue() || !isValid(mc2.world, this.waterPlacement)) {
+            if (this.recycleTicks >= ((Number)this.recycleTick.getValue()).intValue() || !isValid(mc2.level, this.waterPlacement)) {
                this.performActionAlt();
             }
          }
@@ -51,7 +51,7 @@ public class AntiWeb extends Module {
    private void updateBlock(BlockPos pos) {
       int n = this.computeInt(Items.WATER_BUCKET);
       if (n != -1) {
-         BlockPos pos2 = findBlockPos(mc2.world, pos);
+         BlockPos pos2 = findBlockPos(mc2.level, pos);
          if (pos2 != null && this.isKeyDown(n)) {
             this.waterPlacement = pos2;
             this.recycleTicks = 0;
@@ -68,18 +68,18 @@ public class AntiWeb extends Module {
    }
 
    private boolean isKeyDown(int n) {
-      if (mc2.player != null && mc2.interactionManager != null) {
-         int selectedSlot = mc2.player.getInventory().selectedSlot;
-         float pitch = mc2.player.getPitch();
+      if (mc2.player != null && mc2.gameMode != null) {
+         int selectedSlot = mc2.player.getInventory().selected;
+         float pitch = mc2.player.getXRot();
 
          try {
-            mc2.player.getInventory().selectedSlot = n;
-            mc2.player.setPitch(90.0F);
-            mc2.doItemUse();
+            mc2.player.getInventory().selected = n;
+            mc2.player.setXRot(90.0F);
+            mc2.startUseItem();
             return true;
          } finally {
-            mc2.player.setPitch(pitch);
-            mc2.player.getInventory().selectedSlot = selectedSlot;
+            mc2.player.setXRot(pitch);
+            mc2.player.getInventory().selected = selectedSlot;
          }
       } else {
          return false;
@@ -88,7 +88,7 @@ public class AntiWeb extends Module {
 
    private int computeInt(Item item) {
       for (int i = 0; i < 9; i++) {
-         if (mc2.player.getInventory().getStack(i).getItem() == item) {
+         if (mc2.player.getInventory().getItem(i).getItem() == item) {
             return i;
          }
       }
@@ -96,13 +96,13 @@ public class AntiWeb extends Module {
       return -1;
    }
 
-   private static BlockPos findBlockPos(World world, BlockPos pos) {
+   private static BlockPos findBlockPos(Level world, BlockPos pos) {
       BlockPos[] posArray = new BlockPos[]{
-         pos.up(), pos.north(), pos.south(), pos.east(), pos.west(), pos.up().north(), pos.up().south(), pos.up().east(), pos.up().west()
+         pos.above(), pos.north(), pos.south(), pos.east(), pos.west(), pos.above().north(), pos.above().south(), pos.above().east(), pos.above().west()
       };
 
       for (BlockPos pos2 : posArray) {
-         if (world.getBlockState(pos2).isAir() && !world.getBlockState(pos2.down()).isAir()) {
+         if (world.getBlockState(pos2).isAir() && !world.getBlockState(pos2.below()).isAir()) {
             return pos2;
          }
       }
@@ -110,14 +110,14 @@ public class AntiWeb extends Module {
       return null;
    }
 
-   private static boolean isValid(World world, BlockPos pos) {
-      Mutable mutablePos = new Mutable();
+   private static boolean isValid(Level world, BlockPos pos) {
+      MutableBlockPos mutablePos = new MutableBlockPos();
 
       for (int i = -1; i <= 1; i++) {
          for (int j = -1; j <= 1; j++) {
             for (int k = -1; k <= 1; k++) {
                mutablePos.set(pos.getX() + i, pos.getY() + j, pos.getZ() + k);
-               if (world.getBlockState(mutablePos).isOf(Blocks.COBWEB)) {
+               if (world.getBlockState(mutablePos).is(Blocks.COBWEB)) {
                   return true;
                }
             }

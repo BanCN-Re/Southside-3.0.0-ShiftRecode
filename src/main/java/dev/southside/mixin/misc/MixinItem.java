@@ -2,22 +2,22 @@ package dev.southside.mixin.misc;
 
 import com.llamalad7.mixinextras.injector.ModifyExpressionValue;
 import dev.southside.utils.RotationManager;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.world.World;
-import net.minecraft.world.RaycastContext.FluidHandling;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.Level;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 
 @Mixin(Item.class)
 public class MixinItem {
    @ModifyExpressionValue(
-      method = "Lnet/minecraft/item/Item;raycast(Lnet/minecraft/world/World;Lnet/minecraft/entity/player/PlayerEntity;Lnet/minecraft/world/RaycastContext$FluidHandling;)Lnet/minecraft/util/hit/BlockHitResult;",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/player/PlayerEntity;getYaw()F")
+      method = "getPlayerPOVHitResult(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/ClipContext$Fluid;)Lnet/minecraft/world/phys/BlockHitResult;",
+      at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;getYRot()F")
    )
-   private static float modifyRaycastYaw(float f, World world, PlayerEntity player, FluidHandling fluidHandling) {
-      if (player == MinecraftClient.getInstance().player) {
+   private static float modifyRaycastYaw(float f, Level world, Player player, Fluid fluidHandling) {
+      if (player == Minecraft.getInstance().player) {
          return RotationManager.getCurrentRotation() != null ? RotationManager.getCurrentRotation().yaw : f;
       } else {
          return f;
@@ -25,11 +25,11 @@ public class MixinItem {
    }
 
    @ModifyExpressionValue(
-      method = "Lnet/minecraft/item/Item;raycast(Lnet/minecraft/world/World;Lnet/minecraft/entity/player/PlayerEntity;Lnet/minecraft/world/RaycastContext$FluidHandling;)Lnet/minecraft/util/hit/BlockHitResult;",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/player/PlayerEntity;getPitch()F")
+      method = "getPlayerPOVHitResult(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/ClipContext$Fluid;)Lnet/minecraft/world/phys/BlockHitResult;",
+      at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/player/Player;getXRot()F")
    )
-   private static float modifyRaycastPitch(float f, World world, PlayerEntity player, FluidHandling fluidHandling) {
-      if (player == MinecraftClient.getInstance().player) {
+   private static float modifyRaycastPitch(float f, Level world, Player player, Fluid fluidHandling) {
+      if (player == Minecraft.getInstance().player) {
          return RotationManager.getCurrentRotation() != null ? RotationManager.getCurrentRotation().pitch : f;
       } else {
          return f;

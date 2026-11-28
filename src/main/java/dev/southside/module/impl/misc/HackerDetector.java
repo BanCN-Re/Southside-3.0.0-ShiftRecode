@@ -31,9 +31,9 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.Map.Entry;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 
 public class HackerDetector extends Module {
    @SerializedName("log")
@@ -78,7 +78,7 @@ public class HackerDetector extends Module {
    }
 
    public boolean isValidTarget(Entity entity) {
-      PlayerData data = entity == null ? null : this.profiles.get(entity.getUuid());
+      PlayerData data = entity == null ? null : this.profiles.get(entity.getUUID());
       return data != null && data.getViolationLevel() > ((Number)this.flagVL.getValue()).intValue();
    }
 
@@ -104,13 +104,13 @@ public class HackerDetector extends Module {
 
    @EventTarget
    public void onClientPlayerEntity(ClientPlayerEntityEvent clientPlayerEntityEvent) {
-      if (mc2.player != null && mc2.world != null && mc2.player.age > (int)DEFAULT_LONG_VALUE) {
+      if (mc2.player != null && mc2.level != null && mc2.player.tickCount > (int)DEFAULT_LONG_VALUE) {
          float f = ((Number)this.violationDecay.getValue()).floatValue() / 20.0F;
          float f2 = ((Number)this.flagVL.getValue()).intValue();
 
-         for (Entity entity : mc2.world.getEntities()) {
-            if (entity instanceof PlayerEntity player && (Boolean)this.testSelf.getValue() == (player == mc2.player)) {
-               PlayerData data = this.profiles.computeIfAbsent(player.getUuid(), uuid -> {
+         for (Entity entity : mc2.level.entitiesForRendering()) {
+            if (entity instanceof Player player && (Boolean)this.testSelf.getValue() == (player == mc2.player)) {
+               PlayerData data = this.profiles.computeIfAbsent(player.getUUID(), uuid -> {
                   PlayerData data2 = new PlayerData(player);
                   if ((Boolean)this.persist.getValue()) {
                      data2.setViolationLevel(this.savedViolationLevels.getOrDefault(uuid, 0.0F));
@@ -129,7 +129,7 @@ public class HackerDetector extends Module {
                }
 
                if (data.getViolationLevel() > f2 && data.isFlagAnnouncementReady()) {
-                  IText.performActionEx(Text.literal(player.getName().getString() + " flagged as hacker (VL: " + String.format("%.1f", data.getViolationLevel()) + ")"));
+                  IText.performActionEx(Component.literal(player.getName().getString() + " flagged as hacker (VL: " + String.format("%.1f", data.getViolationLevel()) + ")"));
                   data.setFlagAnnouncementReady(false);
                }
 
@@ -182,7 +182,7 @@ public class HackerDetector extends Module {
 
    @EventTarget
    public void onClientWorld(ClientWorldEvent clientWorldEvent) {
-      if (mc2.world != null) {
+      if (mc2.level != null) {
          this.performActionAlt();
          this.profiles.clear();
       }

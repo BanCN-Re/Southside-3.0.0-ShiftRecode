@@ -1,11 +1,11 @@
 package dev.southside.utils;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.ChatHud;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.Style;
 
 public interface IChatFeedback {
    default void applyText(String text, Object... objArray) {
@@ -13,11 +13,11 @@ public interface IChatFeedback {
    }
 
    default void applyTextEx(String text, Object... objArray) {
-      this.applyText(text, Formatting.RED, objArray);
+      this.applyText(text, ChatFormatting.RED, objArray);
    }
 
    default void applyTextAlt(String text, Object... objArray) {
-      this.applyText(text, Formatting.GRAY, objArray);
+      this.applyText(text, ChatFormatting.GRAY, objArray);
    }
 
    default void applyTextImpl(String text, Object... objArray) {
@@ -29,22 +29,22 @@ public interface IChatFeedback {
    }
 
    default void applyTextSafe(String text, Object... objArray) {
-      this.applyTextEx(text, Formatting.RED, objArray);
+      this.applyTextEx(text, ChatFormatting.RED, objArray);
    }
 
    default void applyTextCustom(String text, Object... objArray) {
-      this.applyTextEx(text, Formatting.RED, objArray);
+      this.applyTextEx(text, ChatFormatting.RED, objArray);
    }
 
    default void applyTextWithOffset(String text, Object... objArray) {
-      this.applyTextEx(text, Formatting.GRAY, objArray);
+      this.applyTextEx(text, ChatFormatting.GRAY, objArray);
    }
 
-   private void applyText(String text, Formatting formatting, Object[] objArray) {
-      if (text != null && MinecraftClient.getInstance().inGameHud != null) {
-         ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-         MutableText text2 = Text.empty().append(IText.TEXT);
-         MutableText text3 = Text.literal(String.format(text, objArray));
+   private void applyText(String text, ChatFormatting formatting, Object[] objArray) {
+      if (text != null && Minecraft.getInstance().gui != null) {
+         ChatComponent chatHud = Minecraft.getInstance().gui.getChat();
+         MutableComponent text2 = Component.empty().append(IText.TEXT);
+         MutableComponent text3 = Component.literal(String.format(text, objArray));
          if (formatting != null) {
             text3.setStyle(Style.EMPTY.withColor(formatting));
          }
@@ -53,16 +53,16 @@ public interface IChatFeedback {
       }
    }
 
-   private void applyTextEx(String text, Formatting formatting, Object[] objArray) {
-      if (text != null && MinecraftClient.getInstance().inGameHud != null) {
-         ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-         MutableText text2 = Text.empty().append(IText.TEXT);
+   private void applyTextEx(String text, ChatFormatting formatting, Object[] objArray) {
+      if (text != null && Minecraft.getInstance().gui != null) {
+         ChatComponent chatHud = Minecraft.getInstance().gui.getChat();
+         MutableComponent text2 = Component.empty().append(IText.TEXT);
 
          for (Object obj : objArray) {
             text = text.replaceFirst("\\{}", obj != null ? obj.toString() : "null");
          }
 
-         MutableText text3 = Text.literal(text);
+         MutableComponent text3 = Component.literal(text);
          if (formatting != null) {
             text3.setStyle(Style.EMPTY.withColor(formatting));
          }

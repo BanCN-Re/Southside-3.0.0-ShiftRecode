@@ -12,14 +12,14 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.utils.ValuePair;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.enchantment.Enchantments;
 import dev.southside.utils.EnchantmentUtils;
 import dev.southside.utils.NumberValue;
 import dev.southside.utils.RotationManager;
 import dev.southside.utils.Rotation;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.MathHelper;
 
 public class KBController extends Module {
    @SerializedName("horizontalAngle")
@@ -72,21 +72,21 @@ public class KBController extends Module {
 
    @EventTarget(priority = 200)
    public void onEntity(EntityEvent entityEvent) {
-      if (entityEvent.phase == Stage.PRE && Module.mc.player != null && Module.mc.world != null) {
+      if (entityEvent.phase == Stage.PRE && Module.mc.player != null && Module.mc.level != null) {
          if (this.replayingAttack) {
             this.replayingAttack = false;
          } else if (entityEvent.entity != null && entityEvent.entity.isAlive()) {
-            if (!(Boolean)this.onlyKnockbackEnchantment.getValue() || EnchantmentUtils.computeInt(Enchantments.KNOCKBACK, Module.mc.player.getMainHandStack()) > 0) {
+            if (!(Boolean)this.onlyKnockbackEnchantment.getValue() || EnchantmentUtils.computeInt(Enchantments.KNOCKBACK, Module.mc.player.getMainHandItem()) > 0) {
                entityEvent.setCancelled(true);
                this.target = entityEvent.entity;
                Rotation currentRotation = RotationManager.getCurrentRotation();
                if (currentRotation == null) {
                   currentRotation = RotationManager.mc.player == null
                      ? new Rotation(0.0F, 0.0F)
-                     : new Rotation(RotationManager.mc.player.getYaw(), RotationManager.mc.player.getPitch());
+                     : new Rotation(RotationManager.mc.player.getYRot(), RotationManager.mc.player.getXRot());
                }
 
-               float wrapped = MathHelper.wrapDegrees(currentRotation.yaw + ((Number)this.horizontalAngle.getValue()).floatValue());
+               float wrapped = Mth.wrapDegrees(currentRotation.yaw + ((Number)this.horizontalAngle.getValue()).floatValue());
                this.targetRotation = new Rotation(wrapped, currentRotation.pitch);
                this.rotationReached = false;
             }
@@ -96,7 +96,7 @@ public class KBController extends Module {
 
    @EventTarget(priority = 100)
    public void onDisableRotation(DisableRotationEvent disableRotationEvent) {
-      if (Module.mc.player != null && Module.mc.world != null && this.target != null && this.targetRotation != null) {
+      if (Module.mc.player != null && Module.mc.level != null && this.target != null && this.targetRotation != null) {
          if (!this.target.isAlive()) {
             this.performActionAlt();
          } else if (!this.rotationReached) {
@@ -107,11 +107,11 @@ public class KBController extends Module {
 
    @EventTarget
    public void onX(XEvent xevent) {
-      if (xevent.getPhase() == Stage.POST && Module.mc.player != null && Module.mc.world != null && this.target != null && this.targetRotation != null) {
+      if (xevent.getPhase() == Stage.POST && Module.mc.player != null && Module.mc.level != null && this.target != null && this.targetRotation != null) {
          if (!this.target.isAlive()) {
             this.performActionAlt();
          } else if (!this.rotationReached) {
-            float f = Math.abs(MathHelper.wrapDegrees(xevent.getYaw() - this.targetRotation.yaw));
+            float f = Math.abs(Mth.wrapDegrees(xevent.getYaw() - this.targetRotation.yaw));
             float f2 = Math.abs(xevent.getPitch() - this.targetRotation.pitch);
             if (f < 1.0F && f2 < 1.0F) {
                this.rotationReached = true;
@@ -122,13 +122,13 @@ public class KBController extends Module {
 
    @EventTarget(priority = -200)
    public void onClientPlayerEntity(ClientPlayerEntityEvent clientPlayerEntityEvent) {
-      if (this.rotationReached && Module.mc.player != null && Module.mc.world != null && this.target != null && Module.mc.interactionManager != null) {
+      if (this.rotationReached && Module.mc.player != null && Module.mc.level != null && this.target != null && Module.mc.gameMode != null) {
          if (!this.target.isAlive()) {
             this.performActionAlt();
          } else {
             this.replayingAttack = true;
-            Module.mc.interactionManager.attackEntity(Module.mc.player, this.target);
-            Module.mc.player.swingHand(Hand.MAIN_HAND);
+            Module.mc.gameMode.attack(Module.mc.player, this.target);
+            Module.mc.player.swing(InteractionHand.MAIN_HAND);
             this.performActionAlt();
          }
       }

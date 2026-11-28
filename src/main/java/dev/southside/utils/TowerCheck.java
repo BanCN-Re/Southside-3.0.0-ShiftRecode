@@ -1,8 +1,8 @@
 package dev.southside.utils;
 
 import dev.southside.anticheat.player.PlayerData;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 public class TowerCheck implements IHackerPlayerCheck {
    private static final int DEFAULT_INT = 50;
@@ -13,17 +13,17 @@ public class TowerCheck implements IHackerPlayerCheck {
 
    @Override
    public void checkPlayer(PlayerData data) {
-      PlayerEntity player = data.getPlayer();
-      int age = player.age;
+      Player player = data.getPlayer();
+      int age = player.tickCount;
       if (data.getTargetBlockPos() != null && !data.getPlacementTimestamps().isEmpty()) {
          if (data.getLastTargetBlockY() != -1 && data.getTargetBlockPos().getY() > data.getLastTargetBlockY()) {
             data.setLastTowerRiseTick(age);
          }
 
-         Vec3d velocity = player.getVelocity();
+         Vec3 velocity = player.getDeltaMovement();
          double dist = Math.sqrt(velocity.x * velocity.x + velocity.z * velocity.z);
          boolean flag = dist > 0.05;
-         boolean flag2 = !player.isOnGround() && velocity.y > 0.2;
+         boolean flag2 = !player.onGround() && velocity.y > 0.2;
          boolean flag3 = age - data.getLastTowerRiseTick() > 50;
          if (flag && flag2 && flag3) {
             int n = data.getTowerJumpCount() + 1;

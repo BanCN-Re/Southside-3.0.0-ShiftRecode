@@ -1,22 +1,22 @@
 package dev.southside.utils;
 
 import com.google.gson.annotations.SerializedName;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.southside.render.UIMatrixStack;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.font.TextRenderer.TextLayerType;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider.Immediate;
-import net.minecraft.util.math.ColorHelper;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.Font.DisplayMode;
+import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.util.ARGB;
 import org.joml.Matrix4f;
 
 public class GLPlatformImpl implements IGLPlatform {
    @SerializedName("textRenderer")
-   private final TextRenderer textRenderer;
+   private final Font textRenderer;
    private static final long a = 8212855494427017456L;
 
    public GLPlatformImpl() {
-      this.textRenderer = MinecraftAccess.getMc().textRenderer;
+      this.textRenderer = MinecraftAccess.getMc().font;
    }
 
    @Override
@@ -28,15 +28,15 @@ public class GLPlatformImpl implements IGLPlatform {
    public float computeFloat(UIMatrixStack matrices, String text, float f, float f2, int n, boolean flag) {
       Matrix4f matrix = matrices == null ? new Matrix4f() : matrices.getModelRecord().getModel();
       RenderDrawBuffer renderDrawBuffer = RenderContextHolder.renderDrawBuffer.getRenderDrawBuffer(matrix);
-      Immediate vertexConsumers = renderDrawBuffer.getVertexConsumers();
-      int n2 = this.textRenderer.draw(text, f, f2, n, flag, renderDrawBuffer.getMatrix(), vertexConsumers, TextLayerType.NORMAL, 0, (int)a);
-      vertexConsumers.draw();
-      return n2;
+      BufferSource vertexConsumers = renderDrawBuffer.getVertexConsumers();
+      this.textRenderer.drawInBatch(text, f, f2, n, flag, renderDrawBuffer.getMatrix(), vertexConsumers, DisplayMode.NORMAL, 0, (int)a);
+      vertexConsumers.endBatch();
+      return this.textRenderer.width(text);
    }
 
    @Override
    public int getWidth(String text) {
-      return MinecraftAccess.getMc().textRenderer.getWidth(text);
+      return MinecraftAccess.getMc().font.width(text);
    }
 
    @Override
@@ -54,16 +54,16 @@ public class GLPlatformImpl implements IGLPlatform {
          f4 = f6;
       }
 
-      float f7 = ColorHelper.getAlpha(n) / 255.0F;
-      float f8 = ColorHelper.getRed(n) / 255.0F;
-      float f9 = ColorHelper.getGreen(n) / 255.0F;
-      float f10 = ColorHelper.getBlue(n) / 255.0F;
-      Immediate vertexConsumers = RenderContextHolder.renderDrawBufferValue.getRenderDrawBuffer(model).getVertexConsumers();
-      VertexConsumer buffer = vertexConsumers.getBuffer(RenderLayer.getGui());
-      buffer.vertex(model, f, f2, 0.0F).color(f8, f9, f10, f7);
-      buffer.vertex(model, f, f4, 0.0F).color(f8, f9, f10, f7);
-      buffer.vertex(model, f3, f4, 0.0F).color(f8, f9, f10, f7);
-      buffer.vertex(model, f3, f2, 0.0F).color(f8, f9, f10, f7);
-      vertexConsumers.draw();
+      float f7 = ARGB.alpha(n) / 255.0F;
+      float f8 = ARGB.red(n) / 255.0F;
+      float f9 = ARGB.green(n) / 255.0F;
+      float f10 = ARGB.blue(n) / 255.0F;
+      BufferSource vertexConsumers = RenderContextHolder.renderDrawBufferValue.getRenderDrawBuffer(model).getVertexConsumers();
+      VertexConsumer buffer = vertexConsumers.getBuffer(RenderTypes.debugQuads());
+      buffer.addVertex(model, f, f2, 0.0F).setColor(f8, f9, f10, f7);
+      buffer.addVertex(model, f, f4, 0.0F).setColor(f8, f9, f10, f7);
+      buffer.addVertex(model, f3, f4, 0.0F).setColor(f8, f9, f10, f7);
+      buffer.addVertex(model, f3, f2, 0.0F).setColor(f8, f9, f10, f7);
+      vertexConsumers.endBatch();
    }
 }

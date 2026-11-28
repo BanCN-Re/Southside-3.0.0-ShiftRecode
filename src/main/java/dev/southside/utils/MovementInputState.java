@@ -2,7 +2,7 @@ package dev.southside.utils;
 
 import com.google.gson.annotations.SerializedName;
 import dev.southside.event.events.ForwardEvent;
-import net.minecraft.client.input.Input;
+import net.minecraft.client.player.ClientInput;
 
 public class MovementInputState {
    @SerializedName("forward")
@@ -62,14 +62,14 @@ public class MovementInputState {
       return this.right;
    }
 
-   public static MovementInputState getMovementInputState(Input input) {
+   public static MovementInputState getMovementInputState(ClientInput input) {
       return new MovementInputState(
-         input.playerInput.forward(),
-         input.playerInput.backward(),
-         input.playerInput.left(),
-         input.playerInput.right(),
-         input.playerInput.sneak(),
-         input.playerInput.jump()
+         input.keyPresses.forward(),
+         input.keyPresses.backward(),
+         input.keyPresses.left(),
+         input.keyPresses.right(),
+         input.keyPresses.shift(),
+         input.keyPresses.jump()
       );
    }
 

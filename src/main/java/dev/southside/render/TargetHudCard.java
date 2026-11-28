@@ -10,8 +10,8 @@ import dev.southside.utils.ScissorRect;
 import dev.southside.utils.SmoothFloat;
 import dev.southside.utils.WindowMetrics;
 import java.awt.Color;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.util.Mth;
 import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.nanovg.NanoVG;
 
@@ -34,13 +34,13 @@ public class TargetHudCard {
    @SerializedName("highlightAnim")
    public final SmoothFloat highlightAnim = new SmoothFloat(10.0F, 0.0F);
    @SerializedName("player")
-   public AbstractClientPlayerEntity player;
+   public AbstractClientPlayer player;
    @SerializedName("skinRenderer")
    private final PlayerAvatarRenderer skinRenderer = new PlayerAvatarRenderer();
 
-   public TargetHudCard(AbstractClientPlayerEntity player2) {
+   public TargetHudCard(AbstractClientPlayer player2) {
       this.player = player2;
-      this.armorAnim = new SmoothFloat(3.0F, clamp(player2.getArmor(), 20.0F));
+      this.armorAnim = new SmoothFloat(3.0F, clamp(player2.getArmorValue(), 20.0F));
       this.healthAnim = new SmoothFloat(3.0F, clamp(player2.getHealth(), player2.getMaxHealth()));
    }
 
@@ -75,7 +75,7 @@ public class TargetHudCard {
          float textHeight = nvg.getTextHeight(l, f10, OneConfigFonts.SEMIBOLD);
          float f11 = f5 + 11.25F * f + textHeight / 2.0F;
          nvg.draw(l, this.player.getDisplayName().getString(), (int)f9, f11, -1, f10, OneConfigFonts.SEMIBOLD);
-         int armor = this.player.getArmor();
+         int armor = this.player.getArmorValue();
          float health = this.player.getHealth();
          float maxHealth = this.player.getMaxHealth();
          this.armorAnim.setTarget(clamp(armor, 20.0F));
@@ -90,7 +90,7 @@ public class TargetHudCard {
    }
 
    private static float clamp(float x, float y) {
-      return y > 0.0F ? MathHelper.clamp(x / y, 0.0F, 1.0F) : 0.0F;
+      return y > 0.0F ? Mth.clamp(x / y, 0.0F, 1.0F) : 0.0F;
    }
 
    private static float evaluate(float f) {

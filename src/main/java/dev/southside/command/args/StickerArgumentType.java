@@ -9,7 +9,7 @@ import dev.southside.Southside;
 import java.util.Collection;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.command.CommandSource;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public class StickerArgumentType implements ArgumentType<String> {
    private static final StickerArgumentType INSTANCE = new StickerArgumentType();
@@ -27,7 +27,7 @@ public class StickerArgumentType implements ArgumentType<String> {
    }
 
    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> ctx, SuggestionsBuilder builder) {
-      return CommandSource.suggestMatching(Southside.INSTANCE.getStickerManager().collectItems(), builder);
+      return SharedSuggestionProvider.suggest(Southside.INSTANCE.getStickerManager().collectItems(), builder);
    }
 
    private StickerArgumentType() {

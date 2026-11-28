@@ -25,18 +25,18 @@ import dev.southside.utils.RotationManager;
 import dev.southside.utils.BlockLookUtils;
 import dev.southside.utils.Rotation;
 import java.util.Random;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.block.EnderChestBlock;
-import net.minecraft.block.LeavesBlock;
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.EnderChestBlock;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class ChestAura extends Module {
    @SerializedName("range")
@@ -96,7 +96,7 @@ public class ChestAura extends Module {
 
    @EventTarget
    public void onDisableRotation(DisableRotationEvent disableRotationEvent) {
-      if (Module.mc.player != null && Module.mc.world != null) {
+      if (Module.mc.player != null && Module.mc.level != null) {
          if (this.attackCooldownTicks > 0) {
             this.attackCooldownTicks--;
          } else if (this.delayTimer.hasElapsed(this.nextDelay)) {
@@ -108,7 +108,7 @@ public class ChestAura extends Module {
                && Module.mc.player.hurtTime == 0
                && !(Module.mc.player.fallDistance > 3.0F)
                && !NoSlow.activeValue
-               && Module.mc.currentScreen == null
+               && Module.mc.screen == null
                && !ItemScoreUtils.isValid(Module.mc.player.getInventory())
                && (!(Boolean)this.noMove.getValue() || !this.playerMoving)) {
                BlockPos pos = this.findBlockPos();
@@ -122,8 +122,8 @@ public class ChestAura extends Module {
    }
 
    private BlockPos findBlockPos() {
-      BlockPos blockPos = Module.mc.player.getBlockPos();
-      Vec3d pos = Module.mc.player.getPos();
+      BlockPos blockPos = Module.mc.player.blockPosition();
+      Vec3 pos = Module.mc.player.position();
       int n = (int)Math.ceil(((Number)this.range.getValue()).floatValue());
       BlockPos pos2 = null;
       double max_value = Double.MAX_VALUE;
@@ -131,8 +131,8 @@ public class ChestAura extends Module {
       for (int i = -n; i <= n; i++) {
          for (int j = -n; j <= n; j++) {
             for (int k = -n; k <= n; k++) {
-               BlockPos pos3 = blockPos.add(i, j, k);
-               double dist = pos.distanceTo(Vec3d.ofCenter(pos3));
+               BlockPos pos3 = blockPos.offset(i, j, k);
+               double dist = pos.distanceTo(Vec3.atCenterOf(pos3));
                if (!Southside.INSTANCE.getChestTracker().chestPositions.contains(pos3)
                   && this.isValidBlock(pos3)
                   && !this.isValidBlockEx(pos3)
@@ -154,11 +154,11 @@ public class ChestAura extends Module {
    }
 
    private boolean isValidBlock(BlockPos pos) {
-      if (Module.mc.world == null) {
+      if (Module.mc.level == null) {
          return false;
       }
 
-      BlockState blockState = Module.mc.world.getBlockState(pos);
+      BlockState blockState = Module.mc.level.getBlockState(pos);
       return blockState.getBlock() instanceof ChestBlock
          || blockState.getBlock() instanceof EnderChestBlock && (Boolean)this.enderChest.getValue()
          || blockState.getBlock() instanceof ShulkerBoxBlock;
@@ -169,11 +169,11 @@ public class ChestAura extends Module {
    }
 
    private boolean isValidBlockEx(BlockPos pos) {
-      if (Module.mc.world == null) {
+      if (Module.mc.level == null) {
          return false;
       }
 
-      BlockState blockState = Module.mc.world.getBlockState(pos.up());
+      BlockState blockState = Module.mc.level.getBlockState(pos.above());
       return !(blockState.getBlock() instanceof LeavesBlock) && ChestWreck.isValidBlockEx(pos);
    }
 
@@ -195,14 +195,14 @@ public class ChestAura extends Module {
    }
 
    private void performActionImpl() {
-      if (Module.mc.player != null && Module.mc.getNetworkHandler() != null) {
+      if (Module.mc.player != null && Module.mc.getConnection() != null) {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          if (moduleManager.getModule(Stealer.class).isEnabled() && !moduleManager.getModule(Scaffold.class).isEnabled()) {
             Rotation currentRotation = RotationManager.getCurrentRotation();
             if (currentRotation != null) {
                BlockHitResult hitResult = BlockLookUtils.raycast(currentRotation.yaw, currentRotation.pitch, this::isValidBlock);
                if (hitResult != null && (hitResult.getBlockPos().equals(this.pendingChest) || !(Boolean)this.rayCast.getValue())) {
-                  PacketUtils.sendSequencedPacket(n -> new PlayerInteractBlockC2SPacket(Hand.MAIN_HAND, hitResult, n));
+                  PacketUtils.sendSequencedPacket(n -> new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, hitResult, n));
                   Southside.INSTANCE.getChestTracker().openedChests.offer(this.pendingChest);
                }
             }
@@ -212,11 +212,11 @@ public class ChestAura extends Module {
 
    private void updateBlock(BlockPos pos) {
       if (Module.mc.player != null) {
-         ClientPlayerEntity player = RotationManager.mc.player;
+         LocalPlayer player = RotationManager.mc.player;
          if (pos != null && player != null) {
-            Vec3d eyePos = player.getEyePos();
-            Vec3d vec = RotationManager.computePosition(pos, Direction.UP);
-            Vec3d delta = vec.subtract(eyePos);
+            Vec3 eyePos = player.getEyePosition();
+            Vec3 vec = RotationManager.computePosition(pos, Direction.UP);
+            Vec3 delta = vec.subtract(eyePos);
             float f = (float)Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90.0F;
             float f2 = (float)Math.toDegrees(-Math.atan2(delta.y, Math.sqrt(delta.x * delta.x + delta.z * delta.z)));
             Rotation rotation = new Rotation(f, f2);

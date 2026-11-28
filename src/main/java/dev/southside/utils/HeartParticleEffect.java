@@ -2,11 +2,11 @@ package dev.southside.utils;
 
 import com.google.gson.annotations.SerializedName;
 import java.util.Arrays;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import org.joml.Matrix3x2fStack;
 
 public final class HeartParticleEffect {
    private static final Identifier HEART_ID;
@@ -26,7 +26,7 @@ public final class HeartParticleEffect {
       }
    }
 
-   public void render(DrawContext context, long l, float f, float f2, float f3) {
+   public void render(GuiGraphics context, long l, float f, float f2, float f3) {
       boolean flag = false;
 
       for (int i = 0; i < this.particles.length; i++) {
@@ -42,27 +42,23 @@ public final class HeartParticleEffect {
       }
 
       if (flag) {
-         context.draw();
-
          for (HeartParticleEffect.Entry entry2 : this.particles) {
             if (entry2 != null) {
                long l3 = l - entry2.started;
                if (l3 >= 0L) {
                   float f4 = (float)l3 / entry2.lifetime;
-                  float clamped = MathHelper.clamp((float)l3 / 120.0F, 0.0F, 1.0F);
-                  float f5 = 1.0F - MathHelper.clamp((f4 - 0.55F) / 0.45F, 0.0F, 1.0F);
+                  float clamped = Mth.clamp((float)l3 / 120.0F, 0.0F, 1.0F);
+                  float f5 = 1.0F - Mth.clamp((f4 - 0.55F) / 0.45F, 0.0F, 1.0F);
                   int n = Math.round(255.0F * clamped * f5);
                   if (n != 0) {
                      float f6 = f + f3 * (entry2.spread * (0.5F + f4) + (float)Math.sin(f4 * 5.0F + entry2.phase) * 0.055F);
                      float f7 = f2 - f3 * (0.12F + f4 * entry2.rise);
-                     float f8 = MathHelper.clamp(f3 * 0.13F, 3.0F, 10.0F) * entry2.size * (0.6F + clamped * 0.4F);
+                     float f8 = Mth.clamp(f3 * 0.13F, 3.0F, 10.0F) * entry2.size * (0.6F + clamped * 0.4F);
                      drawTexture(context, f6, f7, f8, n << 24 | 16777215);
                   }
                }
             }
          }
-
-         context.draw();
       }
    }
 
@@ -71,23 +67,23 @@ public final class HeartParticleEffect {
       this.next = 0;
    }
 
-   private static void drawTexture(DrawContext context, float f, float f2, float f3, int n) {
-      MatrixStack matrices = context.getMatrices();
-      matrices.push();
+   private static void drawTexture(GuiGraphics context, float f, float f2, float f3, int n) {
+      Matrix3x2fStack matrices = context.pose();
+      matrices.pushMatrix();
 
       try {
-         matrices.translate(f - f3, f2 - f3, 0.0F);
-         matrices.scale(f3 / 4.0F, f3 / 4.0F, 1.0F);
-         context.drawTexture(RenderLayer::getGuiTextured, HEART_ID, 0, 0, 0.0F, 0.0F, 8, 8, 8, 8, n);
+         matrices.translate(f - f3, f2 - f3);
+         matrices.scale(f3 / 4.0F, f3 / 4.0F);
+         context.blit(RenderPipelines.GUI_TEXTURED, HEART_ID, 0, 0, 0.0F, 0.0F, 8, 8, 8, 8, n);
       } finally {
-         matrices.pop();
+         matrices.popMatrix();
       }
    }
 
    static {
       DEFAULT_INT = 5;
       timestamp = 65L;
-      HEART_ID = Identifier.ofVanilla("textures/particle/heart.png");
+      HEART_ID = Identifier.withDefaultNamespace("textures/particle/heart.png");
    }
 
 

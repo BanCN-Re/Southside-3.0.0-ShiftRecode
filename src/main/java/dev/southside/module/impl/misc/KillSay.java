@@ -23,9 +23,9 @@ import java.util.Random;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.packet.s2c.play.EntityStatusS2CPacket;
+import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 
 public class KillSay extends Module {
    private static final Path path = Southside.FOLDER.toPath().resolve("killsay.txt");
@@ -124,15 +124,15 @@ public class KillSay extends Module {
 
    @EventTarget
    public void onEntity(EntityEvent entityEvent) {
-      if (entityEvent.phase == Stage.POST && entityEvent.entity instanceof PlayerEntity && entityEvent.entity != mc2.player && !AntiBot.isBot(entityEvent.entity)) {
+      if (entityEvent.phase == Stage.POST && entityEvent.entity instanceof Player && entityEvent.entity != mc2.player && !AntiBot.isBot(entityEvent.entity)) {
          this.lastAttackTimes.put(entityEvent.entity.getId(), System.currentTimeMillis());
       }
    }
 
    @EventTarget
    public void onDirection(DirectionEvent directionEvent) {
-      if (mc2.world != null && mc2.player != null && directionEvent.getPacket() instanceof EntityStatusS2CPacket entityStatusS2CPacket && entityStatusS2CPacket.getStatus() == 3) {
-         this.updateEntity(entityStatusS2CPacket.getEntity(mc2.world));
+      if (mc2.level != null && mc2.player != null && directionEvent.getPacket() instanceof ClientboundEntityEventPacket entityStatusS2CPacket && entityStatusS2CPacket.getEventId() == 3) {
+         this.updateEntity(entityStatusS2CPacket.getEntity(mc2.level));
       }
    }
 
@@ -142,17 +142,17 @@ public class KillSay extends Module {
    }
 
    private void updateEntity(Entity entity) {
-      if (entity instanceof PlayerEntity player
-         && mc2.world != null
+      if (entity instanceof Player player
+         && mc2.level != null
          && mc2.player != null
          && player != mc2.player
          && !AntiBot.isBot(player)
          && this.lastAttackTimes.remove(player.getId()) != null) {
          List killMessages2 = this.killMessages;
-         if (mc2.getNetworkHandler() != null && !killMessages2.isEmpty()) {
-            String text = player.getGameProfile() != null ? player.getGameProfile().getName() : player.getName().getString();
+         if (mc2.getConnection() != null && !killMessages2.isEmpty()) {
+            String text = player.getGameProfile() != null ? player.getGameProfile().name() : player.getName().getString();
             String text2 = ((String)killMessages2.get(this.random.nextInt(killMessages2.size()))).replace("{name}", text);
-            mc2.getNetworkHandler().sendChatMessage(this.formatText(text2));
+            mc2.getConnection().sendChat(this.formatText(text2));
          }
       }
    }

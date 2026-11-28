@@ -2,43 +2,43 @@ package dev.southside.utils;
 
 import dev.southside.module.impl.world.Scaffold;
 import java.util.Objects;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.SkullBlock;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.AttributeModifiersComponent;
-import net.minecraft.component.type.EquippableComponent;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.item.ArmorItem;
-import net.minecraft.item.ArrowItem;
-import net.minecraft.item.AxeItem;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.BowItem;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.FishingRodItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.PickaxeItem;
-import net.minecraft.item.PlayerHeadItem;
-import net.minecraft.item.ShovelItem;
-import net.minecraft.item.SwordItem;
-import net.minecraft.item.equipment.EquipmentAssetKeys;
-import net.minecraft.registry.RegistryKey;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.EmptyBlockView;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArrowItem;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.FishingRodItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.item.PlayerHeadItem;
+import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.equipment.EquipmentAssets;
+import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.SkullBlock;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class InventoryUtils {
-   public static final MinecraftClient mc = MinecraftClient.getInstance();
+   public static final Minecraft mc = Minecraft.getInstance();
 
    public static boolean isEmpty(ItemStack stack) {
       if (!stack.isEmpty() && !(stack.getItem() instanceof PlayerHeadItem)) {
-         String string = stack.getName().getString();
+         String string = stack.getHoverName().getString();
          return !string.contains("Click")
             && !string.contains("Right")
             && !string.contains("点击")
@@ -56,7 +56,7 @@ public class InventoryUtils {
          return false;
       }
 
-      String string = stack.getName().getString();
+      String string = stack.getHoverName().getString();
       return string.contains("长按点击") || string.contains("点击使用") || string.contains("离开游戏") || string.contains("选择一个队伍") || string.contains("再来一局");
    }
 
@@ -115,7 +115,7 @@ public class InventoryUtils {
    public static boolean isValid(EquipmentSlot equipmentSlot, ItemStack stack) {
       return !stack.isEmpty()
          && stack.getItem() instanceof ArmorItem
-         && ((EquippableComponent)Objects.requireNonNull((EquippableComponent)stack.get(DataComponentTypes.EQUIPPABLE))).slot() == equipmentSlot;
+         && ((Equippable)Objects.requireNonNull((Equippable)stack.get(DataComponents.EQUIPPABLE))).slot() == equipmentSlot;
    }
 
    public static boolean isValidItemDirect(ItemStack stack) {
@@ -124,13 +124,13 @@ public class InventoryUtils {
 
    public static boolean isEmptyHelper(ItemStack stack) {
       if (!stack.isEmpty() && stack.getItem() instanceof BlockItem blockItem) {
-         BlockState defaultState = blockItem.getBlock().getDefaultState();
-         Object world = mc.world;
+         BlockState defaultState = blockItem.getBlock().defaultBlockState();
+         Object world = mc.level;
          if (world == null) {
-            world = EmptyBlockView.INSTANCE;
+            world = EmptyBlockGetter.INSTANCE;
          }
 
-         return defaultState.isFullCube((BlockView)world, BlockPos.ORIGIN) && !Scaffold.invalidBlocks.contains(blockItem.getBlock()) && isEmpty(stack);
+         return defaultState.isCollisionShapeFullBlock((BlockGetter)world, BlockPos.ZERO) && !Scaffold.invalidBlocks.contains(blockItem.getBlock()) && isEmpty(stack);
       } else {
          return false;
       }
@@ -150,7 +150,7 @@ public class InventoryUtils {
    }
 
    public static boolean contains(ItemStack stack) {
-      return stack.getName().getString().contains("一刀")
+      return stack.getHoverName().getString().contains("一刀")
          || stack.getComponents() != null && stack.getComponents().toString().contains("一刀")
          || stack.getItem() == Items.GOLDEN_AXE && EnchantmentUtils.computeInt(Enchantments.SHARPNESS, stack) > 100;
    }
@@ -173,7 +173,7 @@ public class InventoryUtils {
       }
 
       for (int i = n; i < n2; i++) {
-         if (isValid(item, mc.player.getInventory().getStack(i))) {
+         if (isValid(item, mc.player.getInventory().getItem(i))) {
             return i;
          }
       }
@@ -185,19 +185,19 @@ public class InventoryUtils {
       if (stack != null && !stack.isEmpty()) {
          int n = 0;
          if (stack.getItem() instanceof ArmorItem) {
-            EquippableComponent equippableComponent = (EquippableComponent)stack.get(DataComponentTypes.EQUIPPABLE);
-            RegistryKey registryKey = equippableComponent == null ? null : (RegistryKey)equippableComponent.assetId().orElse(null);
-            if (EquipmentAssetKeys.LEATHER.equals(registryKey)) {
+            Equippable equippableComponent = (Equippable)stack.get(DataComponents.EQUIPPABLE);
+            ResourceKey registryKey = equippableComponent == null ? null : (ResourceKey)equippableComponent.assetId().orElse(null);
+            if (EquipmentAssets.LEATHER.equals(registryKey)) {
                n += 100;
-            } else if (EquipmentAssetKeys.CHAINMAIL.equals(registryKey)) {
+            } else if (EquipmentAssets.CHAINMAIL.equals(registryKey)) {
                n += 200;
-            } else if (EquipmentAssetKeys.IRON.equals(registryKey)) {
+            } else if (EquipmentAssets.IRON.equals(registryKey)) {
                n += 400;
-            } else if (EquipmentAssetKeys.GOLD.equals(registryKey)) {
+            } else if (EquipmentAssets.GOLD.equals(registryKey)) {
                n += 300;
-            } else if (EquipmentAssetKeys.DIAMOND.equals(registryKey)) {
+            } else if (EquipmentAssets.DIAMOND.equals(registryKey)) {
                n += 500;
-            } else if (EquipmentAssetKeys.NETHERITE.equals(registryKey)) {
+            } else if (EquipmentAssets.NETHERITE.equals(registryKey)) {
                n += 600;
             }
          }
@@ -213,15 +213,15 @@ public class InventoryUtils {
       if (stack != null && !stack.isEmpty() && !isValidItemSafe(stack) && !isEmptyV3(stack)) {
          float f = 0.0F;
          if (stack.getItem() instanceof PickaxeItem) {
-            f += stack.getMiningSpeedMultiplier(Blocks.STONE.getDefaultState());
+            f += stack.getDestroySpeed(Blocks.STONE.defaultBlockState());
          } else if (stack.getItem() instanceof AxeItem) {
-            f += stack.getMiningSpeedMultiplier(Blocks.OAK_LOG.getDefaultState());
+            f += stack.getDestroySpeed(Blocks.OAK_LOG.defaultBlockState());
          } else {
             if (!(stack.getItem() instanceof ShovelItem)) {
                return 0.0F;
             }
 
-            f += stack.getMiningSpeedMultiplier(Blocks.DIRT.getDefaultState());
+            f += stack.getDestroySpeed(Blocks.DIRT.defaultBlockState());
          }
 
          int n = EnchantmentUtils.computeInt(Enchantments.EFFICIENCY, stack);
@@ -240,12 +240,12 @@ public class InventoryUtils {
    }
 
    private static float computeFloatAlt(ItemStack stack) {
-      RegistryEntry attack_damage = EntityAttributes.ATTACK_DAMAGE;
+      Holder attack_damage = Attributes.ATTACK_DAMAGE;
       double d = IMinecraft.mc.player.getAttributes().hasAttribute(attack_damage) ? IMinecraft.mc.player.getAttributeBaseValue(attack_damage) : 0.0;
-      AttributeModifiersComponent orDefault = (AttributeModifiersComponent)stack.getOrDefault(
-         DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT
+      ItemAttributeModifiers orDefault = (ItemAttributeModifiers)stack.getOrDefault(
+         DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY
       );
-      return (float)orDefault.applyOperations(d, EquipmentSlot.MAINHAND);
+      return (float)orDefault.compute(d, EquipmentSlot.MAINHAND);
    }
 
    public static float computeFloatImpl(ItemStack stack) {
@@ -310,7 +310,7 @@ public class InventoryUtils {
          f += EnchantmentUtils.computeInt(Enchantments.INFINITY, stack);
          f += EnchantmentUtils.computeInt(Enchantments.FLAME, stack);
          f += EnchantmentUtils.computeInt(Enchantments.POWER, stack);
-         return f + (float)stack.getDamage() / stack.getMaxDamage();
+         return f + (float)stack.getDamageValue() / stack.getMaxDamage();
       } else {
          return 0.0F;
       }
@@ -327,7 +327,7 @@ public class InventoryUtils {
          f += EnchantmentUtils.computeInt(Enchantments.INFINITY, stack);
          f += EnchantmentUtils.computeInt(Enchantments.FLAME, stack);
          f += EnchantmentUtils.computeInt(Enchantments.POWER, stack) / 10.0F;
-         return f + (float)stack.getDamage() / stack.getMaxDamage();
+         return f + (float)stack.getDamageValue() / stack.getMaxDamage();
       } else {
          return 0.0F;
       }
@@ -344,7 +344,7 @@ public class InventoryUtils {
          f += EnchantmentUtils.computeInt(Enchantments.INFINITY, stack);
          f += EnchantmentUtils.computeInt(Enchantments.POWER, stack) / 10.0F;
          f += EnchantmentUtils.computeInt(Enchantments.PUNCH, stack) / 10.0F;
-         return f + (float)stack.getDamage() / stack.getMaxDamage();
+         return f + (float)stack.getDamageValue() / stack.getMaxDamage();
       } else {
          return 0.0F;
       }

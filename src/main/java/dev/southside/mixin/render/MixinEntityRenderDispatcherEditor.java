@@ -1,31 +1,31 @@
 package dev.southside.mixin.render;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.module.impl.world.EntityEditor;
 import java.util.Map;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRenderDispatcher;
-import net.minecraft.client.render.entity.EntityRenderer;
-import net.minecraft.client.render.entity.state.CamelEntityRenderState;
-import net.minecraft.client.render.entity.state.CreeperEntityRenderState;
-import net.minecraft.client.render.entity.state.DonkeyEntityRenderState;
-import net.minecraft.client.render.entity.state.IronGolemEntityRenderState;
-import net.minecraft.client.render.entity.state.LivingEntityRenderState;
-import net.minecraft.client.render.entity.state.PigEntityRenderState;
-import net.minecraft.client.render.entity.state.SheepEntityRenderState;
-import net.minecraft.client.render.entity.state.SkeletonEntityRenderState;
-import net.minecraft.client.render.entity.state.WolfEntityRenderState;
-import net.minecraft.client.render.entity.state.ZombieEntityRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityAttachmentType;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.state.CamelRenderState;
+import net.minecraft.client.renderer.entity.state.CreeperRenderState;
+import net.minecraft.client.renderer.entity.state.DonkeyRenderState;
+import net.minecraft.client.renderer.entity.state.IronGolemRenderState;
+import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
+import net.minecraft.client.renderer.entity.state.PigRenderState;
+import net.minecraft.client.renderer.entity.state.SheepRenderState;
+import net.minecraft.client.renderer.entity.state.SkeletonRenderState;
+import net.minecraft.client.renderer.entity.state.WolfRenderState;
+import net.minecraft.client.renderer.entity.state.ZombieRenderState;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityAttachment;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -45,16 +45,16 @@ public abstract class MixinEntityRenderDispatcherEditor {
       int n = EntityEditor.computeInt();
 
       return (LivingEntityRenderState)(switch (n) {
-         case 1 -> new SheepEntityRenderState();
-         case 2 -> new WolfEntityRenderState();
-         case 3 -> new CamelEntityRenderState();
-         case 4 -> new DonkeyEntityRenderState();
-         case 5 -> new CreeperEntityRenderState();
-         case 6 -> new SkeletonEntityRenderState();
-         case 7 -> new ZombieEntityRenderState();
+         case 1 -> new SheepRenderState();
+         case 2 -> new WolfRenderState();
+         case 3 -> new CamelRenderState();
+         case 4 -> new DonkeyRenderState();
+         case 5 -> new CreeperRenderState();
+         case 6 -> new SkeletonRenderState();
+         case 7 -> new ZombieRenderState();
          case 8 -> new LivingEntityRenderState();
-         case 9 -> new IronGolemEntityRenderState();
-         default -> new PigEntityRenderState();
+         case 9 -> new IronGolemRenderState();
+         default -> new PigRenderState();
       });
    }
 
@@ -63,71 +63,71 @@ public abstract class MixinEntityRenderDispatcherEditor {
 
    @Unique
    private void renderReplacementEntity(
-      Entity entity, double d, double d2, double d3, float f, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int n, EntityRenderer entityRenderer
+      Entity entity, double d, double d2, double d3, float f, PoseStack matrices, MultiBufferSource vertexConsumers, int n, EntityRenderer entityRenderer
    ) {
       LivingEntityRenderState livingEntityRenderState = this.createReplacementRenderState();
-      livingEntityRenderState.x = MathHelper.lerp(f, entity.lastRenderX, entity.getX());
-      livingEntityRenderState.y = MathHelper.lerp(f, entity.lastRenderY, entity.getY());
-      livingEntityRenderState.z = MathHelper.lerp(f, entity.lastRenderZ, entity.getZ());
-      livingEntityRenderState.invisible = entity.isInvisible();
-      livingEntityRenderState.age = entity.age + f;
-      livingEntityRenderState.width = entity.getWidth();
-      livingEntityRenderState.height = entity.getHeight();
-      livingEntityRenderState.standingEyeHeight = entity.getStandingEyeHeight();
-      livingEntityRenderState.squaredDistanceToCamera = entity.squaredDistanceTo(MinecraftClient.getInstance().gameRenderer.getCamera().getPos());
-      livingEntityRenderState.sneaking = entity.isSneaky();
-      livingEntityRenderState.onFire = entity.doesRenderOnFire();
+      livingEntityRenderState.x = Mth.lerp(f, entity.xOld, entity.getX());
+      livingEntityRenderState.y = Mth.lerp(f, entity.yOld, entity.getY());
+      livingEntityRenderState.z = Mth.lerp(f, entity.zOld, entity.getZ());
+      livingEntityRenderState.isInvisible = entity.isInvisible();
+      livingEntityRenderState.ageInTicks = entity.tickCount + f;
+      livingEntityRenderState.boundingBoxWidth = entity.getBbWidth();
+      livingEntityRenderState.boundingBoxHeight = entity.getBbHeight();
+      livingEntityRenderState.eyeHeight = entity.getEyeHeight();
+      livingEntityRenderState.distanceToCameraSq = entity.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition());
+      livingEntityRenderState.isDiscrete = entity.isDiscrete();
+      livingEntityRenderState.displayFireAnimation = entity.displayFireAnimation();
       if (entity instanceof LivingEntity living) {
-         livingEntityRenderState.bodyYaw = MathHelper.lerpAngleDegrees(f, living.prevBodyYaw, living.bodyYaw);
-         livingEntityRenderState.yawDegrees = MathHelper.lerpAngleDegrees(f, living.prevYaw, living.getYaw());
-         livingEntityRenderState.pitch = MathHelper.lerp(f, living.prevPitch, living.getPitch());
-         livingEntityRenderState.baseScale = living.getScale();
+         livingEntityRenderState.bodyRot = Mth.rotLerp(f, living.yBodyRotO, living.yBodyRot);
+         livingEntityRenderState.yRot = Mth.rotLerp(f, living.yRotO, living.getYRot());
+         livingEntityRenderState.xRot = Mth.lerp(f, living.xRotO, living.getXRot());
+         livingEntityRenderState.scale = living.getScale();
          livingEntityRenderState.ageScale = 1.0F;
-         livingEntityRenderState.baby = living.isBaby();
-         livingEntityRenderState.hurt = living.hurtTime > 0;
+         livingEntityRenderState.isBaby = living.isBaby();
+         livingEntityRenderState.hasRedOverlay = living.hurtTime > 0;
          livingEntityRenderState.deathTime = living.deathTime;
-         livingEntityRenderState.limbFrequency = living.limbAnimator.getSpeed(f);
-         livingEntityRenderState.limbAmplitudeMultiplier = living.limbAnimator.getPos(f);
-         livingEntityRenderState.touchingWater = living.isTouchingWater();
+         livingEntityRenderState.walkAnimationPos = living.walkAnimation.speed(f);
+         livingEntityRenderState.walkAnimationSpeed = living.walkAnimation.position(f);
+         livingEntityRenderState.isInWater = living.isInWater();
       } else {
-         livingEntityRenderState.bodyYaw = MathHelper.lerpAngleDegrees(f, entity.prevYaw, entity.getYaw());
-         livingEntityRenderState.yawDegrees = livingEntityRenderState.bodyYaw;
-         livingEntityRenderState.pitch = MathHelper.lerp(f, entity.prevPitch, entity.getPitch());
-         livingEntityRenderState.baseScale = 1.0F;
+         livingEntityRenderState.bodyRot = Mth.rotLerp(f, entity.yRotO, entity.getYRot());
+         livingEntityRenderState.yRot = livingEntityRenderState.bodyRot;
+         livingEntityRenderState.xRot = Mth.lerp(f, entity.xRotO, entity.getXRot());
+         livingEntityRenderState.scale = 1.0F;
          livingEntityRenderState.ageScale = 1.0F;
       }
 
-      if (entity instanceof PlayerEntity player) {
-         String text = player.getGameProfile() != null ? player.getGameProfile().getName() : player.getDisplayName().getString();
-         livingEntityRenderState.displayName = Text.literal(text);
+      if (entity instanceof Player player) {
+         String text = player.getGameProfile() != null ? player.getGameProfile().name() : player.getDisplayName().getString();
+         livingEntityRenderState.nameTag = Component.literal(text);
       } else {
-         livingEntityRenderState.displayName = entity.getType().getName();
+         livingEntityRenderState.nameTag = entity.getType().getDescription();
       }
 
-      Vec3d pointNullable = entity.getAttachments().getPointNullable(EntityAttachmentType.NAME_TAG, 0, entity.getLerpedYaw(f));
-      livingEntityRenderState.nameLabelPos = pointNullable;
-      matrices.push();
+      Vec3 pointNullable = entity.getAttachments().getNullable(EntityAttachment.NAME_TAG, 0, entity.getYRot(f));
+      livingEntityRenderState.nameTagAttachment = pointNullable;
+      matrices.pushPose();
 
       try {
-         Vec3d positionOffset = entityRenderer.getPositionOffset(livingEntityRenderState);
-         double d4 = d + positionOffset.getX();
-         double d5 = d2 + positionOffset.getY();
-         double d6 = d3 + positionOffset.getZ();
+         Vec3 positionOffset = entityRenderer.getRenderOffset(livingEntityRenderState);
+         double d4 = d + positionOffset.x();
+         double d5 = d2 + positionOffset.y();
+         double d6 = d3 + positionOffset.z();
          matrices.translate(d4, d5, d6);
          entityRenderer.render(livingEntityRenderState, matrices, vertexConsumers, n);
-         matrices.translate(-positionOffset.getX(), -positionOffset.getY(), -positionOffset.getZ());
+         matrices.translate(-positionOffset.x(), -positionOffset.y(), -positionOffset.z());
       } finally {
-         matrices.pop();
+         matrices.popPose();
       }
    }
 
    @Inject(
-      method = "Lnet/minecraft/client/render/entity/EntityRenderDispatcher;render(Lnet/minecraft/entity/Entity;DDDFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V",
+      method = "render(Lnet/minecraft/world/entity/Entity;DDDFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
       at = @At("HEAD"),
       cancellable = true
    )
    private <E extends Entity> void onRenderHead(
-      E val, double d, double d2, double d3, float f, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int n, CallbackInfo ci
+      E val, double d, double d2, double d3, float f, PoseStack matrices, MultiBufferSource vertexConsumers, int n, CallbackInfo ci
    ) {
       if (EntityEditor.shouldReplace(val)) {
          EntityType entityType = EntityEditor.getEntityType();

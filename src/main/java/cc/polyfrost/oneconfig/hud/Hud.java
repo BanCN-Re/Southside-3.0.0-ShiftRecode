@@ -6,12 +6,12 @@ import dev.southside.module.values.BooleanValue;
 import dev.southside.render.UIMatrixStack;
 import dev.southside.utils.HudPosition;
 import dev.southside.utils.OneConfigPlatform;
+import net.minecraft.client.gui.GuiGraphics;
 import dev.southside.utils.IMinecraft;
 import dev.southside.utils.ConfigField;
 import dev.southside.utils.NumberValue;
 import dev.southside.utils.OneConfigGui;
 import dev.southside.utils.ButtonValue;
-import net.minecraft.client.gui.DrawContext;
 
 public abstract class Hud implements IMinecraft {
    @SerializedName("resetPosition")
@@ -59,7 +59,7 @@ public abstract class Hud implements IMinecraft {
       this(0.0F, 0.0F, 1.0F);
    }
 
-   public abstract void draw(DrawContext context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag);
+   public abstract void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag);
 
    public abstract float computeFloat(float f, boolean flag);
 
@@ -93,7 +93,7 @@ public abstract class Hud implements IMinecraft {
       }
    }
 
-   public void drawAll(DrawContext context, UIMatrixStack matrices, boolean flag) {
+   public void drawAll(GuiGraphics context, UIMatrixStack matrices, boolean flag) {
       if (flag || this.isValid()) {
          this.setActive(flag);
          this.position

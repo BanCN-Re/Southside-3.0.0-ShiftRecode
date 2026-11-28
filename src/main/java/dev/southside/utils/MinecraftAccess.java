@@ -1,24 +1,24 @@
 package dev.southside.utils;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.GameOptions;
-import net.minecraft.client.world.ClientWorld;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Options;
+import net.minecraft.client.multiplayer.ClientLevel;
 
 public class MinecraftAccess {
-   public static MinecraftClient getMc() {
-      return MinecraftClient.getInstance();
+   public static Minecraft getMc() {
+      return Minecraft.getInstance();
    }
 
-   public static ClientWorld getClientWorld() {
-      return getMc().world;
+   public static ClientLevel getClientWorld() {
+      return getMc().level;
    }
 
-   public static GameOptions getGameOptions() {
+   public static Options getGameOptions() {
       return getMc().options;
    }
 
    public static long getWindowHandle() {
-      return getMc().getWindow().getHandle();
+      return getMc().getWindow().handle();
    }
 
    public static int getGuiScale() {
@@ -26,7 +26,7 @@ public class MinecraftAccess {
    }
 
    private static int getHeight() {
-      return (Integer)getGameOptions().getGuiScale().getValue();
+      return (Integer)getGameOptions().guiScale().get();
    }
 
    public static void setGuiScale(int n) {
@@ -34,6 +34,6 @@ public class MinecraftAccess {
    }
 
    public static void setValue(int n) {
-      getGameOptions().getGuiScale().setValue(n);
+      getGameOptions().guiScale().set(n);
    }
 }

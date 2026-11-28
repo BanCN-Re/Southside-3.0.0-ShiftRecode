@@ -13,14 +13,14 @@ import dev.southside.utils.InventoryUtils;
 import java.util.NoSuchElementException;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
-import net.minecraft.item.AxeItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.PickaxeItem;
-import net.minecraft.item.ShearsItem;
-import net.minecraft.item.SwordItem;
-import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
-import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.item.ShearsItem;
+import net.minecraft.world.item.SwordItem;
 
 public class QuickbarManager extends Module {
    private static final int DEFAULT_INT = 5;
@@ -59,9 +59,9 @@ public class QuickbarManager extends Module {
    public void onX(XEvent xevent) {
       if (xevent.getPhase() == Stage.PRE
          && mc2.player != null
-         && mc2.world != null
-         && mc2.getNetworkHandler() != null
-         && mc2.currentScreen == null
+         && mc2.level != null
+         && mc2.getConnection() != null
+         && mc2.screen == null
          && !this.isValidEx()
          && !this.isValidAlt()) {
          if (!this.ensureSlot(this.swordSlot, stack -> stack.getItem() instanceof SwordItem, InventoryUtils::computeFloatImpl)
@@ -75,7 +75,7 @@ public class QuickbarManager extends Module {
    }
 
    private boolean isValidEx() {
-      if (mc2.player.isUsingItem() || mc2.player.handSwinging || mc2.options.useKey.isPressed()) {
+      if (mc2.player.isUsingItem() || mc2.player.swinging || mc2.options.keyUse.isDown()) {
          this.useCooldownTicks = 5;
          return true;
       } else if (this.useCooldownTicks > 0) {
@@ -88,7 +88,7 @@ public class QuickbarManager extends Module {
 
    private boolean ensureSlot(NumberValue numberValue, Predicate<ItemStack> predicate, ToDoubleFunction<ItemStack> toDoubleFunction) {
       int n = ((Number)numberValue.getValue()).intValue() - 1;
-      if (n >= 0 && n < 9 && !predicate.test(mc2.player.getInventory().getStack(n))) {
+      if (n >= 0 && n < 9 && !predicate.test(mc2.player.getInventory().getItem(n))) {
          int n2 = this.computeInt(predicate, toDoubleFunction);
          return n2 != -1 && this.sendPacket(n2, n);
       } else {
@@ -100,8 +100,8 @@ public class QuickbarManager extends Module {
       int n = -1;
       double negative_infinity = Double.NEGATIVE_INFINITY;
 
-      for (int i = 0; i < mc2.player.getInventory().main.size(); i++) {
-         ItemStack stack = mc2.player.getInventory().getStack(i);
+      for (int i = 0; i < mc2.player.getInventory().items.size(); i++) {
+         ItemStack stack = mc2.player.getInventory().getItem(i);
          if (!stack.isEmpty() && predicate.test(stack)) {
             double d = toDoubleFunction.applyAsDouble(stack);
             if (d > negative_infinity) {
@@ -115,14 +115,14 @@ public class QuickbarManager extends Module {
    }
 
    private boolean sendPacket(int n, int n2) {
-      if (n != n2 && n2 >= 0 && n2 < 9 && mc2.interactionManager != null && mc2.player.networkHandler != null) {
-         if (!this.swapCooldown.hasTimeElapsed(((Number)this.swapDelayMs.getValue()).longValue()) || mc2.player.lastSprinting) {
+      if (n != n2 && n2 >= 0 && n2 < 9 && mc2.gameMode != null && mc2.player.connection != null) {
+         if (!this.swapCooldown.hasTimeElapsed(((Number)this.swapDelayMs.getValue()).longValue()) || mc2.player.wasSprinting) {
             return true;
-         } else if (n >= 0 && n < mc2.player.getInventory().main.size()) {
+         } else if (n >= 0 && n < mc2.player.getInventory().items.size()) {
             int n3 = n < 9 ? n + 36 : n;
-            int syncId = mc2.player.playerScreenHandler.syncId;
-            mc2.interactionManager.clickSlot(syncId, n3, n2, SlotActionType.SWAP, mc2.player);
-            mc2.player.networkHandler.sendPacket(new CloseHandledScreenC2SPacket(syncId));
+            int syncId = mc2.player.inventoryMenu.containerId;
+            mc2.gameMode.handleInventoryMouseClick(syncId, n3, n2, ClickType.SWAP, mc2.player);
+            mc2.player.connection.send(new ServerboundContainerClosePacket(syncId));
             this.swapCooldown.reset();
             return true;
          } else {
@@ -142,7 +142,7 @@ public class QuickbarManager extends Module {
          }
       }
 
-      return this.autoOffhand != null && this.autoOffhand.isEnabled() && isValidItem(mc2.player.getOffHandStack());
+      return this.autoOffhand != null && this.autoOffhand.isEnabled() && isValidItem(mc2.player.getOffhandItem());
    }
 
    private static boolean isValidItem(ItemStack stack) {
@@ -157,7 +157,7 @@ public class QuickbarManager extends Module {
       if (stack.isEmpty()) {
          return 0.0;
       } else {
-         return stack.isDamageable() ? stack.getMaxDamage() - stack.getDamage() : stack.getCount();
+         return stack.isDamageableItem() ? stack.getMaxDamage() - stack.getDamageValue() : stack.getCount();
       }
    }
 }

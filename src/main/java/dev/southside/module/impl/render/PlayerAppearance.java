@@ -1,6 +1,7 @@
 package dev.southside.module.impl.render;
 
 import com.google.gson.annotations.SerializedName;
+import com.mojang.blaze3d.platform.NativeImage;
 import dev.southside.Southside;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
@@ -13,17 +14,16 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 import java.util.function.Consumer;
-import net.minecraft.client.texture.NativeImage;
-import net.minecraft.client.texture.NativeImageBackedTexture;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
 public class PlayerAppearance extends Module {
    private static final String DEFAULT_TEXT = Southside.label.toLowerCase(Locale.ROOT);
-   private static final Identifier TEXTURE_ID = Identifier.of(DEFAULT_TEXT, "textures/cape/peiban.png");
-   private static final Identifier TEXTURE_ID_VALUE = Identifier.of(DEFAULT_TEXT, "textures/skin/skin.png");
+   private static final Identifier TEXTURE_ID = Identifier.fromNamespaceAndPath(DEFAULT_TEXT, "textures/cape/peiban.png");
+   private static final Identifier TEXTURE_ID_VALUE = Identifier.fromNamespaceAndPath(DEFAULT_TEXT, "textures/skin/skin.png");
    private static final Identifier TEXTURE_ID_DATA = getId("cape");
    private static final Identifier TEXTURE_ID_REF = getId("skin");
    @SerializedName("clientCape")
@@ -118,17 +118,17 @@ public class PlayerAppearance extends Module {
    }
 
    private static Identifier getId(String text) {
-      return Identifier.of(DEFAULT_TEXT, "textures/" + text + "/custom_" + text);
+      return Identifier.fromNamespaceAndPath(DEFAULT_TEXT, "textures/" + text + "/custom_" + text);
    }
 
    private static Identifier getId(String text, NativeImage nativeImage) {
-      NativeImageBackedTexture nativeImageBackedTexture = null;
+      DynamicTexture nativeImageBackedTexture = null;
       boolean flag = false;
 
       try {
-         nativeImageBackedTexture = new NativeImageBackedTexture(nativeImage);
+         nativeImageBackedTexture = new DynamicTexture(() -> "southside_" + text, nativeImage);
          Identifier id = getId(text);
-         mc2.getTextureManager().registerTexture(id, nativeImageBackedTexture);
+         mc2.getTextureManager().register(id, nativeImageBackedTexture);
          flag = true;
          return id;
       } finally {
@@ -182,11 +182,11 @@ public class PlayerAppearance extends Module {
 
    private void performActionAlt() {
       if (TEXTURE_ID_DATA.equals(this.capeTexture)) {
-         mc2.getTextureManager().destroyTexture(TEXTURE_ID_DATA);
+         mc2.getTextureManager().release(TEXTURE_ID_DATA);
       }
 
       if (TEXTURE_ID_REF.equals(this.skinTexture)) {
-         mc2.getTextureManager().destroyTexture(TEXTURE_ID_REF);
+         mc2.getTextureManager().release(TEXTURE_ID_REF);
       }
 
       this.capeTexture = null;

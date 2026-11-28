@@ -1,14 +1,14 @@
 package dev.southside.utils;
 
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.consume.UseAction;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUseAnimation;
+import net.minecraft.world.phys.Vec3;
 
 public class MovementMathUtils {
-   public static Vec3d computePosition(Vec3d vec, double d, double d2, boolean flag, float f) {
+   public static Vec3 computePosition(Vec3 vec, double d, double d2, boolean flag, float f) {
       if (!flag) {
-         return new Vec3d(0.0, vec.y, 0.0);
+         return new Vec3(0.0, vec.y, 0.0);
       }
 
       double d3 = vec.x * (1.0 - d2);
@@ -17,11 +17,11 @@ public class MovementMathUtils {
       double d6 = Math.toRadians(f);
       double d7 = -Math.sin(d6) * d5 + d3;
       double d8 = Math.cos(d6) * d5 + d4;
-      return new Vec3d(d7, vec.y, d8);
+      return new Vec3(d7, vec.y, d8);
    }
 
-   public static boolean isValid(UseAction useAction) {
-      return useAction == UseAction.EAT || useAction == UseAction.DRINK || useAction == UseAction.BOW || useAction == UseAction.CROSSBOW;
+   public static boolean isValid(ItemUseAnimation useAction) {
+      return useAction == ItemUseAnimation.EAT || useAction == ItemUseAnimation.DRINK || useAction == ItemUseAnimation.BOW || useAction == ItemUseAnimation.CROSSBOW;
    }
 
    public static boolean isCrossbowItem(ItemStack stack) {
@@ -58,12 +58,12 @@ public class MovementMathUtils {
          return false;
       }
 
-      ItemStack mainHandStack = IMinecraft.mc.player.getMainHandStack();
-      ItemStack offHandStack = IMinecraft.mc.player.getOffHandStack();
-      return !mainHandStack.isEmpty() && !offHandStack.isEmpty() && (mainHandStack.getItem() == offHandStack.getItem() || isValid(mainHandStack.getUseAction()) && isValid(offHandStack.getUseAction()));
+      ItemStack mainHandStack = IMinecraft.mc.player.getMainHandItem();
+      ItemStack offHandStack = IMinecraft.mc.player.getOffhandItem();
+      return !mainHandStack.isEmpty() && !offHandStack.isEmpty() && (mainHandStack.getItem() == offHandStack.getItem() || isValid(mainHandStack.getUseAnimation()) && isValid(offHandStack.getUseAnimation()));
    }
 
-   public static boolean isValidEx(UseAction useAction) {
-      return useAction == UseAction.BOW || useAction == UseAction.CROSSBOW || useAction == UseAction.SPEAR;
+   public static boolean isValidEx(ItemUseAnimation useAction) {
+      return useAction == ItemUseAnimation.BOW || useAction == ItemUseAnimation.CROSSBOW || useAction == ItemUseAnimation.SPEAR;
    }
 }

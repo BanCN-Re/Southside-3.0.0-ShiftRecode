@@ -2,62 +2,62 @@ package dev.southside.utils;
 
 import dev.southside.mixin.accessors.ICreativeInventoryScreen;
 import dev.southside.mixin.accessors.IHorseScreenHandler;
-import net.minecraft.block.AirBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.CactusBlock;
-import net.minecraft.block.CampfireBlock;
-import net.minecraft.block.CarpetBlock;
-import net.minecraft.block.DoorBlock;
-import net.minecraft.block.FallingBlock;
-import net.minecraft.block.FenceBlock;
-import net.minecraft.block.FluidBlock;
-import net.minecraft.block.PaneBlock;
-import net.minecraft.block.PlantBlock;
-import net.minecraft.block.ScaffoldingBlock;
-import net.minecraft.block.SlabBlock;
-import net.minecraft.block.StairsBlock;
-import net.minecraft.block.SugarCaneBlock;
-import net.minecraft.block.TntBlock;
-import net.minecraft.block.TorchBlock;
-import net.minecraft.block.TrapdoorBlock;
-import net.minecraft.block.WallBlock;
-import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen;
-import net.minecraft.client.gui.screen.ingame.CreativeInventoryScreen.CreativeScreenHandler;
-import net.minecraft.entity.mob.SkeletonHorseEntity;
-import net.minecraft.entity.mob.ZombieHorseEntity;
-import net.minecraft.entity.passive.AbstractDonkeyEntity;
-import net.minecraft.entity.passive.AbstractHorseEntity;
-import net.minecraft.entity.passive.HorseEntity;
-import net.minecraft.entity.passive.LlamaEntity;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemGroups;
-import net.minecraft.registry.Registries;
-import net.minecraft.screen.AnvilScreenHandler;
-import net.minecraft.screen.BeaconScreenHandler;
-import net.minecraft.screen.BlastFurnaceScreenHandler;
-import net.minecraft.screen.BrewingStandScreenHandler;
-import net.minecraft.screen.CartographyTableScreenHandler;
-import net.minecraft.screen.CraftingScreenHandler;
-import net.minecraft.screen.EnchantmentScreenHandler;
-import net.minecraft.screen.FurnaceScreenHandler;
-import net.minecraft.screen.Generic3x3ContainerScreenHandler;
-import net.minecraft.screen.GenericContainerScreenHandler;
-import net.minecraft.screen.GrindstoneScreenHandler;
-import net.minecraft.screen.HopperScreenHandler;
-import net.minecraft.screen.HorseScreenHandler;
-import net.minecraft.screen.LecternScreenHandler;
-import net.minecraft.screen.LoomScreenHandler;
-import net.minecraft.screen.MerchantScreenHandler;
-import net.minecraft.screen.PlayerScreenHandler;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.ShulkerBoxScreenHandler;
-import net.minecraft.screen.SmokerScreenHandler;
-import net.minecraft.screen.StonecutterScreenHandler;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.world.EmptyBlockView;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen.ItemPickerMenu;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.animal.equine.AbstractChestedHorse;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
+import net.minecraft.world.entity.animal.equine.Horse;
+import net.minecraft.world.entity.animal.equine.Llama;
+import net.minecraft.world.entity.animal.equine.SkeletonHorse;
+import net.minecraft.world.entity.animal.equine.ZombieHorse;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.AnvilMenu;
+import net.minecraft.world.inventory.BeaconMenu;
+import net.minecraft.world.inventory.BlastFurnaceMenu;
+import net.minecraft.world.inventory.BrewingStandMenu;
+import net.minecraft.world.inventory.CartographyTableMenu;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.DispenserMenu;
+import net.minecraft.world.inventory.EnchantmentMenu;
+import net.minecraft.world.inventory.FurnaceMenu;
+import net.minecraft.world.inventory.GrindstoneMenu;
+import net.minecraft.world.inventory.HopperMenu;
+import net.minecraft.world.inventory.HorseInventoryMenu;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.inventory.LecternMenu;
+import net.minecraft.world.inventory.LoomMenu;
+import net.minecraft.world.inventory.MerchantMenu;
+import net.minecraft.world.inventory.ShulkerBoxMenu;
+import net.minecraft.world.inventory.SmokerMenu;
+import net.minecraft.world.inventory.StonecutterMenu;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.AirBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.BushBlock;
+import net.minecraft.world.level.block.CactusBlock;
+import net.minecraft.world.level.block.CampfireBlock;
+import net.minecraft.world.level.block.CarpetBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.FallingBlock;
+import net.minecraft.world.level.block.FenceBlock;
+import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.ScaffoldingBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.SugarCaneBlock;
+import net.minecraft.world.level.block.TntBlock;
+import net.minecraft.world.level.block.TorchBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class SlotIndexMapper implements IMinecraft {
    public static final int DEFAULT_INT = 0;
@@ -72,45 +72,45 @@ public class SlotIndexMapper implements IMinecraft {
       if (mc.player == null) {
          return -1;
       } else {
-         ScreenHandler currentScreenHandler = mc.player.currentScreenHandler;
-         if (currentScreenHandler instanceof PlayerScreenHandler) {
+         AbstractContainerMenu currentScreenHandler = mc.player.containerMenu;
+         if (currentScreenHandler instanceof InventoryMenu) {
             return computeIntAlt(n);
-         } else if (currentScreenHandler instanceof CreativeScreenHandler) {
+         } else if (currentScreenHandler instanceof ItemPickerMenu) {
             return computeIntV2(n);
-         } else if (currentScreenHandler instanceof GenericContainerScreenHandler genericContainerScreenHandler) {
-            return computeIntEx(n, genericContainerScreenHandler.getRows());
-         } else if (currentScreenHandler instanceof CraftingScreenHandler) {
+         } else if (currentScreenHandler instanceof ChestMenu genericContainerScreenHandler) {
+            return computeIntEx(n, genericContainerScreenHandler.getRowCount());
+         } else if (currentScreenHandler instanceof CraftingMenu) {
             return computeIntDirect(n);
-         } else if (currentScreenHandler instanceof FurnaceScreenHandler || currentScreenHandler instanceof BlastFurnaceScreenHandler || currentScreenHandler instanceof SmokerScreenHandler) {
+         } else if (currentScreenHandler instanceof FurnaceMenu || currentScreenHandler instanceof BlastFurnaceMenu || currentScreenHandler instanceof SmokerMenu) {
             return computeIntV3(n);
-         } else if (currentScreenHandler instanceof Generic3x3ContainerScreenHandler) {
+         } else if (currentScreenHandler instanceof DispenserMenu) {
             return computeIntWithOffset(n);
-         } else if (currentScreenHandler instanceof EnchantmentScreenHandler) {
+         } else if (currentScreenHandler instanceof EnchantmentMenu) {
             return computeIntHelper(n);
-         } else if (currentScreenHandler instanceof BrewingStandScreenHandler) {
+         } else if (currentScreenHandler instanceof BrewingStandMenu) {
             return computeIntV5(n);
-         } else if (currentScreenHandler instanceof MerchantScreenHandler) {
+         } else if (currentScreenHandler instanceof MerchantMenu) {
             return computeIntV4(n);
-         } else if (currentScreenHandler instanceof BeaconScreenHandler) {
+         } else if (currentScreenHandler instanceof BeaconMenu) {
             return computeIntImpl(n);
-         } else if (currentScreenHandler instanceof AnvilScreenHandler) {
+         } else if (currentScreenHandler instanceof AnvilMenu) {
             return computeIntCustom(n);
-         } else if (currentScreenHandler instanceof HopperScreenHandler) {
+         } else if (currentScreenHandler instanceof HopperMenu) {
             return computeIntInternal(n);
-         } else if (currentScreenHandler instanceof ShulkerBoxScreenHandler) {
+         } else if (currentScreenHandler instanceof ShulkerBoxMenu) {
             return computeIntEx(n, 3);
-         } else if (currentScreenHandler instanceof HorseScreenHandler) {
+         } else if (currentScreenHandler instanceof HorseInventoryMenu) {
             return computeInt(currentScreenHandler, n);
-         } else if (currentScreenHandler instanceof CartographyTableScreenHandler) {
+         } else if (currentScreenHandler instanceof CartographyTableMenu) {
             return computeIntV6(n);
-         } else if (currentScreenHandler instanceof GrindstoneScreenHandler) {
+         } else if (currentScreenHandler instanceof GrindstoneMenu) {
             return computeIntSafe(n);
-         } else if (currentScreenHandler instanceof LecternScreenHandler) {
+         } else if (currentScreenHandler instanceof LecternMenu) {
             return -1;
-         } else if (currentScreenHandler instanceof LoomScreenHandler) {
+         } else if (currentScreenHandler instanceof LoomMenu) {
             return computeIntByIndex(n);
          } else {
-            return currentScreenHandler instanceof StonecutterScreenHandler ? computeIntEx(n) : -1;
+            return currentScreenHandler instanceof StonecutterMenu ? computeIntEx(n) : -1;
          }
       }
    }
@@ -144,27 +144,27 @@ public class SlotIndexMapper implements IMinecraft {
    }
 
    public static boolean isValidBlock(Block block) {
-      BlockState defaultState = block.getDefaultState();
+      BlockState defaultState = block.defaultBlockState();
       if (!(block instanceof FallingBlock)
          && !(block instanceof AirBlock)
-         && !(block instanceof FluidBlock)
+         && !(block instanceof LiquidBlock)
          && !(block instanceof ScaffoldingBlock)
          && !(block instanceof TorchBlock)
          && !(block instanceof CarpetBlock)
          && !(block instanceof DoorBlock)
-         && !(block instanceof TrapdoorBlock)
+         && !(block instanceof TrapDoorBlock)
          && !(block instanceof FenceBlock)
          && !(block instanceof WallBlock)
-         && !(block instanceof PaneBlock)
+         && !(block instanceof IronBarsBlock)
          && !(block instanceof SlabBlock)
-         && !(block instanceof StairsBlock)
-         && !(block instanceof PlantBlock)
+         && !(block instanceof StairBlock)
+         && !(block instanceof BushBlock)
          && !(block instanceof SugarCaneBlock)
          && !(block instanceof TntBlock)
          && !(block instanceof CactusBlock)
          && !(block instanceof CampfireBlock)) {
-         VoxelShape collisionShape = defaultState.getCollisionShape(EmptyBlockView.INSTANCE, BlockPos.ORIGIN);
-         return Block.isShapeFullCube(collisionShape);
+         VoxelShape collisionShape = defaultState.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
+         return Block.isShapeFullBlock(collisionShape);
       } else {
          return false;
       }
@@ -211,8 +211,8 @@ public class SlotIndexMapper implements IMinecraft {
    }
 
    public static int computeIntV2(int n) {
-      return mc.currentScreen instanceof CreativeInventoryScreen
-            && ICreativeInventoryScreen.getSelectedTab() == Registries.ITEM_GROUP.get(ItemGroups.INVENTORY)
+      return mc.screen instanceof CreativeModeInventoryScreen
+            && ICreativeInventoryScreen.getSelectedTab() == BuiltInRegistries.CREATIVE_MODE_TAB.getValue(CreativeModeTabs.INVENTORY)
          ? computeIntAlt(n)
          : -1;
    }
@@ -237,14 +237,14 @@ public class SlotIndexMapper implements IMinecraft {
       return computeInt(n, 3);
    }
 
-   public static int computeInt(ScreenHandler handler, int n) {
-      AbstractHorseEntity entity = ((IHorseScreenHandler)handler).getEntity();
-      if (entity instanceof LlamaEntity llamaEntity) {
+   public static int computeInt(AbstractContainerMenu handler, int n) {
+      AbstractHorse entity = ((IHorseScreenHandler)handler).getEntity();
+      if (entity instanceof Llama llamaEntity) {
          return computeInt(n, 3 + 3 * llamaEntity.getStrength());
-      } else if (entity instanceof HorseEntity || entity instanceof SkeletonHorseEntity || entity instanceof ZombieHorseEntity) {
+      } else if (entity instanceof Horse || entity instanceof SkeletonHorse || entity instanceof ZombieHorse) {
          return computeInt(n, 2);
       } else {
-         return entity instanceof AbstractDonkeyEntity abstractDonkeyEntity ? computeInt(n, abstractDonkeyEntity.hasChest() ? 17 : 2) : -1;
+         return entity instanceof AbstractChestedHorse abstractDonkeyEntity ? computeInt(n, abstractDonkeyEntity.hasChest() ? 17 : 2) : -1;
       }
    }
 }

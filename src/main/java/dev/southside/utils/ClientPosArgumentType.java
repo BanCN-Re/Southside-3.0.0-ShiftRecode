@@ -9,34 +9,34 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.command.CommandSource;
-import net.minecraft.command.argument.CoordinateArgument;
-import net.minecraft.command.argument.Vec3ArgumentType;
-import net.minecraft.server.command.CommandManager;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.arguments.coordinates.Vec3Argument;
+import net.minecraft.commands.arguments.coordinates.WorldCoordinate;
+import net.minecraft.world.phys.Vec3;
 
-public class ClientPosArgumentType implements ArgumentType<Vec3d> {
+public class ClientPosArgumentType implements ArgumentType<Vec3> {
    public static final Collection<String> collection;
-   public static final MinecraftClient mc;
+   public static final Minecraft mc;
    private static final long a = 4771457216995655712L;
 
    public static ClientPosArgumentType getClientPosArgumentType() {
       return new ClientPosArgumentType();
    }
 
-   public static Vec3d computePosition(CommandContext<?> ctx, String text) {
-      return (Vec3d)ctx.getArgument(text, Vec3d.class);
+   public static Vec3 computePosition(CommandContext<?> ctx, String text) {
+      return (Vec3)ctx.getArgument(text, Vec3.class);
    }
 
-   public Vec3d parse(StringReader reader) throws CommandSyntaxException {
+   public Vec3 parse(StringReader reader) throws CommandSyntaxException {
       int cursor = reader.getCursor();
-      CoordinateArgument coordinateArgument = CoordinateArgument.parse(reader);
+      WorldCoordinate coordinateArgument = WorldCoordinate.parseInt(reader);
       performAction(reader, cursor);
-      CoordinateArgument coordinateArgument2 = CoordinateArgument.parse(reader);
+      WorldCoordinate coordinateArgument2 = WorldCoordinate.parseInt(reader);
       performAction(reader, cursor);
-      CoordinateArgument coordinateArgument3 = CoordinateArgument.parse(reader);
-      return new Vec3d(coordinateArgument.toAbsoluteCoordinate(mc.player.getX()), coordinateArgument2.toAbsoluteCoordinate(mc.player.getY()), coordinateArgument3.toAbsoluteCoordinate(mc.player.getZ()));
+      WorldCoordinate coordinateArgument3 = WorldCoordinate.parseInt(reader);
+      return new Vec3(coordinateArgument.get(mc.player.getX()), coordinateArgument2.get(mc.player.getY()), coordinateArgument3.get(mc.player.getZ()));
    }
 
    private static void performAction(StringReader reader, int n) throws CommandSyntaxException {
@@ -44,14 +44,14 @@ public class ClientPosArgumentType implements ArgumentType<Vec3d> {
          reader.skip();
       } else {
          reader.setCursor(n);
-         throw Vec3ArgumentType.INCOMPLETE_EXCEPTION.createWithContext(reader);
+         throw Vec3Argument.ERROR_NOT_COMPLETE.createWithContext(reader);
       }
    }
 
    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> ctx, SuggestionsBuilder builder) {
-      if (ctx.getSource() instanceof CommandSource commandSource) {
-         Collection blockPositionSuggestions = commandSource.getBlockPositionSuggestions();
-         return CommandSource.suggestPositions(builder.getRemaining(), blockPositionSuggestions, builder, CommandManager.getCommandValidator(this::parse));
+      if (ctx.getSource() instanceof SharedSuggestionProvider commandSource) {
+         Collection blockPositionSuggestions = commandSource.getRelevantCoordinates();
+         return SharedSuggestionProvider.suggestCoordinates(builder.getRemaining(), blockPositionSuggestions, builder, Commands.createValidator(this::parse));
       } else {
          return Suggestions.empty();
       }
@@ -59,6 +59,6 @@ public class ClientPosArgumentType implements ArgumentType<Vec3d> {
 
    static {
       collection = Arrays.asList("0 0 0", "~ ~ ~", "~0.5 ~1 ~-5");
-      mc = MinecraftClient.getInstance();
+      mc = Minecraft.getInstance();
    }
 }

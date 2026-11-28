@@ -8,18 +8,18 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.hud.MessageIndicator;
-import net.minecraft.client.gui.hud.ChatHudLine.Visible;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.GuiMessage.Line;
+import net.minecraft.client.GuiMessageTag;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.util.Mth;
 
 public class ChatAnimationRenderer {
-   private static final MinecraftClient mc = MinecraftClient.getInstance();
+   private static final Minecraft mc = Minecraft.getInstance();
    private static final Map<Integer, ChatLineAnimation> chatLineAnimationMap = new HashMap<>();
    private static final Set<Integer> integersSet = new HashSet<>();
    private static final Map<Integer, Integer> integerMap = new HashMap<>();
-   private static final List<Visible> visibles = new ArrayList<>();
+   private static final List<Line> visibles = new ArrayList<>();
    private static int count = -1;
    private static ChatLineAnimation chatLineAnimation;
    private static ChatLineAnimation chatLineAnimationValue;
@@ -31,8 +31,8 @@ public class ChatAnimationRenderer {
    private static int countData = Integer.MIN_VALUE;
    private static float factorValue;
 
-   public static void render(DrawContext context, int n, int n2, int n3) {
-      ChatHudAccessor chatHud = (ChatHudAccessor)mc.inGameHud.getChatHud();
+   public static void render(GuiGraphics context, int n, int n2, int n3) {
+      ChatHudAccessor chatHud = (ChatHudAccessor)mc.gui.getChat();
       if (!chatHud.invokeIsChatHidden()) {
          int n4 = chatHud.invokeGetVisibleLineCount();
          int size = chatHud.getVisibleMessages().size();
@@ -78,7 +78,7 @@ public class ChatAnimationRenderer {
 
       for (int i = n; i < Math.min(n3, chatHudAccessor.getVisibleMessages().size()); i++) {
          if (i >= 0) {
-            Visible visible = chatHudAccessor.getVisibleMessages().get(i);
+            Line visible = chatHudAccessor.getVisibleMessages().get(i);
             if (visible != null) {
                visibles.add(visible);
             }
@@ -87,7 +87,7 @@ public class ChatAnimationRenderer {
    }
 
    private static void onKeyTyped(int n) {
-      for (Visible visible : visibles) {
+      for (Line visible : visibles) {
          int n2 = Objects.hash(visible.addedTime(), visible.content());
          if (!integersSet.contains(n2)) {
             getChatLineAnimation(n2, n);
@@ -107,7 +107,7 @@ public class ChatAnimationRenderer {
             HashSet set = new HashSet(visibleMessages.size());
 
             for (Object obj : visibleMessages) {
-               Visible visible = (Visible)obj;
+               Line visible = (Line)obj;
                if (visible != null) {
                   set.add(Objects.hash(visible.addedTime(), visible.content()));
                }
@@ -135,19 +135,19 @@ public class ChatAnimationRenderer {
    }
 
    private static void render(
-      DrawContext context, ChatHudAccessor chatHudAccessor, int n, int n2, int n3, boolean flag, boolean flag2, float f, int n4, float f2
+      GuiGraphics context, ChatHudAccessor chatHudAccessor, int n, int n2, int n3, boolean flag, boolean flag2, float f, int n4, float f2
    ) {
       NanoVGHelper nvg = NanoVGHelper.INSTANCE;
       float f3 = (float)chatHudAccessor.invokeGetChatScale();
-      int scaledWindowHeight = context.getScaledWindowHeight();
-      context.getMatrices().push();
-      context.getMatrices().scale(f3, f3, 1.0F);
-      context.getMatrices().translate(4.0F, 0.0F, 0.0F);
-      int n5 = MathHelper.floor((scaledWindowHeight - 40) / f3);
+      int scaledWindowHeight = context.guiHeight();
+      context.pose().pushMatrix();
+      context.pose().scale(f3, f3);
+      context.pose().translate(4.0F, 0.0F);
+      int n5 = Mth.floor((scaledWindowHeight - 40) / f3);
       int n6 = chatHudAccessor.invokeGetMessageIndex(chatHudAccessor.invokeToChatLineX(n2), chatHudAccessor.invokeToChatLineY(n3));
-      double d = (Double)chatHudAccessor.getClient().options.getChatOpacity().getValue() * 0.9 + 0.1;
-      double d2 = (Double)chatHudAccessor.getClient().options.getTextBackgroundOpacity().getValue();
-      double d3 = (Double)chatHudAccessor.getClient().options.getChatLineSpacing().getValue();
+      double d = (Double)chatHudAccessor.getClient().options.chatOpacity().get() * 0.9 + 0.1;
+      double d2 = (Double)chatHudAccessor.getClient().options.textBackgroundOpacity().get();
+      double d3 = (Double)chatHudAccessor.getClient().options.chatLineSpacing().get();
       int n7 = chatHudAccessor.invokeGetLineHeight();
       int n8 = (int)Math.round(-8.0 * (d3 + 1.0) + 4.0 * d3);
       ChatAnimationRenderer.Entry entry = getEntry(chatHudAccessor, n, flag, flag2);
@@ -173,18 +173,18 @@ public class ChatAnimationRenderer {
       float f6 = n5 - progressByIndex + 3.0F;
       float f7 = progressEx + 6.0F;
       float f8 = n5 - 1.0F;
-      int n10 = MathHelper.floor((f5 + 4.0F - 2.0F) * f3);
-      int n11 = MathHelper.floor((f6 - 4.0F) * f3);
-      int n12 = MathHelper.ceil((f7 + 4.0F + 2.0F) * f3);
-      int n13 = MathHelper.ceil((f8 + 3.0F) * f3);
+      int n10 = Mth.floor((f5 + 4.0F - 2.0F) * f3);
+      int n11 = Mth.floor((f6 - 4.0F) * f3);
+      int n12 = Mth.ceil((f7 + 4.0F + 2.0F) * f3);
+      int n13 = Mth.ceil((f8 + 3.0F) * f3);
       context.enableScissor(n10, n11, n12, n13);
       render(context, chatHudAccessor, n, flag, flag2, d, n7, n8, n5, n6, f, n4, f2, factorValue);
       context.disableScissor();
-      context.getMatrices().pop();
+      context.pose().popMatrix();
    }
 
    private static void render(
-      DrawContext context,
+      GuiGraphics context,
       ChatHudAccessor chatHudAccessor,
       int n,
       boolean flag,
@@ -203,7 +203,7 @@ public class ChatAnimationRenderer {
       int n8 = Math.min(chatHudAccessor.getVisibleMessages().size(), (int)Math.ceil(f) + n6 + 1);
 
       for (int i = n7; i < n8; i++) {
-         Visible visible = chatHudAccessor.getVisibleMessages().get(i);
+         Line visible = chatHudAccessor.getVisibleMessages().get(i);
          if (visible != null) {
             int n9 = n - visible.addedTime();
             int n10 = Objects.hash(visible.addedTime(), visible.content());
@@ -217,7 +217,7 @@ public class ChatAnimationRenderer {
                   }
 
                   float progressImpl = chatLineAnimation2.getProgressImpl();
-                  float clamped = MathHelper.clamp((n9 + 1.0F) / 5.0F, 0.0F, 1.0F);
+                  float clamped = Mth.clamp((n9 + 1.0F) / 5.0F, 0.0F, 1.0F);
                   float f4 = progressImpl * f2 * clamped;
                   int n12 = (int)(n11 * f4);
                   if (n12 > 3) {
@@ -225,7 +225,7 @@ public class ChatAnimationRenderer {
                      int n13 = n4 - (int)(f5 * n2);
                      int n14 = n13 + (int)f3;
                      int n15 = n14 + n3;
-                     MessageIndicator messageIndicator = visible.indicator();
+                     GuiMessageTag messageIndicator = visible.tag();
                      if (messageIndicator != null) {
                         int n16 = messageIndicator.indicatorColor() & 16777215 | n12 << 24;
                         context.fill(-4, n14 - n2, -2, n14, n16);
@@ -235,7 +235,7 @@ public class ChatAnimationRenderer {
                         }
                      }
 
-                     context.drawTextWithShadow(chatHudAccessor.getClient().textRenderer, visible.content(), (int)chatLineAnimation2.getProgressDirect(), n15, 16777215 + (n12 << 24));
+                     context.drawString(chatHudAccessor.getClient().font, visible.content(), (int)chatLineAnimation2.getProgressDirect(), n15, 16777215 + (n12 << 24));
                   }
                }
             }
@@ -247,11 +247,11 @@ public class ChatAnimationRenderer {
       int n2 = 0;
       int n3 = 0;
 
-      for (Visible visible : visibles) {
+      for (Line visible : visibles) {
          int n4 = n - visible.addedTime();
          if (n4 < 200 || flag || !flag2) {
             n2 += chatHudAccessor.invokeGetLineHeight();
-            int width = chatHudAccessor.getClient().textRenderer.getWidth(visible.content());
+            int width = chatHudAccessor.getClient().font.width(visible.content());
             if (width > n3) {
                n3 = width;
             }
@@ -265,18 +265,18 @@ public class ChatAnimationRenderer {
       nvg.drawRoundedRect(l, -4.0F, n - f, f2 + 10.0F, f + 2.0F, n2 << 24, 3.0F);
    }
 
-   private static void render(DrawContext context, ChatHudAccessor chatHudAccessor, float f) {
+   private static void render(GuiGraphics context, ChatHudAccessor chatHudAccessor, float f) {
       if (chatLineAnimation != null) {
          chatLineAnimation.performAction(200, 0.0F, 0.0F, 0.0F);
       }
 
       float f2 = (float)chatHudAccessor.invokeGetChatScale();
-      int scaledWindowHeight = context.getScaledWindowHeight();
-      int n = MathHelper.floor((scaledWindowHeight - 40) / f2);
-      context.getMatrices().push();
-      context.getMatrices().scale(f2, f2, 1.0F);
-      context.getMatrices().translate(4.0F, 0.0F, 0.0F);
-      double d = (Double)chatHudAccessor.getClient().options.getTextBackgroundOpacity().getValue();
+      int scaledWindowHeight = context.guiHeight();
+      int n = Mth.floor((scaledWindowHeight - 40) / f2);
+      context.pose().pushMatrix();
+      context.pose().scale(f2, f2);
+      context.pose().translate(4.0F, 0.0F);
+      double d = (Double)chatHudAccessor.getClient().options.textBackgroundOpacity().get();
       if (chatLineAnimation != null) {
          float progressEx = chatLineAnimation.getProgressEx();
          float progressByIndex = chatLineAnimation.getProgressByIndex();
@@ -287,7 +287,7 @@ public class ChatAnimationRenderer {
          }
       }
 
-      context.getMatrices().pop();
+      context.pose().popMatrix();
    }
 
    private static void performActionEx(ChatHudAccessor chatHudAccessor, int n) {
@@ -295,7 +295,7 @@ public class ChatAnimationRenderer {
          factorValue = 0.0F;
          countData = Integer.MIN_VALUE;
       } else {
-         Visible first = chatHudAccessor.getVisibleMessages().getFirst();
+         Line first = chatHudAccessor.getVisibleMessages().getFirst();
          int n2 = Objects.hash(first.addedTime(), first.content());
          if (countData != Integer.MIN_VALUE && n2 != countData && n == 0) {
             float f = chatHudAccessor.invokeGetLineHeight();

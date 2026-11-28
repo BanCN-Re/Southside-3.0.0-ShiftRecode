@@ -2,6 +2,7 @@ package dev.southside.module.impl.world;
 
 import cc.polyfrost.oneconfig.config.core.OneColor;
 import com.google.gson.annotations.SerializedName;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.CameraEvent;
@@ -49,28 +50,28 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.block.Block;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.DoorBlock;
-import net.minecraft.block.FenceGateBlock;
-import net.minecraft.block.TrapdoorBlock;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
+import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import org.joml.Matrix3x2fStack;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.TrapDoorBlock;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 public class Scaffold extends Module {
    @SerializedName("mode")
@@ -236,9 +237,9 @@ public class Scaffold extends Module {
          }
 
          this.boxExpand = RandomUtils.computeDouble(0.1, 0.2);
-         this.lastRotation = new Rotation(mc2.player.getYaw(), mc2.player.getPitch());
-         this.slot = new Scaffold.Entry(mc2.player.getInventory().selectedSlot, Hand.MAIN_HAND);
-         this.oldSlot = mc2.player.getInventory().selectedSlot;
+         this.lastRotation = new Rotation(mc2.player.getYRot(), mc2.player.getXRot());
+         this.slot = new Scaffold.Entry(mc2.player.getInventory().selected, InteractionHand.MAIN_HAND);
+         this.oldSlot = mc2.player.getInventory().selected;
          this.blockSlot = null;
          this.startHotbarCount = Math.max(1, this.computeIntImpl());
          this.blockData = null;
@@ -271,9 +272,9 @@ public class Scaffold extends Module {
    @Override
    public void onDisable() {
       if (mc2.player != null) {
-         mc2.player.getInventory().selectedSlot = this.slot.getSlot();
-         mc2.player.getInventory().selectedSlot = this.oldSlot;
-         mc2.options.sneakKey.setPressed(false);
+         mc2.player.getInventory().selected = this.slot.getSlot();
+         mc2.player.getInventory().selected = this.oldSlot;
+         mc2.options.keyShift.setDown(false);
          MovementFreezeManager.performActionEx();
          super.onDisable();
       }
@@ -289,7 +290,7 @@ public class Scaffold extends Module {
    @EventTarget
    public void onCamera(CameraEvent cameraEvent) {
       if (this.lastPlacePosition != null && (Boolean)this.mark.getValue()) {
-         Box box = new Box(this.lastPlacePosition);
+         AABB box = new AABB(this.lastPlacePosition);
          BoxMeshRenderer.renderBox(box, ((OneColor)this.markLineColor.getValue()).blendColor());
          BoxMeshRenderer.renderBoxEx(box, ((OneColor)this.markSideColor.getValue()).blendColor());
       }
@@ -303,14 +304,14 @@ public class Scaffold extends Module {
             this.startHotbarCount = n;
          }
 
-         float clamped = MathHelper.clamp((float)n / this.startHotbarCount, 0.0F, 1.0F);
-         float f = mc2.getWindow().getScaledWidth() / 2.0F;
-         float f2 = mc2.getWindow().getScaledHeight() / 2.0F;
+         float clamped = Mth.clamp((float)n / this.startHotbarCount, 0.0F, 1.0F);
+         float f = mc2.getWindow().getGuiScaledWidth() / 2.0F;
+         float f2 = mc2.getWindow().getGuiScaledHeight() / 2.0F;
          float f3 = f2 + 15.0F + ((Number)this.blockCountOffset.getValue()).floatValue();
          if (this.blockCountStyle.matches("Old")) {
             String text = n + " Blocks";
-            int n2 = Math.round(f - mc2.textRenderer.getWidth(text) / 2.0F);
-            drawContextEvent.getDrawContext().drawText(mc2.textRenderer, text, n2, Math.round(f3), this.computeInt(n), true);
+            int n2 = Math.round(f - mc2.font.width(text) / 2.0F);
+            drawContextEvent.getDrawContext().drawString(mc2.font, text, n2, Math.round(f3), this.computeInt(n), true);
             this.lastCount = n;
             this.count = n;
          } else {
@@ -368,12 +369,12 @@ public class Scaffold extends Module {
                   float f25 = f24 + f9;
                   float f26 = f3 + (f5 - f8) / 2.0F;
                   float f27 = f8 / 16.0F;
-                  MatrixStack matrices = drawContextEvent.getDrawContext().getMatrices();
-                  matrices.push();
-                  matrices.translate(f25, f26, 0.0F);
-                  matrices.scale(f27, f27, 1.0F);
-                  drawContextEvent.getDrawContext().drawItem(itemStack, 0, 0);
-                  matrices.pop();
+                  Matrix3x2fStack matrices = drawContextEvent.getDrawContext().pose();
+                  matrices.pushMatrix();
+                  matrices.translate(f25, f26);
+                  matrices.scale(f27, f27);
+                  drawContextEvent.getDrawContext().renderItem(itemStack, 0, 0);
+                  matrices.popMatrix();
                }
             }
 
@@ -385,20 +386,20 @@ public class Scaffold extends Module {
 
    @EventTarget
    public void onHand(HandEvent handEvent) {
-      if ((Boolean)this.spoofItem.getValue() && handEvent.getHand() == Hand.MAIN_HAND) {
-         handEvent.setItemStack2(mc2.player.getInventory().getStack(this.oldSlot));
+      if ((Boolean)this.spoofItem.getValue() && handEvent.getHand() == InteractionHand.MAIN_HAND) {
+         handEvent.setItemStack2(mc2.player.getInventory().getItem(this.oldSlot));
       }
    }
 
    private void performAction(ForwardEvent forwardEvent) {
       if (mc2.player != null
-         && mc2.world != null
+         && mc2.level != null
          && this.blockSlot != null
          && !this.blockSlot.isValid()
-         && mc2.player.isOnGround()
-         && !mc2.player.hasVehicle()
+         && mc2.player.onGround()
+         && !mc2.player.isPassenger()
          && !mc2.player.getAbilities().flying
-         && !mc2.player.isTouchingWater()
+         && !mc2.player.isInWater()
          && !mc2.player.isInLava()
          && !forwardEvent.isJump()) {
          boolean flag = forwardEvent.isForward() != forwardEvent.isBackward() || forwardEvent.isLeft() != forwardEvent.isRight();
@@ -412,12 +413,12 @@ public class Scaffold extends Module {
                   forwardEvent.setJump(true);
                   break;
                case "Parkour":
-                  double d = Math.toRadians(mc2.player.getYaw());
+                  double d = Math.toRadians(mc2.player.getYRot());
                   double d2 = -Math.sin(d);
                   double d3 = Math.cos(d);
-                  BlockPos pos = BlockPos.ofFloored(mc2.player.getX() + d2, mc2.player.getY() - 0.1, mc2.player.getZ() + d3);
-                  BlockPos pos2 = BlockPos.ofFloored(mc2.player.getX() + d2 * 2.0, mc2.player.getY() - 0.1, mc2.player.getZ() + d3 * 2.0);
-                  if (mc2.world.getBlockState(pos).isAir() || mc2.world.getBlockState(pos2).isAir()) {
+                  BlockPos pos = BlockPos.containing(mc2.player.getX() + d2, mc2.player.getY() - 0.1, mc2.player.getZ() + d3);
+                  BlockPos pos2 = BlockPos.containing(mc2.player.getX() + d2 * 2.0, mc2.player.getY() - 0.1, mc2.player.getZ() + d3 * 2.0);
+                  if (mc2.level.getBlockState(pos).isAir() || mc2.level.getBlockState(pos2).isAir()) {
                      forwardEvent.setJump(true);
                   }
             }
@@ -435,11 +436,11 @@ public class Scaffold extends Module {
          ? RotationManager.computeRotation(this.blockData.getPos(), this.blockData.getFacing(), RotationManager.getServerRotation().yaw, RotationManager.getServerRotation().pitch)
          : null;
       if (rotation == null) {
-         if (RotationManager.getAngleDifference(mc2.player.getYaw() + 100.0F, RotationManager.getServerRotation().yaw)
-            < RotationManager.getAngleDifference(mc2.player.getYaw() - 100.0F, RotationManager.getServerRotation().yaw)) {
-            rotation = new Rotation(mc2.player.getYaw() + 100.0F, RotationManager.getServerRotation().pitch);
+         if (RotationManager.getAngleDifference(mc2.player.getYRot() + 100.0F, RotationManager.getServerRotation().yaw)
+            < RotationManager.getAngleDifference(mc2.player.getYRot() - 100.0F, RotationManager.getServerRotation().yaw)) {
+            rotation = new Rotation(mc2.player.getYRot() + 100.0F, RotationManager.getServerRotation().pitch);
          } else {
-            rotation = new Rotation(mc2.player.getYaw() - 100.0F, RotationManager.getServerRotation().pitch);
+            rotation = new Rotation(mc2.player.getYRot() - 100.0F, RotationManager.getServerRotation().pitch);
          }
       }
 
@@ -451,11 +452,11 @@ public class Scaffold extends Module {
 
       double angleDelta = RotationManager.getAngleDelta(rotation.yaw, RotationManager.getServerRotation().yaw);
       if (this.mode.matches("Telly")) {
-         if (mc2.options.jumpKey.isPressed() && (Boolean)this.noUptelly.getValue()) {
+         if (mc2.options.keyJump.isDown() && (Boolean)this.noUptelly.getValue()) {
             return rotation;
          }
 
-         if (mc2.options.jumpKey.isPressed() && (Boolean)this.randomSlow.getValue()) {
+         if (mc2.options.keyJump.isDown() && (Boolean)this.randomSlow.getValue()) {
             this.ups++;
             if (this.ups % 2 == 0) {
                return rotation;
@@ -463,16 +464,16 @@ public class Scaffold extends Module {
          }
 
          if (!(Boolean)this.smoothed.getValue() || MovementUtils.countValue >= ((Number)this.rotTick.getValue()).intValue() && !(Boolean)this.safeMode.getValue()) {
-            if ((Boolean)this.snap.getValue() && mc2.options.jumpKey.isPressed()) {
+            if ((Boolean)this.snap.getValue() && mc2.options.keyJump.isDown()) {
                if (this.lastBlockData == null || MovementUtils.countValue < ((Number)this.rotTick.getValue()).intValue()) {
-                  return new Rotation(mc2.player.getYaw(), 85.0F + (float)Math.random());
+                  return new Rotation(mc2.player.getYRot(), 85.0F + (float)Math.random());
                }
             } else if (MovementUtils.countValue < ((Number)this.rotTick.getValue()).intValue()) {
-               return new Rotation(mc2.player.getYaw(), 85.0F + (float)Math.random());
+               return new Rotation(mc2.player.getYRot(), 85.0F + (float)Math.random());
             }
          } else if (MovementUtils.countData > 0) {
-            if (!(Boolean)this.safeMode.getValue() || (Boolean)this.testOnGround.getValue() && !mc2.options.jumpKey.isPressed()) {
-               return new Rotation(mc2.player.getYaw(), 75.5F);
+            if (!(Boolean)this.safeMode.getValue() || (Boolean)this.testOnGround.getValue() && !mc2.options.keyJump.isDown()) {
+               return new Rotation(mc2.player.getYRot(), 75.5F);
             }
 
             switch (MovementUtils.countData) {
@@ -482,14 +483,14 @@ public class Scaffold extends Module {
                      rotation.pitch = 75.5F;
                   } else {
                      rotation = RotationManager.computeRotation(
-                        this.blockData.getPos(), this.blockData.getFacing(), mc2.player.getYaw(), RotationManager.getServerRotation().pitch
+                        this.blockData.getPos(), this.blockData.getFacing(), mc2.player.getYRot(), RotationManager.getServerRotation().pitch
                      );
                   }
 
-                  mc2.player.jumpingCooldown = 2;
+                  mc2.player.noJumpDelay = 2;
                   break;
                case 2:
-                  return new Rotation(mc2.player.getYaw(), 75.5F);
+                  return new Rotation(mc2.player.getYRot(), 75.5F);
             }
          } else {
             float f = switch (MovementUtils.countValue) {
@@ -524,7 +525,7 @@ public class Scaffold extends Module {
             return;
          }
 
-         if (mc2.interactionManager == null) {
+         if (mc2.gameMode == null) {
             return;
          }
 
@@ -539,8 +540,8 @@ public class Scaffold extends Module {
             return;
          }
 
-         if (this.blockSlot.getHand().equals(Hand.MAIN_HAND)) {
-            mc2.player.getInventory().selectedSlot = this.blockSlot.getSlot();
+         if (this.blockSlot.getHand().equals(InteractionHand.MAIN_HAND)) {
+            mc2.player.getInventory().selected = this.blockSlot.getSlot();
          }
 
          if ((Boolean)this.duplicateRotPlace.getValue() && MovementUtils.value > 2.0) {
@@ -556,28 +557,28 @@ public class Scaffold extends Module {
             }
 
             if (this.placeCount == 0) {
-               PacketUtils.sendPacketDirect(new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, new BlockPos(0, 0, 0), Direction.DOWN));
+               PacketUtils.sendPacketDirect(new ServerboundPlayerActionPacket(Action.SWAP_ITEM_WITH_OFFHAND, new BlockPos(0, 0, 0), Direction.DOWN));
                InteractionStateFlags.activeValue = true;
             }
          }
 
          if ((Boolean)this.interactItem.getValue()) {
-            mc2.interactionManager.interactItem(mc2.player, Hand.MAIN_HAND);
+            mc2.gameMode.useItem(mc2.player, InteractionHand.MAIN_HAND);
          }
 
-         ActionResult actionResult = mc2.interactionManager.interactBlock(mc2.player, this.blockSlot.getHand(), hitResult);
+         InteractionResult actionResult = mc2.gameMode.useItemOn(mc2.player, this.blockSlot.getHand(), hitResult);
          InteractionStateFlags.active = true;
-         if (actionResult == ActionResult.SUCCESS) {
+         if (actionResult == InteractionResult.SUCCESS) {
             this.placeCount++;
-            this.lastPlacePosition = this.blockData.getPos().offset(this.blockData.getFacing());
+            this.lastPlacePosition = this.blockData.getPos().relative(this.blockData.getFacing());
             if (MovementUtils.value > 0.0) {
                MovementUtils.valueValue = MovementUtils.value;
             }
 
             if ((Boolean)this.noSwing.getValue()) {
-               PacketUtils.sendPacket(new HandSwingC2SPacket(this.blockSlot.getHand()));
+               PacketUtils.sendPacket(new ServerboundSwingPacket(this.blockSlot.getHand()));
             } else {
-               mc2.player.swingHand(this.blockSlot.getHand());
+               mc2.player.swing(this.blockSlot.getHand());
             }
          }
       }
@@ -607,36 +608,36 @@ public class Scaffold extends Module {
    @EventTarget
    public void onDisableRotation(DisableRotationEvent disableRotationEvent) {
       this.blockSlot = null;
-      if (ItemScoreUtils.isBlockItem(mc2.player.getOffHandStack()) && this.isValid(mc2.player.getOffHandStack().getItem())) {
-         this.blockSlot = new Scaffold.Entry(45, Hand.OFF_HAND);
+      if (ItemScoreUtils.isBlockItem(mc2.player.getOffhandItem()) && this.isValid(mc2.player.getOffhandItem().getItem())) {
+         this.blockSlot = new Scaffold.Entry(45, InteractionHand.OFF_HAND);
       }
 
       if (this.blockSlot == null
          && !this.blockSlotMode.matches("Most Blocks")
-         && ItemScoreUtils.isBlockItem(mc2.player.getMainHandStack())
-         && this.isValid(mc2.player.getMainHandStack().getItem())) {
-         this.blockSlot = new Scaffold.Entry(mc2.player.getInventory().selectedSlot, Hand.MAIN_HAND);
+         && ItemScoreUtils.isBlockItem(mc2.player.getMainHandItem())
+         && this.isValid(mc2.player.getMainHandItem().getItem())) {
+         this.blockSlot = new Scaffold.Entry(mc2.player.getInventory().selected, InteractionHand.MAIN_HAND);
       }
 
       if (this.blockSlot == null) {
          int n = this.computeInt();
          if (n != -1) {
-            this.blockSlot = new Scaffold.Entry(n, Hand.MAIN_HAND);
+            this.blockSlot = new Scaffold.Entry(n, InteractionHand.MAIN_HAND);
          }
       }
 
       if (this.blockSlot != null && !this.blockSlot.isValid()) {
          if (RotationManager.canOverridePriority(this.getHeightAlt())) {
-            if (mc2.player.isOnGround()) {
+            if (mc2.player.onGround()) {
                this.posY = Math.floor(mc2.player.getY() - 1.0);
             }
 
-            if (mc2.options.jumpKey.isPressed()) {
+            if (mc2.options.keyJump.isDown()) {
                this.posY = mc2.player.getBlockY() - 1;
             }
 
             PosRecord posRecord = BlockLookUtils.isValidBlock(
-                  mc2.world
+                  mc2.level
                      .getBlockState(new BlockPos((int)Math.floor(mc2.player.getX()), (int)Math.floor(mc2.player.getY()), (int)Math.floor(mc2.player.getZ())))
                )
                ? this.getPosRecord2(new BlockPos((int)Math.floor(mc2.player.getX()), (int)this.posY, (int)Math.floor(mc2.player.getZ())))
@@ -652,30 +653,30 @@ public class Scaffold extends Module {
                this.canPlace = this.isTransparent(1);
             } else {
                this.canPlace = MovementUtils.countValue >= ((Number)this.placeTick.getValue()).intValue();
-               if ((Boolean)this.safeMode.getValue() && (Boolean)this.testOnGround.getValue() && !this.canPlace && mc2.options.jumpKey.isPressed()) {
+               if ((Boolean)this.safeMode.getValue() && (Boolean)this.testOnGround.getValue() && !this.canPlace && mc2.options.keyJump.isDown()) {
                   this.canPlace = MovementUtils.countData == 1;
                }
             }
 
-            if (this.blockSlot.getHand().equals(Hand.MAIN_HAND)) {
-               mc2.player.getInventory().selectedSlot = this.blockSlot.slot;
+            if (this.blockSlot.getHand().equals(InteractionHand.MAIN_HAND)) {
+               mc2.player.getInventory().selected = this.blockSlot.slot;
             }
 
             PlayerMoveSimulator playerMoveSimulator = new PlayerMoveSimulator(mc2.player);
             boolean flag = true;
             playerMoveSimulator.onKeyTyped(1);
-            Vec3d vec = playerMoveSimulator.computePosition();
+            Vec3 vec = playerMoveSimulator.computePosition();
             playerMoveSimulator.onKeyTyped(1);
             PosRecord posRecord2 = this.getPosRecord2(
                new BlockPos((int)Math.floor(mc2.player.getX()), mc2.player.getBlockY() - 1, (int)Math.floor(mc2.player.getZ()))
             );
             boolean flag2 = false;
             if (posRecord2 != null) {
-               if ((Boolean)this.safeMode.getValue() && (Boolean)this.testOnGround.getValue() && MovementUtils.countData == 1 && mc2.options.jumpKey.isPressed()) {
+               if ((Boolean)this.safeMode.getValue() && (Boolean)this.testOnGround.getValue() && MovementUtils.countData == 1 && mc2.options.keyJump.isDown()) {
                   flag2 = true;
                }
 
-               double dist = vec.distanceTo(posRecord2.getPos().toCenterPos());
+               double dist = vec.distanceTo(posRecord2.getPos().getCenter());
                if (dist >= this.safeDistance.getCurrentValueEx() || posRecord2.getPos().getY() > playerMoveSimulator.getY()) {
                   this.canPlace = true;
                   flag = false;
@@ -684,8 +685,8 @@ public class Scaffold extends Module {
             }
 
             if (this.blockData != null) {
-               Box box = new Box(this.blockData.getPos()).withMinY(this.blockData.getPos().getY() - 1).withMaxY(this.blockData.getPos().getY() + 1);
-               if (this.blockData.getPos().getY() > playerMoveSimulator.getY() && !box.contains(mc2.player.getPos())) {
+               AABB box = new AABB(this.blockData.getPos()).setMinY(this.blockData.getPos().getY() - 1).setMaxY(this.blockData.getPos().getY() + 1);
+               if (this.blockData.getPos().getY() > playerMoveSimulator.getY() && !box.contains(mc2.player.position())) {
                   this.canPlace = true;
                   flag = false;
                   this.posY = mc2.player.getBlockY() - 1;
@@ -726,7 +727,7 @@ public class Scaffold extends Module {
             }
 
             if ((Boolean)this.fixRotation.getValue() && this.rot != null) {
-               this.rot.setProgress(((Double)mc2.options.getMouseSensitivity().getValue()).floatValue());
+               this.rot.setProgress(((Double)mc2.options.sensitivity().get()).floatValue());
             }
 
             RotationManager.requestRotationWithMoveFix(this.rot, this.getHeightAlt(), MoveFixMode.Silent);
@@ -738,12 +739,12 @@ public class Scaffold extends Module {
                if (!this.mode.matches("Telly")) {
                   if (this.waitingForEagleSneak) {
                      this.tellyJumpTicks++;
-                     if (this.tellyJumpTicks == ((Number)this.tellyEagleTick.getValue()).intValue() && !mc2.options.sneakKey.isPressed()) {
-                        mc2.options.sneakKey.setPressed(true);
+                     if (this.tellyJumpTicks == ((Number)this.tellyEagleTick.getValue()).intValue() && !mc2.options.keyShift.isDown()) {
+                        mc2.options.keyShift.setDown(true);
                      }
 
                      if (this.tellyJumpTicks == ((Number)this.tellyEagleTick.getValue()).intValue() + ((Number)this.keepEagleSneakTick.getValue()).intValue()) {
-                        mc2.options.sneakKey.setPressed(false);
+                        mc2.options.keyShift.setDown(false);
                         this.waitingForEagleSneak = false;
                         this.tellyJumpTicks = 0;
                      }
@@ -774,17 +775,17 @@ public class Scaffold extends Module {
          && (Boolean)this.smoothed.getValue()
          && !(Boolean)this.noUptelly.getValue()
          && (Boolean)this.safeMode.getValue()
-         && mc2.options.jumpKey.isPressed()) {
-         mc2.player.input.movementForward *= 0.2F;
-         mc2.player.input.movementSideways *= 0.2F;
+         && mc2.options.keyJump.isDown()) {
+         mc2.player.input.forwardImpulse *= 0.2F;
+         mc2.player.input.leftImpulse *= 0.2F;
       }
    }
 
    public boolean isTransparent(int n) {
-      return MovementUtils.getBlock(0.0, -n, 0.0).getDefaultState().isTransparent();
+      return MovementUtils.getBlock(0.0, -n, 0.0).defaultBlockState().propagatesSkylightDown();
    }
 
-   public static Vec3d computePosition(BlockPos pos, Direction direction) {
+   public static Vec3 computePosition(BlockPos pos, Direction direction) {
       double d = pos.getX() + 0.5;
       double d2 = pos.getY() + 0.5;
       double d3 = pos.getZ() + 0.5;
@@ -803,13 +804,13 @@ public class Scaffold extends Module {
          d += MathRandomUtils.computeDouble(0.3, -0.3);
       }
 
-      return new Vec3d(d, d2, d3);
+      return new Vec3(d, d2, d3);
    }
 
    public void onKeyTyped(int n) {
       for (int i = 9; i < 45; i++) {
-         if (mc2.player.getInventory().getStack(i).isStackable() && mc2.currentScreen == null) {
-            ItemStack stack = mc2.player.getInventory().getStack(i);
+         if (mc2.player.getInventory().getItem(i).isStackable() && mc2.screen == null) {
+            ItemStack stack = mc2.player.getInventory().getItem(i);
             if (stack.getItem() instanceof BlockItem blockItem && this.isValid(blockItem)) {
                if (36 + n != i) {
                   ItemScoreUtils.clickSlot(i, n);
@@ -820,13 +821,13 @@ public class Scaffold extends Module {
       }
    }
 
-   public Rotation computeRotation(Vec3d vec, Vec3d vec2) {
+   public Rotation computeRotation(Vec3 vec, Vec3 vec2) {
       double dx = vec.x - vec2.x;
       double dy = vec.y - vec2.y;
       double dz = vec.z - vec2.z;
       return new Rotation(
-         MathHelper.wrapDegrees((float)Math.toDegrees(Math.atan2(dz, dx)) - 90.0F),
-         MathHelper.wrapDegrees((float)(-Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)))))
+         Mth.wrapDegrees((float)Math.toDegrees(Math.atan2(dz, dx)) - 90.0F),
+         Mth.wrapDegrees((float)(-Math.toDegrees(Math.atan2(dy, Math.sqrt(dx * dx + dz * dz)))))
       );
    }
 
@@ -842,7 +843,7 @@ public class Scaffold extends Module {
       int n = -1;
 
       for (int i = 0; i <= 8; i++) {
-         ItemStack stack = mc2.player.getInventory().getStack(i);
+         ItemStack stack = mc2.player.getInventory().getItem(i);
          if (ItemScoreUtils.isBlockItem(stack) && this.isValid(stack.getItem())) {
             n = i;
          }
@@ -852,17 +853,17 @@ public class Scaffold extends Module {
    }
 
    private int computeIntEx() {
-      int selectedSlot = mc2.player.getInventory().selectedSlot;
+      int selectedSlot = mc2.player.getInventory().selected;
       int n = -1;
       int n2 = -1;
-      ItemStack stack = mc2.player.getInventory().getStack(selectedSlot);
+      ItemStack stack = mc2.player.getInventory().getItem(selectedSlot);
       if (ItemScoreUtils.isBlockItem(stack) && this.isValid(stack.getItem())) {
          n = selectedSlot;
          n2 = stack.getCount();
       }
 
       for (int i = 0; i <= 8; i++) {
-         ItemStack stack2 = mc2.player.getInventory().getStack(i);
+         ItemStack stack2 = mc2.player.getInventory().getItem(i);
          if (ItemScoreUtils.isBlockItem(stack2) && this.isValid(stack2.getItem()) && stack2.getCount() > n2) {
             n = i;
             n2 = stack2.getCount();
@@ -877,12 +878,12 @@ public class Scaffold extends Module {
          return ItemStack.EMPTY;
       }
 
-      ItemStack mainHandStack = mc2.player.getMainHandStack();
+      ItemStack mainHandStack = mc2.player.getMainHandItem();
       if (this.isValidItem(mainHandStack)) {
          return mainHandStack;
       }
 
-      ItemStack offHandStack = mc2.player.getOffHandStack();
+      ItemStack offHandStack = mc2.player.getOffhandItem();
       return this.isValidItem(offHandStack) ? offHandStack : ItemStack.EMPTY;
    }
 
@@ -914,8 +915,8 @@ public class Scaffold extends Module {
             return -1;
          }
 
-         if (mc2.player.getInventory().getStack(i).isStackable()) {
-            ItemStack stack = mc2.player.getInventory().getStack(i);
+         if (mc2.player.getInventory().getItem(i).isStackable()) {
+            ItemStack stack = mc2.player.getInventory().getItem(i);
             if (stack.getItem() instanceof BlockItem blockItem && this.isValid(blockItem)) {
                n += stack.getCount();
             }
@@ -933,13 +934,13 @@ public class Scaffold extends Module {
       int n = 0;
 
       for (int i = 0; i <= 8; i++) {
-         ItemStack stack = mc2.player.getInventory().getStack(i);
+         ItemStack stack = mc2.player.getInventory().getItem(i);
          if (!stack.isEmpty() && stack.getItem() instanceof BlockItem blockItem && this.isValid(blockItem)) {
             n += stack.getCount();
          }
       }
 
-      ItemStack offHandStack = mc2.player.getOffHandStack();
+      ItemStack offHandStack = mc2.player.getOffhandItem();
       if (!offHandStack.isEmpty() && offHandStack.getItem() instanceof BlockItem blockItem2 && this.isValid(blockItem2)) {
          n += offHandStack.getCount();
       }
@@ -965,7 +966,7 @@ public class Scaffold extends Module {
          posRecord = this.getPosRecord(pos);
       }
 
-      return BlockLookUtils.isValidBlock(mc2.world.getBlockState(posRecord.getPos().offset(posRecord.getFacing()))) ? posRecord : null;
+      return BlockLookUtils.isValidBlock(mc2.level.getBlockState(posRecord.getPos().relative(posRecord.getFacing()))) ? posRecord : null;
    }
 
    private Direction getDirection(BlockPos pos) {
@@ -991,8 +992,8 @@ public class Scaffold extends Module {
          return null;
       }
 
-      list.sort(Comparator.comparingDouble(posRecord -> posRecord.getPos().getSquaredDistance(pos2)));
-      list.removeIf(posRecord2 -> !BlockLookUtils.isValidBlock(mc2.world.getBlockState(posRecord2.getPos().offset(posRecord2.getFacing()))));
+      list.sort(Comparator.comparingDouble(posRecord -> posRecord.getPos().distSqr(pos2)));
+      list.removeIf(posRecord2 -> !BlockLookUtils.isValidBlock(mc2.level.getBlockState(posRecord2.getPos().relative(posRecord2.getFacing()))));
       return ((PosRecord)list.getFirst()).getFacing();
    }
 
@@ -1013,28 +1014,28 @@ public class Scaffold extends Module {
          return null;
       }
 
-      list.sort(Comparator.comparingDouble(pos3 -> pos3.getSquaredDistance(pos)));
+      list.sort(Comparator.comparingDouble(pos3 -> pos3.distSqr(pos)));
       return (BlockPos)list.getFirst();
    }
 
    public boolean isValidBlock(BlockPos pos) {
-      return BlockLookUtils.isValidBlock(mc2.world.getBlockState(pos));
+      return BlockLookUtils.isValidBlock(mc2.level.getBlockState(pos));
    }
 
    public float computeFloat(Entity entity, BlockPos pos) {
       float f = (float)(entity.getX() - pos.getX());
       float f2 = (float)(entity.getY() - pos.getY());
       float f3 = (float)(entity.getZ() - pos.getZ());
-      return MathHelper.sqrt(f * f + f2 * f2 + f3 * f3);
+      return Mth.sqrt(f * f + f2 * f2 + f3 * f3);
    }
 
    public Block getBlock(BlockPos pos) {
-      return mc2.world.getBlockState(pos).getBlock();
+      return mc2.level.getBlockState(pos).getBlock();
    }
 
    public Map<BlockPos, Block> buildMap(int n) {
       HashMap map = new HashMap();
-      ClientPlayerEntity player = mc2.player;
+      LocalPlayer player = mc2.player;
       if (player == null) {
          return map;
       }
@@ -1055,22 +1056,22 @@ public class Scaffold extends Module {
    }
 
    public PosRecord getPosRecord(BlockPos pos) {
-      if (this.isValidBlockEx(pos.add(-1, 0, 0))) {
-         return new PosRecord(pos.add(-1, 0, 0), Direction.EAST);
-      } else if (this.isValidBlockEx(pos.add(1, 0, 0))) {
-         return new PosRecord(pos.add(1, 0, 0), Direction.WEST);
-      } else if (this.isValidBlockEx(pos.add(0, 0, 1))) {
-         return new PosRecord(pos.add(0, 0, 1), Direction.NORTH);
-      } else if (this.isValidBlockEx(pos.add(0, 0, -1))) {
-         return new PosRecord(pos.add(0, 0, -1), Direction.SOUTH);
+      if (this.isValidBlockEx(pos.offset(-1, 0, 0))) {
+         return new PosRecord(pos.offset(-1, 0, 0), Direction.EAST);
+      } else if (this.isValidBlockEx(pos.offset(1, 0, 0))) {
+         return new PosRecord(pos.offset(1, 0, 0), Direction.WEST);
+      } else if (this.isValidBlockEx(pos.offset(0, 0, 1))) {
+         return new PosRecord(pos.offset(0, 0, 1), Direction.NORTH);
+      } else if (this.isValidBlockEx(pos.offset(0, 0, -1))) {
+         return new PosRecord(pos.offset(0, 0, -1), Direction.SOUTH);
       } else {
-         return this.isValidBlockEx(pos.add(0, -1, 0)) ? new PosRecord(pos.add(0, -1, 0), Direction.UP) : null;
+         return this.isValidBlockEx(pos.offset(0, -1, 0)) ? new PosRecord(pos.offset(0, -1, 0), Direction.UP) : null;
       }
    }
 
    public boolean isValidBlockEx(BlockPos pos) {
-      Block block = mc2.world.getBlockState(pos).getBlock();
-      return !(block instanceof TrapdoorBlock) && !(block instanceof DoorBlock) && !(block instanceof FenceGateBlock)
+      Block block = mc2.level.getBlockState(pos).getBlock();
+      return !(block instanceof TrapDoorBlock) && !(block instanceof DoorBlock) && !(block instanceof FenceGateBlock)
          ? !Arrays.asList(
                   Blocks.ANVIL,
                   Blocks.AIR,
@@ -1106,7 +1107,7 @@ public class Scaffold extends Module {
                   Blocks.PLAYER_HEAD
                )
                .contains(block)
-            && !BlockLookUtils.isValidBlock(mc2.world.getBlockState(pos))
+            && !BlockLookUtils.isValidBlock(mc2.level.getBlockState(pos))
          : false;
    }
 
@@ -1119,7 +1120,7 @@ public class Scaffold extends Module {
          float f = RotationManager.computeFloat((float)angleDelta, x);
          yaw += f;
          RotationManager.currentRotation.yaw = yaw;
-         mc2.interactionManager.interactItem(mc2.player, Hand.MAIN_HAND);
+         mc2.gameMode.useItem(mc2.player, InteractionHand.MAIN_HAND);
          InteractionStateFlags.active = true;
       }
 
@@ -1131,17 +1132,17 @@ public class Scaffold extends Module {
       return 5;
    }
 
-   public record Entry(int slot, Hand hand) {
+   public record Entry(int slot, InteractionHand hand) {
 
       public boolean isValid() {
          if (Scaffold.mc2.player == null) {
             return false;
-         } else if (this.hand.equals(Hand.OFF_HAND)) {
-            ItemStack offHandStack = Scaffold.mc2.player.getOffHandStack();
+         } else if (this.hand.equals(InteractionHand.OFF_HAND)) {
+            ItemStack offHandStack = Scaffold.mc2.player.getOffhandItem();
             return offHandStack.isEmpty() || !(offHandStack.getItem() instanceof BlockItem);
          } else {
-            return Scaffold.mc2.player.getInventory().getStack(this.slot).isEmpty()
-               || !(Scaffold.mc2.player.getInventory().getStack(this.slot).getItem() instanceof BlockItem);
+            return Scaffold.mc2.player.getInventory().getItem(this.slot).isEmpty()
+               || !(Scaffold.mc2.player.getInventory().getItem(this.slot).getItem() instanceof BlockItem);
          }
       }
 
@@ -1149,7 +1150,7 @@ public class Scaffold extends Module {
          return this.slot;
       }
 
-      public Hand getHand() {
+      public InteractionHand getHand() {
          return this.hand;
       }
    }

@@ -11,7 +11,7 @@ import java.util.LinkedHashSet;
 import java.util.Queue;
 import java.util.Set;
 import java.util.concurrent.ArrayBlockingQueue;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
 
 public class IrcState implements IMinecraft {
    public static volatile Set<IrcUser> ircUsersSet = Set.of();
@@ -51,7 +51,7 @@ public class IrcState implements IMinecraft {
    }
 
    public static void offer(String text) {
-      queue.offer(IrcMessage.getIrcMessage(text).getIrcMessage(new Formatting[]{Formatting.RED}));
+      queue.offer(IrcMessage.getIrcMessage(text).getIrcMessage(new ChatFormatting[]{ChatFormatting.RED}));
    }
 
    public static void clear() {
@@ -61,8 +61,8 @@ public class IrcState implements IMinecraft {
 
    public static void performAction() {
       IrcClient instance = IrcClient.getINSTANCE();
-      if (instance.isValid() && mc.player != null && mc.world != null) {
-         instance.isValid(mc.player.getUuid().toString(), (Boolean)ClientSettings.ircAllowPvp.getValue());
+      if (instance.isValid() && mc.player != null && mc.level != null) {
+         instance.isValid(mc.player.getUUID().toString(), (Boolean)ClientSettings.ircAllowPvp.getValue());
       }
    }
 

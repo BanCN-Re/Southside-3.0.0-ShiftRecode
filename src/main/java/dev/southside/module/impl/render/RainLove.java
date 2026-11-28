@@ -2,15 +2,15 @@ package dev.southside.module.impl.render;
 
 import com.google.gson.JsonObject;
 import com.google.gson.annotations.SerializedName;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.utils.IslandVisitorEntity;
 import dev.southside.utils.NumberValue;
 import java.util.Map;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.util.Mth;
 
 public final class RainLove extends Module {
    @SerializedName("amplitude")
@@ -35,16 +35,16 @@ public final class RainLove extends Module {
       this.renderingWorld = flag;
    }
 
-   public void render(PlayerEntityRenderState renderState, MatrixStack matrices) {
+   public void render(AvatarRenderState renderState, PoseStack matrices) {
       if (this.renderingWorld
-         && mc2.world != null
+         && mc2.level != null
          && mc2.player != null
-         && !renderState.spectator
+         && !renderState.isSpectator
          && !IslandVisitorEntity.isKeyDown(renderState.id)
          && ((Boolean)this.allPlayers.getValue() || renderState.id == mc2.player.getId())) {
-         float f = renderState.age / (20.0F * ((Number)this.period.getValue()).floatValue()) % 1.0F;
-         float f2 = 1.0F + ((Number)this.amplitude.getValue()).floatValue() * MathHelper.sin(f * (float) (Math.PI * 2));
-         float f3 = 1.0F / MathHelper.sqrt(f2);
+         float f = renderState.ageInTicks / (20.0F * ((Number)this.period.getValue()).floatValue()) % 1.0F;
+         float f2 = 1.0F + ((Number)this.amplitude.getValue()).floatValue() * Mth.sin(f * (float) (Math.PI * 2));
+         float f3 = 1.0F / Mth.sqrt(f2);
          matrices.scale(f3, f2, f3);
       }
    }

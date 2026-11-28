@@ -10,9 +10,9 @@ import dev.southside.utils.IText;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
-import net.minecraft.network.packet.s2c.play.ChatMessageS2CPacket;
-import net.minecraft.network.packet.s2c.play.GameMessageS2CPacket;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundPlayerChatPacket;
+import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 
 public class MatchingBypass extends Module {
    private static final Pattern pattern = Pattern.compile("\\(\\s*(\\d+)\\s*/\\s*(\\d+)\\s*\\)");
@@ -32,16 +32,16 @@ public class MatchingBypass extends Module {
    }
 
    private boolean isInGlassCage() {
-      if (mc2.world != null && mc2.player != null) {
-         BlockPos blockPos = mc2.player.getBlockPos();
-         return this.contains(blockPos.down()) || this.contains(blockPos.up());
+      if (mc2.level != null && mc2.player != null) {
+         BlockPos blockPos = mc2.player.blockPosition();
+         return this.contains(blockPos.below()) || this.contains(blockPos.above());
       } else {
          return false;
       }
    }
 
    private boolean contains(BlockPos pos) {
-      return mc2.world.getBlockState(pos).getBlock().toString().toLowerCase(Locale.ROOT).contains("glass");
+      return mc2.level.getBlockState(pos).getBlock().toString().toLowerCase(Locale.ROOT).contains("glass");
    }
 
    private void applyText(String text) {
@@ -67,9 +67,9 @@ public class MatchingBypass extends Module {
 
    @EventTarget
    public void onDirection(DirectionEvent directionEvent) {
-      if (directionEvent.getPacket() instanceof ChatMessageS2CPacket chatMessageS2CPacket) {
+      if (directionEvent.getPacket() instanceof ClientboundPlayerChatPacket chatMessageS2CPacket) {
          this.applyText(chatMessageS2CPacket.body().content());
-      } else if (directionEvent.getPacket() instanceof GameMessageS2CPacket gameMessageS2CPacket) {
+      } else if (directionEvent.getPacket() instanceof ClientboundSystemChatPacket gameMessageS2CPacket) {
          this.applyText(gameMessageS2CPacket.content().getString());
       }
    }
@@ -78,11 +78,11 @@ public class MatchingBypass extends Module {
    public void onPlayerEntity(PlayerEntityEvent playerEntityEvent) {
       if (this.pendingBypass && System.currentTimeMillis() - this.joinMessageTime >= 5000L) {
          if (mc2.player != null
-            && mc2.player.networkHandler != null
+            && mc2.player.connection != null
             && this.isInGlassCage()
             && this.currentGameCount < this.maxGameCount
             && this.currentGameCount <= (int)DEFAULT_LONG_DATA) {
-            mc2.player.networkHandler.sendCommand("play swrsolo");
+            mc2.player.connection.sendUnsignedCommand("play swrsolo");
             IText.applyText("bypass");
          }
 

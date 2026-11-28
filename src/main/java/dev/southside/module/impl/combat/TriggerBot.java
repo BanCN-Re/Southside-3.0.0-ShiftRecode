@@ -12,13 +12,13 @@ import dev.southside.utils.MillisTimer;
 import dev.southside.utils.NumberValue;
 import dev.southside.utils.RotationManager;
 import dev.southside.utils.math.RandomUtils;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.hit.EntityHitResult;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.EntityHitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
 
 public class TriggerBot extends Module {
    @SerializedName("minCps")
@@ -40,13 +40,13 @@ public class TriggerBot extends Module {
 
    @EventTarget
    public void onState(StateEvent stateEvent) {
-      if (Module.mc.player != null && Module.mc.world != null && Module.mc.interactionManager != null) {
-         if (Module.mc.crosshairTarget instanceof EntityHitResult entityHit && entityHit.getType().equals(Type.ENTITY)) {
+      if (Module.mc.player != null && Module.mc.level != null && Module.mc.gameMode != null) {
+         if (Module.mc.hitResult instanceof EntityHitResult entityHit && entityHit.getType().equals(Type.ENTITY)) {
             target = entityHit.getEntity();
          }
 
          if (target instanceof LivingEntity living && this.isValidTarget(living) && lastTimeUtil.hasElapsed(this.attackDelay)) {
-            if (!(Boolean)this.useAttackCooldown.getValue() || Module.mc.player.getAttackCooldownProgress(0.0F) >= 1.0) {
+            if (!(Boolean)this.useAttackCooldown.getValue() || Module.mc.player.getAttackStrengthScale(0.0F) >= 1.0) {
                ((IMinecraftClientExt)Module.mc).attack();
                AttackTracker.INSTANCE.performAction();
             }
@@ -64,7 +64,7 @@ public class TriggerBot extends Module {
    }
 
    public boolean isValidTarget(LivingEntity living) {
-      if (Module.mc.player != null && Module.mc.world != null && living != null && !Module.mc.player.isUsingItem()) {
+      if (Module.mc.player != null && Module.mc.level != null && living != null && !Module.mc.player.isUsingItem()) {
          return computeFloat(living) > 5.0F ? false : this.computeDistance(living) <= 3.0;
       } else {
          return false;
@@ -76,12 +76,12 @@ public class TriggerBot extends Module {
          return 0.0;
       }
 
-      Vec3d eyePos = Module.mc.player.getEyePos();
-      Box box = living.getBoundingBox().expand(living.getTargetingMargin());
-      double clamped = MathHelper.clamp(eyePos.x, box.minX, box.maxX);
-      double clamped2 = MathHelper.clamp(eyePos.y, box.minY, box.maxY);
-      double clamped3 = MathHelper.clamp(eyePos.z, box.minZ, box.maxZ);
-      return eyePos.distanceTo(new Vec3d(clamped, clamped2, clamped3));
+      Vec3 eyePos = Module.mc.player.getEyePosition();
+      AABB box = living.getBoundingBox().inflate(living.getPickRadius());
+      double clamped = Mth.clamp(eyePos.x, box.minX, box.maxX);
+      double clamped2 = Mth.clamp(eyePos.y, box.minY, box.maxY);
+      double clamped3 = Mth.clamp(eyePos.z, box.minZ, box.maxZ);
+      return eyePos.distanceTo(new Vec3(clamped, clamped2, clamped3));
    }
 
    private static float computeFloat(Entity entity) {
@@ -89,8 +89,8 @@ public class TriggerBot extends Module {
          return 0.0F;
       }
 
-      Vec3d cameraPosVec = RotationManager.mc.player.getCameraPosVec(1.0F);
-      Box boundingBox = entity.getBoundingBox();
+      Vec3 cameraPosVec = RotationManager.mc.player.getEyePosition(1.0F);
+      AABB boundingBox = entity.getBoundingBox();
       double d = computeDouble(cameraPosVec.x, boundingBox.minX, boundingBox.maxX);
       double d2 = computeDouble(cameraPosVec.y, boundingBox.minY, boundingBox.maxY);
       double d3 = computeDouble(cameraPosVec.z, boundingBox.minZ, boundingBox.maxZ);

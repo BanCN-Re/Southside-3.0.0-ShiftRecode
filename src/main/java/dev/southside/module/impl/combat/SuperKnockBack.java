@@ -1,14 +1,14 @@
 package dev.southside.module.impl.combat;
 
 import com.google.gson.annotations.SerializedName;
+import com.mojang.blaze3d.platform.InputConstants;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ClientPlayerEntityEvent;
 import dev.southside.event.events.ClientWorldEvent;
 import dev.southside.event.events.EntityEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.entity.LivingEntity;
+import net.minecraft.world.entity.LivingEntity;
 
 public class SuperKnockBack extends Module {
    @SerializedName("forwardKeyState")
@@ -47,14 +47,14 @@ public class SuperKnockBack extends Module {
          default:
             break;
          case RELEASE:
-            Module.mc.options.forwardKey.setPressed(false);
+            Module.mc.options.keyUp.setDown(false);
             this.forwardKeyState = SuperKnockBack.Mode.RESTORE;
             break;
          case RESTORE:
             Module.mc
                .options
-               .forwardKey
-               .setPressed(InputUtil.isKeyPressed(Module.mc.getWindow().getHandle(), Module.mc.options.forwardKey.getDefaultKey().getCode()));
+               .keyUp
+               .setDown(InputConstants.isKeyDown(Module.mc.getWindow().getWindow(), Module.mc.options.keyUp.getDefaultKey().getValue()));
             this.forwardKeyState = SuperKnockBack.Mode.IDLE;
       }
    }

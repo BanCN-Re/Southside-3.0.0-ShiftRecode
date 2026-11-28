@@ -25,7 +25,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 import org.jetbrains.annotations.NotNull;
 
 public class HudGui extends CustomScreen implements IPauseControlScreen {
@@ -52,7 +52,7 @@ public class HudGui extends CustomScreen implements IPauseControlScreen {
    }
 
    @Override
-   public void renderAll(@NotNull UIMatrixStack matrices, DrawContext context, int n, int n2, float f) {
+   public void renderAll(@NotNull UIMatrixStack matrices, GuiGraphics context, int n, int n2, float f) {
       NanoVGHelper nvg = NanoVGHelper.INSTANCE;
       int n3 = Math.max(1, Math.round(Math.min(WindowMetrics.getFramebufferWidth() / 1920.0F, WindowMetrics.getFramebufferHeight() / 1080.0F)));
       if (this.isDragging) {
@@ -261,6 +261,11 @@ public class HudGui extends CustomScreen implements IPauseControlScreen {
    }
 
    @Override
+   public boolean isPauseScreen() {
+      return false;
+   }
+
+   @Override
    public boolean shouldPause() {
       return false;
    }
@@ -463,7 +468,7 @@ public class HudGui extends CustomScreen implements IPauseControlScreen {
       }
 
       @Override
-      public void draw(DrawContext context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
+      public void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
          NanoVGHelper.INSTANCE.performAction(true, l -> NanoVGHelper.INSTANCE.draw(l, this.url, f, f2, this.width * f3, this.height * f3));
       }
 

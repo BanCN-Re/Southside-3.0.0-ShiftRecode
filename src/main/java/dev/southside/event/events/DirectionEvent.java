@@ -3,8 +3,8 @@ package dev.southside.event.events;
 import com.google.gson.annotations.SerializedName;
 import dev.southside.event.TransferOrigin;
 import dev.southside.utils.CancellableEvent;
-import net.minecraft.network.ClientConnection;
-import net.minecraft.network.packet.Packet;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.Packet;
 
 public class DirectionEvent extends CancellableEvent {
    @SerializedName("direction")
@@ -12,9 +12,9 @@ public class DirectionEvent extends CancellableEvent {
    @SerializedName("packet")
    public Packet packet;
    @SerializedName("clientConnection")
-   public ClientConnection clientConnection;
+   public Connection clientConnection;
 
-   public DirectionEvent(TransferOrigin transferOrigin, Packet<?> packet2, ClientConnection connection) {
+   public DirectionEvent(TransferOrigin transferOrigin, Packet<?> packet2, Connection connection) {
       this.direction = transferOrigin;
       this.packet = packet2;
       this.clientConnection = connection;
@@ -36,7 +36,7 @@ public class DirectionEvent extends CancellableEvent {
       return this.packet;
    }
 
-   public ClientConnection getClientConnection() {
+   public Connection getClientConnection() {
       return this.clientConnection;
    }
 }

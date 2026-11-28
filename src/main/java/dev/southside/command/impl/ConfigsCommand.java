@@ -8,15 +8,15 @@ import dev.southside.command.Command;
 import dev.southside.command.args.ConfigsArgumentType;
 import dev.southside.nel.open_nel.GameCharacter;
 import dev.southside.utils.ConfigCore;
-import net.minecraft.command.CommandSource;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public class ConfigsCommand extends Command {
    public ConfigsCommand() {
       super("config", "Config command", "cfg");
    }
 
-   private int computeInt(CommandContext<CommandSource> ctx) {
+   private int computeInt(CommandContext<SharedSuggestionProvider> ctx) {
       Southside.INSTANCE.getConfigManager().performAction();
       String argument = (String)ctx.getArgument("name", String.class);
 
@@ -30,7 +30,7 @@ public class ConfigsCommand extends Command {
       return 1;
    }
 
-   private int computeIntEx(CommandContext<CommandSource> ctx) {
+   private int computeIntEx(CommandContext<SharedSuggestionProvider> ctx) {
       String argument = (String)ctx.getArgument("name", String.class);
 
       try {
@@ -43,7 +43,7 @@ public class ConfigsCommand extends Command {
       return 1;
    }
 
-   private int build(CommandContext<CommandSource> ctx) {
+   private int build(CommandContext<SharedSuggestionProvider> ctx) {
       Southside.INSTANCE.getConfigManager().performAction();
       String argument = (String)ctx.getArgument("name", String.class);
 
@@ -59,19 +59,19 @@ public class ConfigsCommand extends Command {
    }
 
    @Override
-   public void build(LiteralArgumentBuilder<CommandSource> literalArgumentBuilder) {
+   public void build(LiteralArgumentBuilder<SharedSuggestionProvider> literalArgumentBuilder) {
       literalArgumentBuilder.then(Command.literal("list").executes(this::computeIntAlt));
       literalArgumentBuilder.then(Command.literal("load").then(Command.getRequiredArgumentBuilder("name", ConfigsArgumentType.getINSTANCE()).executes(this::build)));
       literalArgumentBuilder.then(Command.literal("remove").then(Command.getRequiredArgumentBuilder("name", ConfigsArgumentType.getINSTANCE()).executes(this::computeInt)));
       literalArgumentBuilder.then(Command.literal("save").then(Command.getRequiredArgumentBuilder("name", StringArgumentType.string()).executes(this::computeIntEx)));
    }
 
-   private int computeIntAlt(CommandContext<CommandSource> ctx) {
+   private int computeIntAlt(CommandContext<SharedSuggestionProvider> ctx) {
       Southside.INSTANCE.getConfigManager().performAction();
       this.applyTextImpl("------Configs------");
 
       for (GameCharacter gameCharacter : Southside.INSTANCE.getConfigManager().configs) {
-         this.applyTextDirect(Formatting.RED + gameCharacter.name);
+         this.applyTextDirect(ChatFormatting.RED + gameCharacter.name);
       }
 
       return 1;

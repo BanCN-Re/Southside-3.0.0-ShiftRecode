@@ -11,13 +11,13 @@ import dev.southside.Southside;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
-import net.minecraft.command.CommandSource;
-import net.minecraft.text.Text;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
 
 public class ConfigsArgumentType implements ArgumentType<String> {
    private static final ConfigsArgumentType INSTANCE = new ConfigsArgumentType();
    private static final DynamicCommandExceptionType NO_SUCH_MODULE = new DynamicCommandExceptionType(
-      obj -> Text.literal("Config with name " + obj + " doesn't exist.")
+      obj -> Component.literal("Config with name " + obj + " doesn't exist.")
    );
    private static final Collection<String> EXAMPLES;
 
@@ -42,7 +42,7 @@ public class ConfigsArgumentType implements ArgumentType<String> {
    }
 
    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> ctx, SuggestionsBuilder builder) {
-      return CommandSource.suggestMatching(Southside.INSTANCE.getConfigManager().configs.stream().map(gameCharacter -> gameCharacter.name), builder);
+      return SharedSuggestionProvider.suggest(Southside.INSTANCE.getConfigManager().configs.stream().map(gameCharacter -> gameCharacter.name), builder);
    }
 
    public Collection<String> getExamples() {

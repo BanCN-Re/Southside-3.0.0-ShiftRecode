@@ -1,27 +1,28 @@
 package dev.southside.utils.render.jello;
 
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.pipeline.TextureTarget;
+import dev.southside.render.GlHelper;
 import dev.southside.utils.IMinecraft;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gl.SimpleFramebuffer;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 
 public class JelloBlur implements IMinecraft {
    public static ShaderUtil kawaseDown = new ShaderUtil("kawaseDown");
    public static ShaderUtil kawaseUp = new ShaderUtil("kawaseUp");
-   public static Framebuffer framebuffer = new SimpleFramebuffer(1, 1, false);
+   public static RenderTarget framebuffer = new TextureTarget("Southside JelloBlur", 1, 1, false);
    public static int count;
-   public static final List<Framebuffer> framebufferList = new ArrayList<>();
+   public static final List<RenderTarget> framebufferList = new ArrayList<>();
 
    public static void alphaFunc(float f) {
       GL11.glAlphaFunc(516, (float)(f * 0.01));
    }
 
-   public static boolean isValid(Framebuffer framebuffer2) {
-      return framebuffer2 == null || framebuffer2.textureWidth != mc.getWindow().getWidth() || framebuffer2.textureHeight != mc.getWindow().getHeight();
+   public static boolean isValid(RenderTarget framebuffer2) {
+      return framebuffer2 == null || framebuffer2.width != mc.getWindow().getScreenWidth() || framebuffer2.height != mc.getWindow().getScreenHeight();
    }
 
    public static void startBlend() {
@@ -30,9 +31,9 @@ public class JelloBlur implements IMinecraft {
       GL11.glBlendFunc(770, 771);
    }
 
-   public static void renderFBO(Framebuffer framebuffer2, int n, ShaderUtil shaderUtil, float f) {
-      framebuffer2.clear();
-      framebuffer2.beginWrite(false);
+   public static void renderFBO(RenderTarget framebuffer2, int n, ShaderUtil shaderUtil, float f) {
+      GlHelper.clear(framebuffer2);
+      GlHelper.bindWrite(framebuffer2, false);
       shaderUtil.useProgram();
       GlStateManager._bindTexture(n);
       if (shaderUtil == kawaseUp) {
@@ -42,28 +43,27 @@ public class JelloBlur implements IMinecraft {
       shaderUtil.setFloat("offset", f, f);
       shaderUtil.setInt("inTexture", 0);
       shaderUtil.setInt("check", 0);
-      shaderUtil.setFloat("halfpixel", 1.0F / framebuffer2.textureWidth, 1.0F / framebuffer2.textureHeight);
-      shaderUtil.setInt("iResolution", framebuffer2.textureWidth, framebuffer2.textureHeight);
+      shaderUtil.setFloat("halfpixel", 1.0F / framebuffer2.width, 1.0F / framebuffer2.height);
+      shaderUtil.setInt("iResolution", framebuffer2.width, framebuffer2.height);
       ShaderUtil.drawQuads();
       shaderUtil.useProgramEx();
    }
 
    public static void setProgress(float f) {
-      for (Framebuffer framebuffer2 : framebufferList) {
-         framebuffer2.delete();
+      for (RenderTarget framebuffer2 : framebufferList) {
+         framebuffer2.destroyBuffers();
       }
 
       framebufferList.clear();
       framebufferList.add(framebuffer = getFramebuffer(null));
 
       for (int i = 1; i <= f; i++) {
-         SimpleFramebuffer simpleFramebuffer = new SimpleFramebuffer(
-            (int)(mc.getWindow().getWidth() / Math.pow(2.0, i)), (int)(mc.getWindow().getWidth() / Math.pow(2.0, i)), false
-         );
-         simpleFramebuffer.setTexFilter(9729);
-         short s = 9391;
-         GlStateManager._bindTexture(simpleFramebuffer.getColorAttachment());
-         long l = 5526991544567696697L;
+         int w = Math.max(1, (int)(mc.getWindow().getScreenWidth() / Math.pow(2.0, i)));
+         int h = Math.max(1, (int)(mc.getWindow().getScreenHeight() / Math.pow(2.0, i)));
+         TextureTarget simpleFramebuffer = new TextureTarget("Southside JelloBlur " + i, w, h, false);
+         GlStateManager._bindTexture(GlHelper.getColorTexId(simpleFramebuffer));
+         GlStateManager._texParameter(3553, 10241, 9729);
+         GlStateManager._texParameter(3553, 10240, 9729);
          GL11.glTexParameteri(3553, 10242, 33648);
          GL11.glTexParameteri(3553, 10243, 33648);
          GlStateManager._bindTexture(0);
@@ -71,78 +71,69 @@ public class JelloBlur implements IMinecraft {
       }
    }
 
-   public static Framebuffer createFrameBuffer(Framebuffer framebuffer2, boolean flag) {
-      if (isValid(framebuffer2) && mc.getWindow().getWidth() != 0 && mc.getWindow().getHeight() != 0) {
+   public static RenderTarget createFrameBuffer(RenderTarget framebuffer2, boolean flag) {
+      if (isValid(framebuffer2) && mc.getWindow().getScreenWidth() != 0 && mc.getWindow().getScreenHeight() != 0) {
          if (framebuffer2 != null) {
-            framebuffer2.delete();
+            framebuffer2.destroyBuffers();
          }
 
-         return new SimpleFramebuffer(mc.getWindow().getWidth(), mc.getWindow().getHeight(), flag);
+         return new TextureTarget("Southside JelloBlur", mc.getWindow().getScreenWidth(), mc.getWindow().getScreenHeight(), flag);
       } else {
          return framebuffer2;
       }
    }
 
-   public static Framebuffer getFramebuffer(Framebuffer framebuffer2) {
+   public static RenderTarget getFramebuffer(RenderTarget framebuffer2) {
       return createFrameBuffer(framebuffer2, false);
    }
 
    public static void renderRectBlur(float f, float f2, float f3, float f4, int n, int n2, float f5) {
-      if (mc.getWindow().getWidth() != 0
-         && mc.getWindow().getHeight() != 0
-         && (count != n2 || framebuffer.textureWidth != mc.getWindow().getWidth() || framebuffer.textureHeight != mc.getWindow().getHeight())) {
+      if (mc.getWindow().getScreenWidth() != 0
+         && mc.getWindow().getScreenHeight() != 0
+         && (count != n2 || framebuffer.width != mc.getWindow().getScreenWidth() || framebuffer.height != mc.getWindow().getScreenHeight())) {
          setProgress(n2);
          count = n2;
       }
 
-      int n3 = (int)(f * mc.getWindow().getScaleFactor());
-      int n4 = (int)((int)(mc.getWindow().getHeight() - f4 * mc.getWindow().getScaleFactor()) - f2 * mc.getWindow().getScaleFactor());
+      int n3 = (int)(f * mc.getWindow().getGuiScale());
+      int n4 = (int)((int)(mc.getWindow().getScreenHeight() - f4 * mc.getWindow().getGuiScale()) - f2 * mc.getWindow().getGuiScale());
 
       try {
-         renderFBO(framebufferList.get(1), mc.getFramebuffer().getColorAttachment(), kawaseDown, f5);
+         renderFBO(framebufferList.get(1), GlHelper.getColorTexId(mc.getMainRenderTarget()), kawaseDown, f5);
       } catch (IndexOutOfBoundsException e) {
       }
 
       GL11.glPushMatrix();
       GL11.glEnable(3089);
-      GL11.glScissor(n3, n4, (int)(f3 * mc.getWindow().getScaleFactor()), (int)(f4 * mc.getWindow().getScaleFactor()));
-      Framebuffer framebuffer2 = framebufferList.get(0);
-      framebuffer2.clear();
-      framebuffer2.beginWrite(false);
+      GL11.glScissor(n3, n4, (int)(f3 * mc.getWindow().getGuiScale()), (int)(f4 * mc.getWindow().getGuiScale()));
+      RenderTarget framebuffer2 = framebufferList.get(0);
+      GlHelper.clear(framebuffer2);
+      GlHelper.bindWrite(framebuffer2, false);
       kawaseUp.useProgram();
       kawaseUp.setFloat("offset", f5, f5);
       kawaseUp.setInt("inTexture", 0);
       kawaseUp.setInt("check", 1);
       kawaseUp.setFloat("Radius", f5);
       kawaseUp.setInt("textureToCheck", 16);
-      short s = 26617;
-      kawaseUp.setFloat("halfpixel", 1.0F / framebuffer2.textureWidth, 1.0F / framebuffer2.textureHeight);
-      long l = 3209770355266309734L;
-      kawaseUp.setInt("iResolution", framebuffer2.textureWidth, framebuffer2.textureHeight);
+      kawaseUp.setFloat("halfpixel", 1.0F / framebuffer2.width, 1.0F / framebuffer2.height);
+      kawaseUp.setInt("iResolution", framebuffer2.width, framebuffer2.height);
       GL13.glActiveTexture(34000);
-      s = 17240;
       GlStateManager._bindTexture(n);
-      l = 7137579277656484574L;
       GL13.glActiveTexture(33984);
-      s = 23318;
-      GlStateManager._bindTexture(framebufferList.get(1).getColorAttachment());
-      l = 7179941508975915652L;
+      GlStateManager._bindTexture(GlHelper.getColorTexId(framebufferList.get(1)));
       ShaderUtil.drawQuads();
       kawaseUp.useProgramEx();
       GL11.glColor4f(1.0F, 1.0F, 1.0F, 1.0F);
       GlStateManager._disableBlend();
       GlStateManager._bindTexture(0);
       GL11.glDisable(3089);
-      s = 23318;
       GL11.glPopMatrix();
-      l = 7179941508975915652L;
+
       GL11.glPushMatrix();
       GL11.glEnable(3089);
-      s = 23318;
-      GL11.glScissor(n3, n4, (int)(f3 * mc.getWindow().getScaleFactor()), (int)(f4 * mc.getWindow().getScaleFactor()));
-      l = 7179941508975915652L;
-      mc.getFramebuffer().beginWrite(true);
-      GlStateManager._bindTexture(framebufferList.get(0).getColorAttachment());
+      GL11.glScissor(n3, n4, (int)(f3 * mc.getWindow().getGuiScale()), (int)(f4 * mc.getWindow().getGuiScale()));
+      GlHelper.bindWrite(mc.getMainRenderTarget(), true);
+      GlStateManager._bindTexture(GlHelper.getColorTexId(framebufferList.get(0)));
       alphaFunc(0.0F);
       startBlend();
       ShaderUtil.drawQuads();

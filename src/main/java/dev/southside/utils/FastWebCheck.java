@@ -1,9 +1,9 @@
 package dev.southside.utils;
 
 import dev.southside.anticheat.player.PlayerData;
-import net.minecraft.block.Blocks;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
 
 public class FastWebCheck implements IHackerPlayerCheck {
    private static final double DEFAULT_DOUBLE = 0.04;
@@ -11,12 +11,12 @@ public class FastWebCheck implements IHackerPlayerCheck {
 
    @Override
    public void checkPlayer(PlayerData data) {
-      PlayerEntity player = data.getPlayer();
-      int age = player.age;
-      if (IMinecraft.mc.world != null && player.isAlive()) {
+      Player player = data.getPlayer();
+      int age = player.tickCount;
+      if (IMinecraft.mc.level != null && player.isAlive()) {
          if (this.isValidTarget(player)) {
-            double x = player.getVelocity().x;
-            double z = player.getVelocity().z;
+            double x = player.getDeltaMovement().x;
+            double z = player.getDeltaMovement().z;
             double dist = Math.sqrt(x * x + z * z);
             if (dist > 0.04) {
                data.setFastWebCounter(data.getFastWebCounter() + 1);
@@ -35,13 +35,13 @@ public class FastWebCheck implements IHackerPlayerCheck {
       }
    }
 
-   public boolean isValidTarget(PlayerEntity player) {
-      BlockPos blockPos = player.getBlockPos();
+   public boolean isValidTarget(Player player) {
+      BlockPos blockPos = player.blockPosition();
 
       for (int i = -1; i <= 1; i++) {
          for (int j = -1; j <= 1; j++) {
             for (int k = -1; k <= 1; k++) {
-               if (IMinecraft.mc.world.getBlockState(blockPos.add(i, j, k)).getBlock() == Blocks.COBWEB) {
+               if (IMinecraft.mc.level.getBlockState(blockPos.offset(i, j, k)).getBlock() == Blocks.COBWEB) {
                   return true;
                }
             }

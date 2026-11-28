@@ -1,10 +1,10 @@
 package dev.southside.render;
 
 import com.google.gson.annotations.SerializedName;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.texture.AbstractTexture;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.resources.Identifier;
 import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.nanovg.NanoVGGL3;
@@ -17,12 +17,12 @@ public final class PlayerAvatarRenderer {
    @SerializedName("cachedImageSize")
    private int cachedImageSize = -1;
 
-   public void drawImage(long l, AbstractClientPlayerEntity player, float f, float f2, float f3, float f4) {
-      Identifier id = player.getSkinTextures().texture();
+   public void drawImage(long l, AbstractClientPlayer player, float f, float f2, float f3, float f4) {
+      Identifier id = player.getSkin().body().texturePath();
       if (id != null) {
-         AbstractTexture texture = MinecraftClient.getInstance().getTextureManager().getTexture(id);
+         AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(id);
          if (texture != null) {
-            int glId = texture.getGlId();
+            int glId = GlHelper.getGlId(texture);
             int n = Math.max(1, Math.round(f3));
             if (this.imageHandle == -1 || this.cachedTextureId != glId || this.cachedImageSize != n) {
                this.imageHandle = NanoVGGL3.nvglCreateImageFromHandle(l, glId, n, -n, 0);

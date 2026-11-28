@@ -4,12 +4,12 @@ import com.google.gson.annotations.SerializedName;
 import dev.southside.mixin.misc.MixinTextFieldWidget;
 import dev.southside.utils.OneConfigColors;
 import dev.southside.utils.OneConfigFonts;
+import net.minecraft.util.Util;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.Screen;
 import dev.southside.utils.IImeTextTarget;
 import dev.southside.utils.NanoVGHelper;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.util.Util;
 import org.lwjgl.nanovg.NanoVG;
 
 public final class MenuTextFieldRenderer {
@@ -20,12 +20,12 @@ public final class MenuTextFieldRenderer {
    @SerializedName("offset")
    private float offset;
 
-   public void render(DrawContext context, TextFieldWidget textField) {
+   public void render(GuiGraphics context, EditBox textField) {
       MenuOverlayRenderer.render(
          context,
          l -> {
             NanoVGHelper nvg = NanoVGHelper.INSTANCE;
-            String text = textField.getText();
+            String text = textField.getValue();
             if (!text.equals(this.measuredText)) {
                this.measuredText = text;
                this.advances = new float[text.length() + 1];
@@ -43,7 +43,7 @@ public final class MenuTextFieldRenderer {
                }
             }
 
-            int n3 = Math.min(textField.getCursor(), text.length());
+            int n3 = Math.min(textField.getCursorPosition(), text.length());
             int n4 = Math.min(((MixinTextFieldWidget)textField).selectionEnd(), text.length());
             float f = textField.getWidth() - 20;
             if (this.advances[n3] - this.offset > f) {
@@ -79,7 +79,7 @@ public final class MenuTextFieldRenderer {
             nvg.drawTextEx(l, text, f2, y + height / 2.0F, OneConfigColors.WHITE_90, 13.0F, OneConfigFonts.WQY_MICROHEI);
             if (textField.isFocused() && ((MixinTextFieldWidget)textField).editable()) {
                float f3 = f2 + this.advances[n3];
-               if (Util.getMeasuringTimeMs() / 500L % 2L == 0L) {
+               if (Util.getMillis() / 500L % 2L == 0L) {
                   nvg.drawRect(l, f3, y + 8.0F, 1.0F, height - 16.0F, OneConfigColors.WHITE);
                }
 
@@ -89,10 +89,10 @@ public final class MenuTextFieldRenderer {
       );
    }
 
-   public void performAction(TextFieldWidget textField, double d, boolean flag) {
+   public void performAction(EditBox textField, double d, boolean flag) {
       double d2 = d - textField.getX() - 10.0 + this.offset;
       int n = 0;
-      String text = textField.getText();
+      String text = textField.getValue();
 
       while (n < text.length()) {
          int n2 = text.offsetByCodePoints(n, 1);
@@ -103,6 +103,6 @@ public final class MenuTextFieldRenderer {
          n = n2;
       }
 
-      textField.setCursor(n, flag || Screen.hasShiftDown());
+      textField.moveCursorTo(n, flag || Minecraft.getInstance().hasShiftDown());
    }
 }

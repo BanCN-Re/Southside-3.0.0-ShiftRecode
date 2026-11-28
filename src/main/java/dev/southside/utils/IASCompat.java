@@ -1,6 +1,6 @@
 package dev.southside.utils;
 
-import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.gui.screens.Screen;
 
 public class IASCompat {
    public static Screen getScreen(Screen screen) {

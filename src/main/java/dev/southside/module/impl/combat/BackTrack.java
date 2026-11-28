@@ -13,8 +13,8 @@ import dev.southside.utils.BoxMeshRenderer;
 import dev.southside.utils.NanoVGHelper;
 import dev.southside.utils.ServerPacketManager;
 import java.awt.Color;
-import net.minecraft.client.network.OtherClientPlayerEntity;
-import net.minecraft.util.math.Box;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.world.phys.AABB;
 
 public class BackTrack extends Module {
    @SerializedName("backtracking")
@@ -32,9 +32,9 @@ public class BackTrack extends Module {
 
    @EventTarget
    public void onMinecraftClient(MinecraftClientEvent minecraftClientEvent) {
-      if (KillAura.target instanceof OtherClientPlayerEntity otherClientPlayerEntity
+      if (KillAura.target instanceof RemotePlayer otherClientPlayerEntity
          && Module.mc.player != null
-         && Module.mc.player.getPos().distanceTo(otherClientPlayerEntity.getPos()) <= 4.7
+         && Module.mc.player.position().distanceTo(otherClientPlayerEntity.position()) <= 4.7
          && Southside.INSTANCE.getModuleManager().getModule(KillAura.class).isValidTarget(KillAura.target)) {
          if (!this.backtracking) {
             ServerPacketManager.performAction();
@@ -51,7 +51,7 @@ public class BackTrack extends Module {
    @EventTarget
    public void onCamera(CameraEvent cameraEvent) {
       if (this.backtracking && ServerPacketManager.active && KillAura.target != null) {
-         Box boxAt = KillAura.target.dimensions.getBoxAt(KillAura.target.getPos());
+         AABB boxAt = KillAura.target.dimensions.makeBoundingBox(KillAura.target.position());
          BoxMeshRenderer.renderMeshValue.renderBoxEx(boxAt, Color.BLUE);
       }
    }
@@ -65,11 +65,11 @@ public class BackTrack extends Module {
    }
 
    private static void performAction(NanoVGHelper nvg, long l) {
-      double dist = Module.mc.player.getPos().distanceTo(KillAura.target.getPos());
+      double dist = Module.mc.player.position().distanceTo(KillAura.target.position());
       String text = "Tracking Ticks: 0 | dist: " + dist;
       float textWidth = nvg.getTextWidth(l, text, 8.0F, OneConfigFonts.REGULAR);
-      float f = (Module.mc.getWindow().getScaledWidth() - textWidth) / 2.0F;
-      float f2 = Module.mc.getWindow().getScaledHeight() / 2.0F + 50.0F;
+      float f = (Module.mc.getWindow().getGuiScaledWidth() - textWidth) / 2.0F;
+      float f2 = Module.mc.getWindow().getGuiScaledHeight() / 2.0F + 50.0F;
       nvg.draw(l, text, f, f2, Color.YELLOW.getRGB(), 8.0F, OneConfigFonts.REGULAR);
    }
 }

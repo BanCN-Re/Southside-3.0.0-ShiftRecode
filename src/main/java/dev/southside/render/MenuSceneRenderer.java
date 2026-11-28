@@ -1,19 +1,19 @@
 package dev.southside.render;
 
 import com.google.gson.annotations.SerializedName;
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import dev.southside.utils.MenuIslandLandscape;
 import dev.southside.utils.MenuBlockParticles;
 import dev.southside.utils.MenuPlayerPreview;
 import dev.southside.utils.misc.StartRecord;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.DiffuseLighting;
-import net.minecraft.client.util.Window;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Util;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -25,7 +25,7 @@ public final class MenuSceneRenderer {
    private static final Vector3f vectorValue = new Vector3f(-0.7F, 0.15F, -0.8F).normalize();
    private static final float DEFAULT_FLOAT = 0.074F;
    private static final float DEFAULT_FLOAT_VALUE = 0.05F;
-   private static final Quaternionf orientation = RotationAxis.POSITIVE_X.rotationDegrees(12.0F).mul(RotationAxis.POSITIVE_Y.rotationDegrees(-25.0F));
+   private static final Quaternionf orientation = Axis.XP.rotationDegrees(12.0F).mul(Axis.YP.rotationDegrees(-25.0F));
    @SerializedName("sky")
    private final MenuSkyRenderer sky = new MenuSkyRenderer();
    @SerializedName("landscape")
@@ -37,7 +37,7 @@ public final class MenuSceneRenderer {
    @SerializedName("inverseScene")
    private final Matrix4f inverseScene = new Matrix4f();
    @SerializedName("epoch")
-   private final long epoch = Util.getMeasuringTimeMs();
+   private final long epoch = Util.getMillis();
    @SerializedName("lastFrame")
    private long lastFrame;
    @SerializedName("sceneValid")
@@ -48,19 +48,19 @@ public final class MenuSceneRenderer {
    private MenuSceneRenderer() {
    }
 
-   public void render(DrawContext context, float f, float f2, boolean flag) {
+   public void render(GuiGraphics context, float f, float f2, boolean flag) {
       this.sceneValid = false;
-      Window window = MinecraftClient.getInstance().getWindow();
-      int scaledWidth = window.getScaledWidth();
-      int scaledHeight = window.getScaledHeight();
+      Window window = Minecraft.getInstance().getWindow();
+      int scaledWidth = window.getGuiScaledWidth();
+      int scaledHeight = window.getGuiScaledHeight();
       if (scaledWidth > 0 && scaledHeight > 0) {
-         long now = Util.getMeasuringTimeMs();
+         long now = Util.getMillis();
          float f3 = (float)(now - this.epoch) / 1000.0F;
          float f4 = this.lastFrame == 0L ? 0.0F : Math.min(0.05F, (float)(now - this.lastFrame) / 1000.0F);
          this.lastFrame = now;
          this.player.performAction(f, f2, true, now, f4);
          this.blockParticles.update(now);
-         context.draw();
+         context.flush();
          this.sky.renderSky(context, scaledWidth, scaledHeight, f3);
          float f5 = Math.min(scaledHeight * 0.074F, scaledWidth * 0.05F);
          this.render(context, scaledWidth, scaledHeight, f3, now, f5, f, f2, flag);
@@ -74,8 +74,8 @@ public final class MenuSceneRenderer {
 
    // $VF: Could not verify finally blocks. A semaphore variable has been added to preserve control flow.
    // Please report this to the Vineflower issue tracker, at https://github.com/Vineflower/vineflower/issues with a copy of the class file (if you have the rights to distribute it!)
-   private void render(DrawContext context, int n, int n2, float f, long l, float f2, float f3, float f4, boolean flag) {
-      context.draw();
+   private void render(GuiGraphics context, int n, int n2, float f, long l, float f2, float f3, float f4, boolean flag) {
+      context.flush();
       float[] shaderColor = RenderSystem.getShaderColor();
       float f5 = shaderColor[0];
       float f6 = shaderColor[1];
@@ -90,7 +90,7 @@ public final class MenuSceneRenderer {
       int n5 = GL11.glGetInteger(32968);
       int n6 = GL11.glGetInteger(32971);
       int n7 = GL11.glGetInteger(32970);
-      MatrixStack matrices = new MatrixStack();
+      PoseStack matrices = new PoseStack();
       boolean flag6 = false /* VF: Semaphore variable */;
 
       try {
@@ -105,25 +105,25 @@ public final class MenuSceneRenderer {
          RenderSystem.setShaderLights(vector, vectorValue);
          matrices.translate(n * 0.75F, n2 * 0.6F, 120.0F);
          matrices.scale(f2, -f2, f2);
-         matrices.multiply(orientation);
-         this.inverseScene.set(matrices.peek().getPositionMatrix()).invert();
+         matrices.mulPose(orientation);
+         this.inverseScene.set(matrices.last().pose()).invert();
          this.sceneValid = this.inverseScene.isFinite();
-         context.draw(vertexConsumers -> {
+         context.drawSpecial(vertexConsumers -> {
             this.landscape.render(matrices, vertexConsumers);
             this.player.render(matrices, vertexConsumers, f, l, f2);
          });
-         context.draw(vertexConsumers2 -> this.landscape.render(matrices, vertexConsumers2, this.player.getVisibility()));
+         context.drawSpecial(vertexConsumers2 -> this.landscape.render(matrices, vertexConsumers2, this.player.getVisibility()));
          MenuIslandLandscape.Entry2 entry2 = flag ? this.getEntry2(f3, f4) : null;
          if (entry2 != null) {
             this.render(context, matrices, entry2.getBlock(), f2);
          }
 
-         context.draw(vertexConsumers3 -> this.blockParticles.render(matrices, vertexConsumers3, orientation));
+         context.drawSpecial(vertexConsumers3 -> this.blockParticles.render(matrices, vertexConsumers3, orientation));
          s = 8420;
          flag6 = false;
       } finally {
          if (flag6) {
-            DiffuseLighting.disableGuiDepthLighting();
+            Lighting.setupForFlatItems();
             short s2 = 8420;
             RenderSystem.setShaderColor(f5, f6, f7, f8);
             long l3 = 6884271752440946199L;
@@ -152,7 +152,7 @@ public final class MenuSceneRenderer {
          }
       }
 
-      DiffuseLighting.disableGuiDepthLighting();
+      Lighting.setupForFlatItems();
       long l4 = 6884271752440946199L;
       RenderSystem.setShaderColor(f5, f6, f7, f8);
       RenderSystem.depthMask(true);
@@ -179,13 +179,13 @@ public final class MenuSceneRenderer {
       }
    }
 
-   private void render(DrawContext context, MatrixStack matrices, MenuIslandLandscape.Entry entry, float f) {
+   private void render(GuiGraphics context, PoseStack matrices, MenuIslandLandscape.Entry entry, float f) {
       Matrix4f matrix = new Matrix4f(RenderSystem.getProjectionMatrix());
       ProjectionType projectionType = RenderSystem.getProjectionType();
 
       try {
          RenderSystem.setProjectionMatrix(new Matrix4f(matrix).translate(0.0F, 0.0F, f * 0.002F).scale(1.0039216F), projectionType);
-         context.draw(vertexConsumers -> this.landscape.drawOutline(matrices, vertexConsumers, entry));
+         context.drawSpecial(vertexConsumers -> this.landscape.drawOutline(matrices, vertexConsumers, entry));
       } finally {
          RenderSystem.setProjectionMatrix(matrix, projectionType);
       }
@@ -195,7 +195,7 @@ public final class MenuSceneRenderer {
       if (n == 0 && this.sceneValid) {
          MenuIslandLandscape.Entry2 entry2 = this.getEntry2(d, d2);
          if (entry2 != null && this.landscape.isValid(entry2.getBlock())) {
-            this.blockParticles.performAction(entry2.getBlock(), Util.getMeasuringTimeMs());
+            this.blockParticles.performAction(entry2.getBlock(), Util.getMillis());
             this.blockPointerCaptured = true;
             return true;
          } else {

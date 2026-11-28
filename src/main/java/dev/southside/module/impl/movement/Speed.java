@@ -24,17 +24,17 @@ public class Speed extends Module {
 
    @EventTarget
    public void onYawEvent2(JumpYawEvent jumpYawEvent) {
-      if (mc2.player != null && mc2.world != null) {
-         if (mc2.player.isOnGround()) {
-            mc2.player.jump();
+      if (mc2.player != null && mc2.level != null) {
+         if (mc2.player.onGround()) {
+            mc2.player.jumpFromGround();
          }
 
-         mc2.options.sneakKey.setPressed(MovementUtils.countValue >= 2 && MovementUtils.countValue % 2 == 0 && !mc2.player.isOnGround());
+         mc2.options.keyShift.setDown(MovementUtils.countValue >= 2 && MovementUtils.countValue % 2 == 0 && !mc2.player.onGround());
       }
    }
 
    @Override
    public void onDisable() {
-      mc2.options.sneakKey.setPressed(KeyBindHandler.isValid(mc2.options.sneakKey));
+      mc2.options.keyShift.setDown(KeyBindHandler.isValid(mc2.options.keyShift));
    }
 }

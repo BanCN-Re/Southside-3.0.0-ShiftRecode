@@ -13,18 +13,18 @@ import dev.southside.utils.NanoVGHelper;
 import dev.southside.utils.NumberValue;
 import dev.southside.utils.ModeValue;
 import java.awt.Color;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.mob.SlimeEntity;
-import net.minecraft.entity.passive.AnimalEntity;
-import net.minecraft.entity.passive.GolemEntity;
-import net.minecraft.entity.passive.VillagerEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.golem.AbstractGolem;
+import net.minecraft.world.entity.animal.Animal;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class ESP2D extends Module {
    private static final int DEFAULT_INT = -1778384896;
@@ -69,10 +69,10 @@ public class ESP2D extends Module {
 
    @EventTarget
    public void onDrawContext(DrawContextEvent drawContextEvent) {
-      if (mc2.player != null && mc2.world != null) {
+      if (mc2.player != null && mc2.level != null) {
          NanoVGHelper nvg = NanoVGHelper.INSTANCE;
          nvg.performAction(true, l -> {
-            for (Entity entity : mc2.world.getEntities()) {
+            for (Entity entity : mc2.level.entitiesForRendering()) {
                if (this.isValidTarget(entity) && FrustumUtils.isValidTarget(entity) && !(mc2.player.distanceTo(entity) < 1.0F)) {
                   ESP2D.Entry entry = this.getEntry(entity, drawContextEvent.getTickDelta());
                   if (entry != null) {
@@ -103,18 +103,18 @@ public class ESP2D extends Module {
    }
 
    private ESP2D.Entry getEntry(Entity entity, float f) {
-      Vec3d lerpedPos = entity.getLerpedPos(f);
-      double d = entity.getWidth() / 1.5;
-      double d2 = entity.getHeight() + (entity.isSneaking() ? -0.3 : 0.2) + 0.05;
-      Box box2 = new Box(lerpedPos.x - d, lerpedPos.y, lerpedPos.z - d, lerpedPos.x + d, lerpedPos.y + d2, lerpedPos.z + d);
+      Vec3 lerpedPos = entity.getPosition(f);
+      double d = entity.getBbWidth() / 1.5;
+      double d2 = entity.getBbHeight() + (entity.isShiftKeyDown() ? -0.3 : 0.2) + 0.05;
+      AABB box2 = new AABB(lerpedPos.x - d, lerpedPos.y, lerpedPos.z - d, lerpedPos.x + d, lerpedPos.y + d2, lerpedPos.z + d);
       double positive_infinity = Double.POSITIVE_INFINITY;
       double positive_infinity2 = Double.POSITIVE_INFINITY;
       double negative_infinity = Double.NEGATIVE_INFINITY;
       double negative_infinity2 = Double.NEGATIVE_INFINITY;
 
       for (int i = 0; i < 8; i++) {
-         Vec3d vec = ProjectionUtils.computePosition(
-            new Vec3d((i & 2) == 0 ? box2.minX : box2.maxX, (i & 1) == 0 ? box2.minY : box2.maxY, (i & 4) == 0 ? box2.minZ : box2.maxZ)
+         Vec3 vec = ProjectionUtils.computePosition(
+            new Vec3((i & 2) == 0 ? box2.minX : box2.maxX, (i & 1) == 0 ? box2.minY : box2.maxY, (i & 4) == 0 ? box2.minZ : box2.maxZ)
          );
          if (vec != null && vec.z >= 0.0 && vec.z < 1.0 && Double.isFinite(vec.x) && Double.isFinite(vec.y)) {
             positive_infinity = Math.min(positive_infinity, vec.x);
@@ -131,7 +131,7 @@ public class ESP2D extends Module {
       double left = entry.getLeft();
       double top = entry.getTop();
       double bottom = entry.getBottom();
-      float f = living.getMaxHealth() > 0.0F ? MathHelper.clamp(living.getHealth() / living.getMaxHealth(), 0.0F, 1.0F) : 0.0F;
+      float f = living.getMaxHealth() > 0.0F ? Mth.clamp(living.getHealth() / living.getMaxHealth(), 0.0F, 1.0F) : 0.0F;
       if (living.getHealth() > 0.0F) {
          nvg.draw(l, left - 4.0, top - 0.5, 2.0, entry.getCurrentValue() + 0.5, 0.5, -1778384896);
          nvg.drawEx(l, left - 4.0, top - 0.5, left - 2.0, bottom + 0.5, 1174405120);
@@ -148,7 +148,7 @@ public class ESP2D extends Module {
    }
 
    private void performAction(NanoVGHelper nvg, long l, ESP2D.Entry entry, Entity entity) {
-      String text = entity instanceof ItemEntity itemEntity ? itemEntity.getStack().getName().getString() : entity.getDisplayName().getString();
+      String text = entity instanceof ItemEntity itemEntity ? itemEntity.getItem().getHoverName().getString() : entity.getDisplayName().getString();
       float f = ((Number)this.tagSize.getValue()).floatValue();
       float textWidth = nvg.getTextWidth(l, text, f, OneConfigFonts.WQY_MICROHEI);
       float f2 = (float)((entry.getLeft() + entry.getRight()) / 2.0) - textWidth / 2.0F;
@@ -200,10 +200,10 @@ public class ESP2D extends Module {
 
    private boolean isValidTarget(Entity entity) {
       if (entity instanceof LivingEntity living) {
-         boolean flag = (Boolean)this.players.getValue() && living instanceof PlayerEntity
-            || (Boolean)this.mobs.getValue() && (living instanceof MobEntity || living instanceof SlimeEntity)
-            || (Boolean)this.passives.getValue() && (living instanceof VillagerEntity || living instanceof GolemEntity)
-            || (Boolean)this.animals.getValue() && living instanceof AnimalEntity;
+         boolean flag = (Boolean)this.players.getValue() && living instanceof Player
+            || (Boolean)this.mobs.getValue() && (living instanceof Mob || living instanceof Slime)
+            || (Boolean)this.passives.getValue() && (living instanceof Villager || living instanceof AbstractGolem)
+            || (Boolean)this.animals.getValue() && living instanceof Animal;
          return flag && entity.isAlive() && (!entity.isInvisible() || (Boolean)this.invisible.getValue());
       } else {
          return (Boolean)this.droppedItems.getValue() && entity instanceof ItemEntity;

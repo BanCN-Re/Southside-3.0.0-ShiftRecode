@@ -4,44 +4,44 @@ import com.google.gson.annotations.SerializedName;
 import dev.southside.mixin.accessors.ClientChunkManagerAccessor;
 import dev.southside.mixin.misc.MixinClientChunkManager_ClientChunkMap;
 import java.util.Iterator;
-import net.minecraft.client.world.ClientChunkManager.ClientChunkMap;
-import net.minecraft.world.chunk.Chunk;
+import net.minecraft.client.multiplayer.ClientChunkCache.Storage;
+import net.minecraft.world.level.chunk.ChunkAccess;
 
-public class LoadedChunkIterator implements Iterator<Chunk> {
+public class LoadedChunkIterator implements Iterator<ChunkAccess> {
    @SerializedName("chunkMap")
    public final MixinClientChunkManager_ClientChunkMap chunkMap = getMixinClientChunkManager_ClientChunkMap(
-      ((ClientChunkManagerAccessor)IMinecraft.mc.world.getChunkManager()).getChunks()
+      ((ClientChunkManagerAccessor)IMinecraft.mc.level.getChunkSource()).getChunks()
    );
    @SerializedName("requireLoadedNeighbors")
    public final boolean requireLoadedNeighbors;
    @SerializedName("index")
    public int index = 0;
    @SerializedName("currentChunk")
-   public Chunk currentChunk;
+   public ChunkAccess currentChunk;
 
-   public static MixinClientChunkManager_ClientChunkMap getMixinClientChunkManager_ClientChunkMap(ClientChunkMap clientChunkMap) {
+   public static MixinClientChunkManager_ClientChunkMap getMixinClientChunkManager_ClientChunkMap(Storage clientChunkMap) {
       return (MixinClientChunkManager_ClientChunkMap)(Object)clientChunkMap;
    }
 
-   public Chunk next() {
+   public ChunkAccess next() {
       return this.getChunk();
    }
 
-   public boolean isValid(Chunk chunk) {
+   public boolean isValid(ChunkAccess chunk) {
       int x = chunk.getPos().x;
       int z = chunk.getPos().z;
-      return IMinecraft.mc.world.getChunkManager().isChunkLoaded(x + 1, z)
-         && IMinecraft.mc.world.getChunkManager().isChunkLoaded(x - 1, z)
-         && IMinecraft.mc.world.getChunkManager().isChunkLoaded(x, z + 1)
-         && IMinecraft.mc.world.getChunkManager().isChunkLoaded(x, z - 1);
+      return IMinecraft.mc.level.getChunkSource().hasChunk(x + 1, z)
+         && IMinecraft.mc.level.getChunkSource().hasChunk(x - 1, z)
+         && IMinecraft.mc.level.getChunkSource().hasChunk(x, z + 1)
+         && IMinecraft.mc.level.getChunkSource().hasChunk(x, z - 1);
    }
 
-   public Chunk getChunk() {
-      Chunk currentChunk2 = this.currentChunk;
+   public ChunkAccess getChunk() {
+      ChunkAccess currentChunk2 = this.currentChunk;
       this.currentChunk = null;
 
       while (this.index < this.chunkMap.getChunks().length()) {
-         this.currentChunk = (Chunk)this.chunkMap.getChunks().get(this.index++);
+         this.currentChunk = (ChunkAccess)this.chunkMap.getChunks().get(this.index++);
          if (this.currentChunk != null && (!this.requireLoadedNeighbors || this.isValid(this.currentChunk))) {
             break;
          }

@@ -1,7 +1,9 @@
 package dev.southside.utils;
 
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+import net.neoforged.neoforge.registries.RegisterEvent;
 
 public final class SouthsideSounds {
    public static final Identifier SIGMA_ACTIVATE_ID;
@@ -20,19 +22,29 @@ public final class SouthsideSounds {
    private SouthsideSounds() {
    }
 
-   // $VF: Irreducible bytecode was duplicated to produce valid code
+   public static void onRegister(RegisterEvent event) {
+      event.register(Registries.SOUND_EVENT, helper -> {
+         helper.register(SIGMA_ACTIVATE_ID, SIGMA_ACTIVATE);
+         helper.register(SIGMA_DEACTIVATE_ID, SIGMA_DEACTIVATE);
+         helper.register(TOGGLE_ON_ID, TOGGLE_ON);
+         helper.register(TOGGLE_OFF_ID, TOGGLE_OFF);
+         helper.register(PIANO_ON_ID, PIANO_ON);
+         helper.register(PIANO_OFF_ID, PIANO_OFF);
+      });
+   }
+
    static {
-      SIGMA_ACTIVATE_ID = Identifier.of("southside:sactivate");
-      SIGMA_DEACTIVATE_ID = Identifier.of("southside:sdeactivate");
-      TOGGLE_ON_ID = Identifier.of("southside", "toggleon");
-      TOGGLE_OFF_ID = Identifier.of("southside", "toggleoff");
-      PIANO_ON_ID = Identifier.of("southside", "toggleon2");
-      PIANO_OFF_ID = Identifier.of("southside", "toggleoff2");
-      SIGMA_ACTIVATE = SoundEvent.of(SIGMA_ACTIVATE_ID);
-      SIGMA_DEACTIVATE = SoundEvent.of(SIGMA_DEACTIVATE_ID);
-      TOGGLE_ON = SoundEvent.of(TOGGLE_ON_ID);
-      TOGGLE_OFF = SoundEvent.of(TOGGLE_OFF_ID);
-      PIANO_ON = SoundEvent.of(PIANO_ON_ID);
-      PIANO_OFF = SoundEvent.of(PIANO_OFF_ID);
+      SIGMA_ACTIVATE_ID = Identifier.parse("southside:sactivate");
+      SIGMA_DEACTIVATE_ID = Identifier.parse("southside:sdeactivate");
+      TOGGLE_ON_ID = Identifier.fromNamespaceAndPath("southside", "toggleon");
+      TOGGLE_OFF_ID = Identifier.fromNamespaceAndPath("southside", "toggleoff");
+      PIANO_ON_ID = Identifier.fromNamespaceAndPath("southside", "toggleon2");
+      PIANO_OFF_ID = Identifier.fromNamespaceAndPath("southside", "toggleoff2");
+      SIGMA_ACTIVATE = SoundEvent.createVariableRangeEvent(SIGMA_ACTIVATE_ID);
+      SIGMA_DEACTIVATE = SoundEvent.createVariableRangeEvent(SIGMA_DEACTIVATE_ID);
+      TOGGLE_ON = SoundEvent.createVariableRangeEvent(TOGGLE_ON_ID);
+      TOGGLE_OFF = SoundEvent.createVariableRangeEvent(TOGGLE_OFF_ID);
+      PIANO_ON = SoundEvent.createVariableRangeEvent(PIANO_ON_ID);
+      PIANO_OFF = SoundEvent.createVariableRangeEvent(PIANO_OFF_ID);
    }
 }

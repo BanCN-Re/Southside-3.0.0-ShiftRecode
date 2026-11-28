@@ -11,9 +11,9 @@ import dev.southside.module.impl.movement.LongJump;
 import dev.southside.module.values.BooleanValue;
 import java.util.Optional;
 import java.util.stream.StreamSupport;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.projectile.FireballEntity;
-import net.minecraft.util.Hand;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
 
 public class AntiFireball extends Module {
    @SerializedName("antiVelocity")
@@ -28,18 +28,18 @@ public class AntiFireball extends Module {
    }
 
    private boolean onMotion(Entity entity) {
-      return entity instanceof FireballEntity fireballEntity
+      return entity instanceof LargeFireball fireballEntity
          && Module.mc.player.distanceTo(entity) < 6.0F
          && (!(Boolean)this.ignoreSelf.getValue() || fireballEntity.getOwner() != Module.mc.player);
    }
 
    @EventTarget
    public void onX(XEvent xevent) {
-      if (Module.mc.player != null && Module.mc.world != null) {
+      if (Module.mc.player != null && Module.mc.level != null) {
          if (!Southside.INSTANCE.getModuleManager().getModule(LongJump.class).isEnabled() && xevent.getPhase() == Stage.PRE) {
-            Optional optional = StreamSupport.<Entity>stream(Module.mc.world.getEntities().spliterator(), true)
+            Optional optional = StreamSupport.<Entity>stream(Module.mc.level.entitiesForRendering().spliterator(), true)
                .filter(this::onMotion)
-               .map(FireballEntity.class::cast)
+               .map(LargeFireball.class::cast)
                .findFirst();
             Velocity velocity = Southside.INSTANCE.getModuleManager().getModule(Velocity.class);
             boolean isEnabled = velocity.isEnabled();
@@ -55,10 +55,10 @@ public class AntiFireball extends Module {
                      this.velocityEnabledByModule = true;
                   }
                } else {
-                  FireballEntity fireballEntity = (FireballEntity)optional.get();
-                  if (Module.mc.interactionManager != null) {
-                     Module.mc.interactionManager.attackEntity(Module.mc.player, fireballEntity);
-                     Module.mc.player.swingHand(Hand.MAIN_HAND);
+                  LargeFireball fireballEntity = (LargeFireball)optional.get();
+                  if (Module.mc.gameMode != null) {
+                     Module.mc.gameMode.attack(Module.mc.player, fireballEntity);
+                     Module.mc.player.swing(InteractionHand.MAIN_HAND);
                   }
                }
             }

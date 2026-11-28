@@ -29,19 +29,19 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import net.minecraft.block.BedBlock;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.enums.BedPart;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.shape.VoxelShape;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class BedAura extends Module {
    private static final long DEFAULT_LONG_VALUE = 250L;
@@ -139,7 +139,7 @@ public class BedAura extends Module {
 
    @EventTarget
    public void onState(StateEvent stateEvent) {
-      if (stateEvent.getState() != Stage.POST && Module.mc.player != null && Module.mc.world != null && Module.mc.interactionManager != null) {
+      if (stateEvent.getState() != Stage.POST && Module.mc.player != null && Module.mc.level != null && Module.mc.gameMode != null) {
          this.performActionSafe();
          if ((Boolean)this.pauseForKillAura.getValue() && KillAura.target != null) {
             this.performActionImpl();
@@ -159,7 +159,7 @@ public class BedAura extends Module {
                   this.performActionDirect();
                   return;
                }
-            } else if (!(Module.mc.world.getBlockState(this.targetBed.getFoot()).getBlock() instanceof BedBlock)) {
+            } else if (!(Module.mc.level.getBlockState(this.targetBed.getFoot()).getBlock() instanceof BedBlock)) {
                this.performActionImpl();
                this.targetBed = null;
                return;
@@ -184,8 +184,8 @@ public class BedAura extends Module {
    }
 
    private BedAura.Entry getEntry() {
-      if (Module.mc.player != null && Module.mc.world != null) {
-         BlockPos blockPos = Module.mc.player.getBlockPos();
+      if (Module.mc.player != null && Module.mc.level != null) {
+         BlockPos blockPos = Module.mc.player.blockPosition();
          int n = (int)Math.ceil(((Number)this.range.getValue()).doubleValue());
          BlockPos pos = this.ignoreSelf.getValue() ? BedTracker.INSTANCE.getBedPosition() : null;
          ArrayList list = new ArrayList();
@@ -193,14 +193,14 @@ public class BedAura extends Module {
          for (int i = n; i >= -n; i--) {
             for (int j = -n; j <= n; j++) {
                for (int k = -n; k <= n; k++) {
-                  BlockPos pos2 = blockPos.add(j, i, k);
+                  BlockPos pos2 = blockPos.offset(j, i, k);
                   if (this.isValidBlockAlt(pos2)) {
-                     BlockState blockState = Module.mc.world.getBlockState(pos2);
+                     BlockState blockState = Module.mc.level.getBlockState(pos2);
                      if (blockState.getBlock() instanceof BedBlock
-                        && blockState.get(BedBlock.PART) == BedPart.FOOT
+                        && blockState.getValue(BedBlock.PART) == BedPart.FOOT
                         && (pos == null || !this.isSameBed(pos2, pos, blockState))
                         && (!(((Number)this.fov.getValue()).doubleValue() < 360.0) || this.isValidBlockImpl(pos2))) {
-                        list.add(pos2.toImmutable());
+                        list.add(pos2.immutable());
                      }
                   }
                }
@@ -213,7 +213,7 @@ public class BedAura extends Module {
          }
 
          BlockPos first = (BlockPos)list.getFirst();
-         BlockPos pos3 = this.findBlockPos(first, Module.mc.world.getBlockState(first));
+         BlockPos pos3 = this.findBlockPos(first, Module.mc.level.getBlockState(first));
          return pos3 == null ? null : new BedAura.Entry(first, pos3);
       } else {
          return null;
@@ -225,8 +225,8 @@ public class BedAura extends Module {
          return null;
       }
 
-      Direction direction = (Direction)state.get(BedBlock.FACING);
-      return state.get(BedBlock.PART) == BedPart.HEAD ? pos.toImmutable() : pos.offset(direction).toImmutable();
+      Direction direction = (Direction)state.getValue(BedBlock.FACING);
+      return state.getValue(BedBlock.PART) == BedPart.HEAD ? pos.immutable() : pos.relative(direction).immutable();
    }
 
    private boolean isSameBed(BlockPos pos, BlockPos pos2, BlockState state) {
@@ -234,18 +234,18 @@ public class BedAura extends Module {
          return true;
       }
 
-      BlockPos pos3 = this.findBlockPos(pos2, Module.mc.world.getBlockState(pos2));
+      BlockPos pos3 = this.findBlockPos(pos2, Module.mc.level.getBlockState(pos2));
       BlockPos pos4 = this.findBlockPos(pos, state);
       return pos3 != null && pos4 != null && (pos.equals(pos3) || pos4.equals(pos2) || pos4.equals(pos3));
    }
 
    private boolean isValidBlock(BlockPos pos) {
-      if (Module.mc.world == null) {
+      if (Module.mc.level == null) {
          return false;
       }
 
       for (Direction direction : Direction.values()) {
-         if (Module.mc.world.getBlockState(pos.offset(direction)).isAir()) {
+         if (Module.mc.level.getBlockState(pos.relative(direction)).isAir()) {
             return false;
          }
       }
@@ -254,7 +254,7 @@ public class BedAura extends Module {
    }
 
    private BlockPos findBlockPos() {
-      if (this.targetBed != null && Module.mc.world != null && Module.mc.player != null) {
+      if (this.targetBed != null && Module.mc.level != null && Module.mc.player != null) {
          if (this.isValidBlock(this.targetBed.getFoot()) && this.isValidBlock(this.targetBed.head())) {
             BlockPos pos = null;
             double max_value = Double.MAX_VALUE;
@@ -262,19 +262,19 @@ public class BedAura extends Module {
             for (BlockPos pos2 : List.of(this.targetBed.getFoot(), this.targetBed.head())) {
                for (Direction direction : Direction.values()) {
                   if (direction != Direction.DOWN) {
-                     BlockPos pos3 = pos2.offset(direction);
+                     BlockPos pos3 = pos2.relative(direction);
                      if (!pos3.equals(this.targetBed.getFoot())
                         && !pos3.equals(this.targetBed.head())
                         && this.isValidBlockAlt(pos3)
-                        && !Module.mc.world.getBlockState(pos3).isAir()) {
-                        double dist = Module.mc.player.getEyePos().distanceTo(Vec3d.ofCenter(pos3));
+                        && !Module.mc.level.getBlockState(pos3).isAir()) {
+                        double dist = Module.mc.player.getEyePosition().distanceTo(Vec3.atCenterOf(pos3));
                         if (pos3.equals(this.lastMinedPos)) {
                            dist--;
                         }
 
                         if (dist < max_value) {
                            max_value = dist;
-                           pos = pos3.toImmutable();
+                           pos = pos3.immutable();
                         }
                      }
                   }
@@ -291,7 +291,7 @@ public class BedAura extends Module {
    }
 
    private BlockPos findBlockPosEx() {
-      if (this.targetBed == null || Module.mc.world == null || Module.mc.player == null) {
+      if (this.targetBed == null || Module.mc.level == null || Module.mc.player == null) {
          return null;
       }
 
@@ -304,7 +304,7 @@ public class BedAura extends Module {
          this.breakPath.addAll(this.collectItems(this.targetBed.getFoot()));
       }
 
-      while (!this.breakPath.isEmpty() && Module.mc.world.getBlockState(this.breakPath.getFirst()).isAir()) {
+      while (!this.breakPath.isEmpty() && Module.mc.level.getBlockState(this.breakPath.getFirst()).isAir()) {
          this.breakPath.removeFirst();
       }
 
@@ -312,7 +312,7 @@ public class BedAura extends Module {
    }
 
    private List<BlockPos> collectItems(BlockPos pos) {
-      if (Module.mc.player != null && Module.mc.world != null) {
+      if (Module.mc.player != null && Module.mc.level != null) {
          BlockHitResult hitResult = this.raycastHit(pos);
          if (hitResult != null && !hitResult.getBlockPos().equals(pos)) {
             BlockPos blockPos = hitResult.getBlockPos();
@@ -329,7 +329,7 @@ public class BedAura extends Module {
                   ArrayDeque arrayDeque2 = new ArrayDeque();
 
                   for (BlockPos i = pos2; i != null; i = (BlockPos)map.get(i)) {
-                     arrayDeque2.push(i.toImmutable());
+                     arrayDeque2.push(i.immutable());
                   }
 
                   return new ArrayList<>(arrayDeque2);
@@ -337,9 +337,9 @@ public class BedAura extends Module {
 
                for (Direction direction : Direction.values()) {
                   if (direction != Direction.DOWN) {
-                     BlockPos pos3 = pos2.offset(direction);
+                     BlockPos pos3 = pos2.relative(direction);
                      if (set.add(pos3) && this.isValidBlockAlt(pos3)) {
-                        BlockState blockState = Module.mc.world.getBlockState(pos3);
+                        BlockState blockState = Module.mc.level.getBlockState(pos3);
                         if (!blockState.isAir() && !(blockState.getBlock() instanceof BedBlock)) {
                            map.put(pos3, pos2);
                            arrayDeque.add(pos3);
@@ -349,7 +349,7 @@ public class BedAura extends Module {
                }
             }
 
-            return List.of(blockPos.toImmutable());
+            return List.of(blockPos.immutable());
          } else {
             return List.of();
          }
@@ -360,7 +360,7 @@ public class BedAura extends Module {
 
    private boolean isValid(BlockPos pos, BlockPos pos2) {
       for (Direction direction : Direction.values()) {
-         if (pos.offset(direction).equals(pos2)) {
+         if (pos.relative(direction).equals(pos2)) {
             return true;
          }
       }
@@ -369,9 +369,9 @@ public class BedAura extends Module {
    }
 
    private void updateBlock(BlockPos pos) {
-      if (pos != null && Module.mc.player != null && Module.mc.world != null && this.isValidBlockAlt(pos)) {
+      if (pos != null && Module.mc.player != null && Module.mc.level != null && this.isValidBlockAlt(pos)) {
          if (!(((Number)this.fov.getValue()).doubleValue() < 360.0) || this.isValidBlockImpl(pos)) {
-            BlockState blockState = Module.mc.world.getBlockState(pos);
+            BlockState blockState = Module.mc.level.getBlockState(pos);
             if (blockState.isAir()) {
                this.performActionImpl();
             } else {
@@ -401,9 +401,9 @@ public class BedAura extends Module {
                this.breakProgress = Math.min(1.0F, this.breakProgress);
                long l2 = 4615427720582340189L;
                int n = Math.min(9, Math.max(0, (int)(this.breakProgress * 10.0F) - 1));
-               Module.mc.world.setBlockBreakingInfo(Module.mc.player.getId(), pos, n);
+               Module.mc.level.destroyBlockProgress(Module.mc.player.getId(), pos, n);
                this.performActionSafe();
-               if ((!(this.breakProgress < 1.0F) || Module.mc.world.getBlockState(pos).isAir()) && now >= this.nextMineTime) {
+               if ((!(this.breakProgress < 1.0F) || Module.mc.level.getBlockState(pos).isAir()) && now >= this.nextMineTime) {
                   BlockHitResult hitResult2 = this.raycastHitEx(pos);
                   if (hitResult2 != null) {
                      this.updateBlockEx(pos);
@@ -424,13 +424,13 @@ public class BedAura extends Module {
    }
 
    private Rotation computeRotation(BlockPos pos) {
-      return RotationManager.computeRotation(RotationManager.mc.player.getEyePos(), Vec3d.ofCenter(pos), false);
+      return RotationManager.computeRotation(RotationManager.mc.player.getEyePosition(), Vec3.atCenterOf(pos), false);
    }
 
    private BlockHitResult raycastHit(BlockPos pos) {
       Rotation rotation = this.computeRotation(pos);
-      if (MinecraftClient.getInstance().player != null) {
-         BlockLookUtils.vector = MinecraftClient.getInstance().player.getEyePos();
+      if (Minecraft.getInstance().player != null) {
+         BlockLookUtils.vector = Minecraft.getInstance().player.getEyePosition();
       }
 
       return BlockLookUtils.raycast(rotation.yaw, rotation.pitch, BlockLookUtils::isValidBlock);
@@ -446,15 +446,15 @@ public class BedAura extends Module {
          return null;
       }
 
-      Vec3d eyePos = Module.mc.player.getEyePos();
-      Vec3d vec = Vec3d.ofCenter(pos);
-      Vec3d delta = vec.subtract(eyePos);
-      Direction opposite = Direction.getFacing(delta.x, delta.y, delta.z).getOpposite();
+      Vec3 eyePos = Module.mc.player.getEyePosition();
+      Vec3 vec = Vec3.atCenterOf(pos);
+      Vec3 delta = vec.subtract(eyePos);
+      Direction opposite = Direction.getApproximateNearest(delta.x, delta.y, delta.z).getOpposite();
       return new BlockHitResult(vec, opposite, pos, false);
    }
 
    private boolean isValidBlockEx(BlockPos pos) {
-      if (Module.mc.player != null && Module.mc.world != null) {
+      if (Module.mc.player != null && Module.mc.level != null) {
          BlockHitResult hitResult = this.raycastHit(pos);
          return hitResult != null && hitResult.getBlockPos().equals(pos);
       } else {
@@ -468,10 +468,10 @@ public class BedAura extends Module {
          float f = 1.0F;
 
          for (int i = 0; i < 9; i++) {
-            ItemStack stack = Module.mc.player.getInventory().getStack(i);
+            ItemStack stack = Module.mc.player.getInventory().getItem(i);
             if (!stack.isEmpty()) {
-               float miningSpeedMultiplier = stack.getMiningSpeedMultiplier(state);
-               if (stack.isSuitableFor(state)) {
+               float miningSpeedMultiplier = stack.getDestroySpeed(state);
+               if (stack.isCorrectToolForDrops(state)) {
                   miningSpeedMultiplier += 5.0F;
                }
 
@@ -483,36 +483,36 @@ public class BedAura extends Module {
          }
 
          if (this.previousToolSlot == -1) {
-            this.previousToolSlot = Module.mc.player.getInventory().selectedSlot;
+            this.previousToolSlot = Module.mc.player.getInventory().selected;
          }
 
          if (n != -1) {
             this.bestToolSlot = n;
             this.toolSwitched = n != this.previousToolSlot;
          } else {
-            this.bestToolSlot = Module.mc.player.getInventory().selectedSlot;
+            this.bestToolSlot = Module.mc.player.getInventory().selected;
             this.toolSwitched = false;
          }
       } else {
-         this.bestToolSlot = Module.mc.player == null ? 0 : Module.mc.player.getInventory().selectedSlot;
+         this.bestToolSlot = Module.mc.player == null ? 0 : Module.mc.player.getInventory().selected;
          this.toolSwitched = false;
       }
    }
 
    private void runTask(Runnable action) {
       if (Module.mc.player != null
-         && Module.mc.interactionManager != null
+         && Module.mc.gameMode != null
          && (Boolean)this.autoTool.getValue()
-         && this.bestToolSlot != Module.mc.player.getInventory().selectedSlot) {
-         int selectedSlot = Module.mc.player.getInventory().selectedSlot;
-         Module.mc.player.getInventory().selectedSlot = this.bestToolSlot;
-         Module.mc.interactionManager.syncSelectedSlot();
+         && this.bestToolSlot != Module.mc.player.getInventory().selected) {
+         int selectedSlot = Module.mc.player.getInventory().selected;
+         Module.mc.player.getInventory().selected = this.bestToolSlot;
+         Module.mc.gameMode.ensureHasSentCarriedItem();
 
          try {
             action.run();
          } finally {
-            Module.mc.player.getInventory().selectedSlot = selectedSlot;
-            Module.mc.interactionManager.syncSelectedSlot();
+            Module.mc.player.getInventory().selected = selectedSlot;
+            Module.mc.gameMode.ensureHasSentCarriedItem();
          }
       } else {
          action.run();
@@ -520,14 +520,14 @@ public class BedAura extends Module {
    }
 
    private float computeFloat(BlockState state) {
-      if (Module.mc.player != null && Module.mc.world != null) {
-         BlockPos pos = this.currentBreakPos != null ? this.currentBreakPos : BlockPos.ORIGIN;
+      if (Module.mc.player != null && Module.mc.level != null) {
+         BlockPos pos = this.currentBreakPos != null ? this.currentBreakPos : BlockPos.ZERO;
          if (this.bestToolSlot >= 0 && this.bestToolSlot < 9) {
-            ItemStack stack = Module.mc.player.getInventory().getStack(this.bestToolSlot);
+            ItemStack stack = Module.mc.player.getInventory().getItem(this.bestToolSlot);
             if (!stack.isEmpty()) {
-               float miningSpeedMultiplier = stack.getMiningSpeedMultiplier(state);
-               if (miningSpeedMultiplier > 1.0F && stack.isSuitableFor(state)) {
-                  float hardness = state.getHardness(Module.mc.world, pos);
+               float miningSpeedMultiplier = stack.getDestroySpeed(state);
+               if (miningSpeedMultiplier > 1.0F && stack.isCorrectToolForDrops(state)) {
+                  float hardness = state.getDestroySpeed(Module.mc.level, pos);
                   if (hardness > 0.0F) {
                      return miningSpeedMultiplier / hardness / 30.0F;
                   }
@@ -535,7 +535,7 @@ public class BedAura extends Module {
             }
          }
 
-         return state.calcBlockBreakingDelta(Module.mc.player, Module.mc.world, pos);
+         return state.getDestroyProgress(Module.mc.player, Module.mc.level, pos);
       } else {
          return 0.0F;
       }
@@ -543,10 +543,10 @@ public class BedAura extends Module {
 
    @EventTarget
    public void onHand(HandEvent handEvent) {
-      if ((Boolean)this.autoTool.getValue() && this.toolSwitched && Module.mc.player != null && handEvent.getHand() == Hand.MAIN_HAND && this.previousToolSlot != -1
+      if ((Boolean)this.autoTool.getValue() && this.toolSwitched && Module.mc.player != null && handEvent.getHand() == InteractionHand.MAIN_HAND && this.previousToolSlot != -1
          )
        {
-         ItemStack stack = Module.mc.player.getInventory().getStack(this.previousToolSlot);
+         ItemStack stack = Module.mc.player.getInventory().getItem(this.previousToolSlot);
          if (!stack.isEmpty()) {
             handEvent.setItemStack(stack);
          }
@@ -554,9 +554,9 @@ public class BedAura extends Module {
    }
 
    private void updateBlockAlt(BlockPos pos) {
-      this.lastMinedPos = pos != null ? pos.toImmutable() : null;
-      if (Module.mc.player != null && Module.mc.world != null && pos != null) {
-         Module.mc.world.setBlockBreakingInfo(Module.mc.player.getId(), pos, -1);
+      this.lastMinedPos = pos != null ? pos.immutable() : null;
+      if (Module.mc.player != null && Module.mc.level != null && pos != null) {
+         Module.mc.level.destroyBlockProgress(Module.mc.player.getId(), pos, -1);
       }
 
       if (this.breakMode.getDisplayTextEx().equalsIgnoreCase("Full") && !this.breakPath.isEmpty() && this.breakPath.getFirst().equals(pos)) {
@@ -576,13 +576,13 @@ public class BedAura extends Module {
       this.breakProgress = 0.0F;
       this.currentBreakPos = null;
       this.breaking = false;
-      this.bestToolSlot = Module.mc.player == null ? 0 : Module.mc.player.getInventory().selectedSlot;
+      this.bestToolSlot = Module.mc.player == null ? 0 : Module.mc.player.getInventory().selected;
       this.toolSwitched = false;
    }
 
    private void performActionImpl() {
-      if (this.currentBreakPos != null && Module.mc.world != null && Module.mc.player != null) {
-         Module.mc.world.setBlockBreakingInfo(Module.mc.player.getId(), this.currentBreakPos, -1);
+      if (this.currentBreakPos != null && Module.mc.level != null && Module.mc.player != null) {
+         Module.mc.level.destroyBlockProgress(Module.mc.player.getId(), this.currentBreakPos, -1);
       }
 
       BlockBreakHelper.performActionEx();
@@ -618,7 +618,7 @@ public class BedAura extends Module {
    }
 
    private static double computeDistance(BlockPos pos) {
-      return Module.mc.player.getEyePos().distanceTo(Vec3d.ofCenter(pos));
+      return Module.mc.player.getEyePosition().distanceTo(Vec3.atCenterOf(pos));
    }
 
    private boolean isValidBlockImpl(BlockPos pos) {
@@ -626,15 +626,15 @@ public class BedAura extends Module {
          return false;
       }
 
-      Vec3d delta = Vec3d.ofCenter(pos).subtract(Module.mc.player.getEyePos());
+      Vec3 delta = Vec3.atCenterOf(pos).subtract(Module.mc.player.getEyePosition());
       double d = Math.toDegrees(Math.atan2(delta.z, delta.x)) - 90.0;
-      double d2 = Math.abs(MathHelper.wrapDegrees(d - Module.mc.player.getYaw()));
+      double d2 = Math.abs(Mth.wrapDegrees(d - Module.mc.player.getYRot()));
       return d2 <= ((Number)this.fov.getValue()).doubleValue() / 2.0;
    }
 
    @EventTarget
    public void onCamera(CameraEvent cameraEvent) {
-      if ((Boolean)this.renderBox.getValue() && Module.mc.world != null) {
+      if ((Boolean)this.renderBox.getValue() && Module.mc.level != null) {
          if (this.targetBed != null) {
             this.updateBlockImpl(this.targetBed.getFoot());
             this.updateBlockImpl(this.targetBed.head());
@@ -642,7 +642,7 @@ public class BedAura extends Module {
 
          for (BlockPos pos : this.breakPath) {
             if (this.currentBreakPos == null || !this.currentBreakPos.equals(pos)) {
-               BlockState blockState = Module.mc.world.getBlockState(pos);
+               BlockState blockState = Module.mc.level.getBlockState(pos);
                if (!blockState.isAir()) {
                   this.renderStateBox(pos, blockState, ((OneColor)this.pathSideColor.getValue()).blendColor(), ((OneColor)this.pathLineColor.getValue()).blendColor());
                }
@@ -650,7 +650,7 @@ public class BedAura extends Module {
          }
 
          if (this.currentBreakPos != null) {
-            BlockState blockState2 = Module.mc.world.getBlockState(this.currentBreakPos);
+            BlockState blockState2 = Module.mc.level.getBlockState(this.currentBreakPos);
             if (!blockState2.isAir()) {
                this.renderStateBox(
                   this.currentBreakPos,
@@ -664,15 +664,15 @@ public class BedAura extends Module {
    }
 
    private void updateBlockImpl(BlockPos pos) {
-      BlockState blockState = Module.mc.world.getBlockState(pos);
+      BlockState blockState = Module.mc.level.getBlockState(pos);
       if (blockState.getBlock() instanceof BedBlock) {
          this.renderStateBox(pos, blockState, ((OneColor)this.bedSideColor.getValue()).blendColor(), ((OneColor)this.bedLineColor.getValue()).blendColor());
       }
    }
 
    private void renderStateBox(BlockPos pos, BlockState state, Color color, Color color2) {
-      VoxelShape outlineShape = state.getOutlineShape(Module.mc.world, pos);
-      Box box = outlineShape.isEmpty() ? new Box(pos) : outlineShape.getBoundingBox().offset(pos);
+      VoxelShape outlineShape = state.getShape(Module.mc.level, pos);
+      AABB box = outlineShape.isEmpty() ? new AABB(pos) : outlineShape.bounds().move(pos);
       BoxMeshRenderer.renderMesh.renderBox(box, color);
       BoxMeshRenderer.renderMeshValue.renderBoxEx(box, color2);
    }

@@ -45,8 +45,8 @@ public class HUD extends Module {
    }
 
    public static void performAction(NanoVGHelper nvg, String text, long l) {
-      float f = mc2.getWindow().getScaledWidth() - nvg.getTextWidth(l, text, 10.0F, OneConfigFonts.WQY_MICROHEI);
-      float f2 = mc2.getWindow().getScaledHeight() - nvg.getTextHeight(l, 10.0F, OneConfigFonts.WQY_MICROHEI) / 2.0F;
+      float f = mc2.getWindow().getGuiScaledWidth() - nvg.getTextWidth(l, text, 10.0F, OneConfigFonts.WQY_MICROHEI);
+      float f2 = mc2.getWindow().getGuiScaledHeight() - nvg.getTextHeight(l, 10.0F, OneConfigFonts.WQY_MICROHEI) / 2.0F;
       nvg.draw(l, text, f, f2, -1, 10.0F, OneConfigFonts.WQY_MICROHEI);
    }
 }

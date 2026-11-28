@@ -9,14 +9,14 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.utils.ColorValue;
 import dev.southside.utils.WorldBlockEntityUtils;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.phys.AABB;
 import dev.southside.utils.BoxMeshRenderer;
 import dev.southside.utils.NumberValue;
 import dev.southside.utils.ModeValue;
 import dev.southside.utils.ChestTracker;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.block.entity.ChestBlockEntity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
 
 public class ChestESP extends Module {
    @SerializedName("mode")
@@ -49,7 +49,7 @@ public class ChestESP extends Module {
 
    @EventTarget
    public void onCamera(CameraEvent cameraEvent) {
-      if (mc2.world != null && mc2.player != null) {
+      if (mc2.level != null && mc2.player != null) {
          double d = ((Number)this.range.getValue()).doubleValue();
          double d2 = d * d;
          boolean flag = this.mode.matches("Lines") || this.mode.matches("Both");
@@ -58,8 +58,8 @@ public class ChestESP extends Module {
 
          for (BlockEntity blockEntity : WorldBlockEntityUtils.getIterable()) {
             if (blockEntity instanceof ChestBlockEntity) {
-               BlockPos pos = blockEntity.getPos();
-               if (!(mc2.player.getPos().squaredDistanceTo(pos.toCenterPos()) > d2)) {
+               BlockPos pos = blockEntity.getBlockPos();
+               if (!(mc2.player.position().distanceToSqr(pos.getCenter()) > d2)) {
                   ColorValue colorValue;
                   ColorValue colorValue2;
                   if (!chestTracker.chestPositions.contains(pos)) {
@@ -73,7 +73,7 @@ public class ChestESP extends Module {
                      colorValue2 = this.openedColorSides;
                   }
 
-                  Box box = new Box(pos);
+                  AABB box = new AABB(pos);
                   if (flag) {
                      BoxMeshRenderer.renderBox(box, ((OneColor)colorValue.getValue()).blendColor());
                   }

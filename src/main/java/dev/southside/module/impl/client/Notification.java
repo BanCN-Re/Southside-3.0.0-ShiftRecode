@@ -38,7 +38,7 @@ public class Notification extends Module {
 
    public static void applyText(String text, String text2, Notification.Mode mode) {
       mc2.execute(() -> {
-         if (mc2.world != null || mc2.currentScreen instanceof OneConfigScreen) {
+         if (mc2.level != null || mc2.screen instanceof OneConfigScreen) {
             float f = INSTANCE == null ? 1000.0F : ((Number)INSTANCE.keepTime.getValue()).floatValue() * 1000.0F;
             EaseInOutCubicAnimation easeInOutCubicAnimation = new EaseInOutCubicAnimation((int)f, 0.0F, 1.0F, false);
 

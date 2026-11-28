@@ -4,12 +4,12 @@ import com.google.gson.annotations.SerializedName;
 import dev.southside.mixin.accessors.ChunkAccessor;
 import java.util.Iterator;
 import java.util.Map;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.world.chunk.Chunk;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.chunk.ChunkAccess;
 
 public class LoadedBlockEntityIterator implements Iterator<BlockEntity> {
    @SerializedName("chunkIterator")
-   public final Iterator<Chunk> chunkIterator = new LoadedChunkIterator(false);
+   public final Iterator<ChunkAccess> chunkIterator = new LoadedChunkIterator(false);
    @SerializedName("blockEntityIterator")
    public Iterator<BlockEntity> blockEntityIterator;
 

@@ -20,12 +20,12 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.CharacterVisitor;
-import net.minecraft.text.OrderedText;
-import net.minecraft.text.Style;
-import net.minecraft.text.TextColor;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Style;
+import net.minecraft.network.chat.TextColor;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.FormattedCharSink;
 
 public final class VIPList implements IMinecraft {
    private static final Map<String, String> vips = new HashMap<>(
@@ -50,7 +50,7 @@ public final class VIPList implements IMinecraft {
    );
    public static final List<VIPList.Entry> entries = new CopyOnWriteArrayList<>();
    private static final Map<String, String> stringMap = new ConcurrentHashMap<>();
-   private static final int DEFAULT_INT = Formatting.GRAY.getColorValue();
+   private static final int DEFAULT_INT = ChatFormatting.GRAY.getColor();
    private static int count = 0;
    private static VIPList INSTANCE;
 
@@ -71,7 +71,7 @@ public final class VIPList implements IMinecraft {
       String text2 = (String)nameProtect.replacementName.getValue();
       int n = ((OneColor)nameProtect.replacementColor.getValue()).fromHsb();
       int n2 = vips.hashCode();
-      String text3 = mc.player != null ? mc.player.getGameProfile().getName() : "";
+      String text3 = mc.player != null ? mc.player.getGameProfile().name() : "";
       int n3 = Objects.hash(text, isEnabled, text2, n, n2, text3, IRCManager.stringMap);
       if (n3 != count || entries.isEmpty()) {
          count = n3;
@@ -110,7 +110,7 @@ public final class VIPList implements IMinecraft {
             text2,
             List.of(
                new VIPList.Entry2(0, 0, DEFAULT_INT),
-               new VIPList.Entry2(1, text2.length() - 2, Formatting.GREEN.getColorValue()),
+               new VIPList.Entry2(1, text2.length() - 2, ChatFormatting.GREEN.getColor()),
                new VIPList.Entry2(text2.length() - 1, text2.length() - 1, DEFAULT_INT)
             )
          )
@@ -196,18 +196,18 @@ public final class VIPList implements IMinecraft {
 
    @EventTarget
    public void onState(StateEvent stateEvent) {
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
+      if (Minecraft.getInstance() != null && Minecraft.getInstance().player != null && Minecraft.getInstance().level != null) {
          if (stateEvent.getState() == Stage.PRE) {
             this.performActionEx();
          }
       }
    }
 
-   public static final class Class5481Impl implements OrderedText {
+   public static final class Class5481Impl implements FormattedCharSequence {
       @SerializedName("glyphs")
       private final List<VIPList.Entry3> glyphs = new ArrayList<>();
 
-      public Class5481Impl(OrderedText orderedText) {
+      public Class5481Impl(FormattedCharSequence orderedText) {
          ArrayList list = new ArrayList();
          orderedText.accept((n, style, n2) -> {
             list.add(new VIPList.Entry3(style, n2));
@@ -270,7 +270,7 @@ public final class VIPList implements IMinecraft {
          return 0;
       }
 
-      public boolean accept(CharacterVisitor characterVisitor) {
+      public boolean accept(FormattedCharSink characterVisitor) {
          int n = 0;
 
          for (VIPList.Entry3 entry3 : this.glyphs) {

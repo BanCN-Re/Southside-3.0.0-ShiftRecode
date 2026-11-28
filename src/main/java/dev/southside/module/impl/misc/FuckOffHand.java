@@ -8,16 +8,16 @@ import dev.southside.event.events.StateEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.utils.PacketUtils;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
-import net.minecraft.util.Hand;
-import net.minecraft.util.ActionResult.Success;
-import net.minecraft.util.ActionResult.SwingSource;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult.Success;
+import net.minecraft.world.InteractionResult.SwingSource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.HitResult.Type;
 
 public class FuckOffHand extends Module {
    @SerializedName("pendingSwapBack")
@@ -28,23 +28,23 @@ public class FuckOffHand extends Module {
    }
 
    private static boolean isValidItem(ItemStack stack) {
-      return stack != null && (stack.isOf(Items.SNOWBALL) || stack.isOf(Items.EGG));
+      return stack != null && (stack.is(Items.SNOWBALL) || stack.is(Items.EGG));
    }
 
    @EventTarget
    public void onHandEvent2(ItemUseEvent itemUseEvent) {
       if (mc2.player != null
-         && mc2.interactionManager != null
-         && mc2.crosshairTarget != null
-         && mc2.crosshairTarget.getType() == Type.MISS
-         && isValidItem(mc2.player.getOffHandStack())
-         && !itemUseEvent.getItemStack().isOf(Items.FIRE_CHARGE)) {
-         if (itemUseEvent.getHand() == Hand.MAIN_HAND && !isValidItem(itemUseEvent.getItemStack())) {
-            if (!(itemUseEvent.getItemStack().copy().getItem().use(mc2.world, mc2.player, Hand.MAIN_HAND) instanceof Success)) {
+         && mc2.gameMode != null
+         && mc2.hitResult != null
+         && mc2.hitResult.getType() == Type.MISS
+         && isValidItem(mc2.player.getOffhandItem())
+         && !itemUseEvent.getItemStack().is(Items.FIRE_CHARGE)) {
+         if (itemUseEvent.getHand() == InteractionHand.MAIN_HAND && !isValidItem(itemUseEvent.getItemStack())) {
+            if (!(itemUseEvent.getItemStack().copy().getItem().use(mc2.level, mc2.player, InteractionHand.MAIN_HAND) instanceof Success)) {
                itemUseEvent.cancel();
             }
          } else {
-            if (itemUseEvent.getHand() == Hand.OFF_HAND && isValidItem(itemUseEvent.getItemStack())) {
+            if (itemUseEvent.getHand() == InteractionHand.OFF_HAND && isValidItem(itemUseEvent.getItemStack())) {
                itemUseEvent.cancel();
                this.reset();
             }
@@ -56,27 +56,27 @@ public class FuckOffHand extends Module {
 
    private void reset() {
       performActionAlt();
-      ItemStack stack = mc2.player.getMainHandStack().copy();
-      mc2.player.setStackInHand(Hand.MAIN_HAND, mc2.player.getOffHandStack());
-      mc2.player.setStackInHand(Hand.OFF_HAND, stack);
-      if (mc2.interactionManager.interactItem(mc2.player, Hand.MAIN_HAND) instanceof Success success) {
+      ItemStack stack = mc2.player.getMainHandItem().copy();
+      mc2.player.setItemInHand(InteractionHand.MAIN_HAND, mc2.player.getOffhandItem());
+      mc2.player.setItemInHand(InteractionHand.OFF_HAND, stack);
+      if (mc2.gameMode.useItem(mc2.player, InteractionHand.MAIN_HAND) instanceof Success success) {
          if (success.swingSource() == SwingSource.CLIENT) {
-            mc2.player.swingHand(Hand.MAIN_HAND);
+            mc2.player.swing(InteractionHand.MAIN_HAND);
          }
 
-         mc2.gameRenderer.firstPersonRenderer.resetEquipProgress(Hand.MAIN_HAND);
+         mc2.gameRenderer.itemInHandRenderer.itemUsed(InteractionHand.MAIN_HAND);
       }
    }
 
    private static void performActionAlt() {
-      PacketUtils.sendPacket(new PlayerActionC2SPacket(Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ORIGIN, Direction.DOWN));
+      PacketUtils.sendPacket(new ServerboundPlayerActionPacket(Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ZERO, Direction.DOWN));
    }
 
    @EventTarget
    public void onState(StateEvent stateEvent) {
       if (stateEvent.getState() == Stage.PRE && this.pendingSwapBack) {
          this.pendingSwapBack = false;
-         if (mc2.player != null && !isValidItem(mc2.player.getOffHandStack())) {
+         if (mc2.player != null && !isValidItem(mc2.player.getOffhandItem())) {
             performActionAlt();
          }
       }

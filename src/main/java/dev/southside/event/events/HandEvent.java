@@ -2,16 +2,16 @@ package dev.southside.event.events;
 
 import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.CancellableEvent;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Hand;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 
 public class HandEvent extends CancellableEvent {
    @SerializedName("hand")
-   public Hand hand;
+   public InteractionHand hand;
    @SerializedName("itemStack")
    public ItemStack itemStack;
 
-   public HandEvent(Hand hand2, ItemStack stack) {
+   public HandEvent(InteractionHand hand2, ItemStack stack) {
       this.hand = hand2;
       this.itemStack = stack;
    }
@@ -24,7 +24,7 @@ public class HandEvent extends CancellableEvent {
       this.itemStack = stack;
    }
 
-   public Hand getHand() {
+   public InteractionHand getHand() {
       return this.hand;
    }
 

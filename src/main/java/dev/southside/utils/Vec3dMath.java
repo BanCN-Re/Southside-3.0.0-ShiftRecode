@@ -1,8 +1,8 @@
 package dev.southside.utils;
 
 import com.google.gson.annotations.SerializedName;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 
 public class Vec3dMath {
    @SerializedName("x")
@@ -77,10 +77,10 @@ public class Vec3dMath {
       return d2 >= 0.0 && d2 <= 1.0 ? new Vec3dMath(this.x + dx * d2, this.y + dy * d2, this.z + dz * d2) : null;
    }
 
-   public void performAction(Vec3d vec) {
-      this.x = vec.getX();
-      this.y = vec.getY();
-      this.z = vec.getZ();
+   public void performAction(Vec3 vec) {
+      this.x = vec.x();
+      this.y = vec.y();
+      this.z = vec.z();
    }
 
    public Vec3dMath getVec3dMathEx(Vec3dMath other) {

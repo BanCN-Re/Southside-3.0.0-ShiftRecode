@@ -4,8 +4,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.annotations.SerializedName;
 import java.util.Locale;
-import net.minecraft.text.TextColor;
-import net.minecraft.util.Formatting;
+import net.minecraft.ChatFormatting;
+import net.minecraft.network.chat.TextColor;
 
 public class IrcTextColor {
    @SerializedName("rgb")
@@ -19,8 +19,8 @@ public class IrcTextColor {
       return Integer.hashCode(this.rgb);
    }
 
-   public static IrcTextColor getIrcTextColor(Formatting formatting) {
-      Integer integer = formatting == null ? null : formatting.getColorValue();
+   public static IrcTextColor getIrcTextColor(ChatFormatting formatting) {
+      Integer integer = formatting == null ? null : formatting.getColor();
       return integer == null ? null : new IrcTextColor(integer, formatting.name());
    }
 

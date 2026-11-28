@@ -1,21 +1,21 @@
 package dev.southside.module.impl.render;
 
 import com.google.gson.annotations.SerializedName;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.font.TextRenderer.TextLayerType;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRenderDispatcher;
-import net.minecraft.client.render.entity.state.EntityRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.text.CharacterVisitor;
-import net.minecraft.text.OrderedText;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.Font.DisplayMode;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.util.FormattedCharSink;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
 public class LineBreakFormattor extends Module {
@@ -23,50 +23,50 @@ public class LineBreakFormattor extends Module {
       super(Category.Render, "LineBreakFormattor", "Render nametags that contain literal \\n on multiple lines.");
    }
 
-   public boolean renderMultilineLabel(EntityRenderState entityRenderState, Text text, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int n) {
+   public boolean renderMultilineLabel(EntityRenderState entityRenderState, Component text, PoseStack matrices, MultiBufferSource vertexConsumers, int n) {
       if (this.isEnabled() && text != null && entityRenderState != null) {
          EntityRenderDispatcher entityRenderDispatcher = Module.mc.getEntityRenderDispatcher();
-         if (entityRenderDispatcher == null || Module.mc.textRenderer == null || Module.mc.options == null) {
+         if (entityRenderDispatcher == null || Module.mc.font == null || Module.mc.options == null) {
             return false;
          }
 
-         if (entityRenderState.squaredDistanceToCamera > 4096.0) {
+         if (entityRenderState.distanceToCameraSq > 4096.0) {
             return false;
          }
 
-         Vec3d nameLabelPos = entityRenderState.nameLabelPos;
+         Vec3 nameLabelPos = entityRenderState.nameTagAttachment;
          if (nameLabelPos == null) {
             return false;
          }
 
-         LineBreakFormattor.Entry entry = getEntry(text.asOrderedText());
+         LineBreakFormattor.Entry entry = getEntry(text.getVisualOrderText());
          if (!entry.isHasLineBreak()) {
             return false;
          }
 
          List lines = entry.getLines();
-         boolean sneaking = entityRenderState.sneaking;
-         TextRenderer textRenderer = Module.mc.textRenderer;
+         boolean sneaking = entityRenderState.isDiscrete;
+         Font textRenderer = Module.mc.font;
          float f = "deadmau5".equals(text.getString()) ? -10.0F : 0.0F;
          float f2 = 11.0F;
          float f3 = f - (lines.size() - 1) * f2 / 2.0F;
-         matrices.push();
+         matrices.pushPose();
 
          try {
             matrices.translate(nameLabelPos.x, nameLabelPos.y + 0.5, nameLabelPos.z);
-            matrices.multiply(entityRenderDispatcher.getRotation());
+            matrices.mulPose(entityRenderDispatcher.cameraOrientation());
             matrices.scale(0.025F, -0.025F, 0.025F);
-            Matrix4f positionMatrix = matrices.peek().getPositionMatrix();
-            float textBackgroundOpacity = Module.mc.options.getTextBackgroundOpacity(0.25F);
+            Matrix4f positionMatrix = matrices.last().pose();
+            float textBackgroundOpacity = Module.mc.options.getBackgroundOpacity(0.25F);
             int n2 = (int)(textBackgroundOpacity * 255.0F) << 24;
 
             for (Object obj : lines) {
-               OrderedText orderedText = (OrderedText)obj;
+               FormattedCharSequence orderedText = (FormattedCharSequence)obj;
                render(textRenderer, positionMatrix, vertexConsumers, orderedText, sneaking, n2, n, f3);
                f3 += f2;
             }
          } finally {
-            matrices.pop();
+            matrices.popPose();
          }
 
          return true;
@@ -75,22 +75,22 @@ public class LineBreakFormattor extends Module {
       }
    }
 
-   private static void render(TextRenderer textRenderer, Matrix4f matrix, VertexConsumerProvider vertexConsumers, OrderedText orderedText, boolean flag, int n, int n2, float f) {
-      float f2 = -textRenderer.getWidth(orderedText) / 2.0F;
-      TextLayerType textLayerType = flag ? TextLayerType.SEE_THROUGH : TextLayerType.NORMAL;
-      textRenderer.draw(orderedText, f2, f, 553648127, false, matrix, vertexConsumers, textLayerType, n, n2);
+   private static void render(Font textRenderer, Matrix4f matrix, MultiBufferSource vertexConsumers, FormattedCharSequence orderedText, boolean flag, int n, int n2, float f) {
+      float f2 = -textRenderer.width(orderedText) / 2.0F;
+      DisplayMode textLayerType = flag ? DisplayMode.SEE_THROUGH : DisplayMode.NORMAL;
+      textRenderer.drawInBatch(orderedText, f2, f, 553648127, false, matrix, vertexConsumers, textLayerType, n, n2);
       if (!flag) {
-         textRenderer.draw(orderedText, f2, f, -1, false, matrix, vertexConsumers, TextLayerType.NORMAL, 0, n2);
+         textRenderer.drawInBatch(orderedText, f2, f, -1, false, matrix, vertexConsumers, DisplayMode.NORMAL, 0, n2);
       }
    }
 
-   private static LineBreakFormattor.Entry getEntry(OrderedText orderedText) {
+   private static LineBreakFormattor.Entry getEntry(FormattedCharSequence orderedText) {
       LineBreakFormattor.Class5224Impl class5224Impl = new LineBreakFormattor.Class5224Impl();
       orderedText.accept(class5224Impl);
       return class5224Impl.getEntry();
    }
 
-   public static OrderedText getOrderedText(List<LineBreakFormattor.Entry2> list) {
+   public static FormattedCharSequence getOrderedText(List<LineBreakFormattor.Entry2> list) {
       List list2 = List.copyOf(list);
       return characterVisitor -> {
          int n = 0;
@@ -106,9 +106,9 @@ public class LineBreakFormattor extends Module {
       };
    }
 
-   private static final class Class5224Impl implements CharacterVisitor {
+   private static final class Class5224Impl implements FormattedCharSink {
       @SerializedName("lines")
-      private final List<OrderedText> lines = new ArrayList<>();
+      private final List<FormattedCharSequence> lines = new ArrayList<>();
       @SerializedName("currentLine")
       private final List<LineBreakFormattor.Entry2> currentLine = new ArrayList<>();
       @SerializedName("pendingBackslash")
@@ -152,8 +152,8 @@ public class LineBreakFormattor extends Module {
       }
    }
 
-   private record Entry(List<OrderedText> lines, boolean hasLineBreak) {
-      public List<OrderedText> getLines() {
+   private record Entry(List<FormattedCharSequence> lines, boolean hasLineBreak) {
+      public List<FormattedCharSequence> getLines() {
          return this.lines;
       }
 

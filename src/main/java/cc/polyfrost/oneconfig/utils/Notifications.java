@@ -132,7 +132,7 @@ public final class Notifications {
          && stateEvent.getState() == Stage.PRE
          && !(OneConfigPlatform.getGuiPlatform().getScreen() instanceof OneConfigGui)
          && OneConfigPlatform.getServerPlatform().isValidEx()
-         && MinecraftAccess.getMc().player.age > 20) {
+         && MinecraftAccess.getMc().player.tickCount > 20) {
          Preferences.firstLaunch.setValue(false);
          Preferences.getPreferences().saveToJson();
          this.welcomeAnimation = new EaseInOutCubicAnimation(4000, 0.0F, 1.0F, false);

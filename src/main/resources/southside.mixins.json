@@ -1,6 +1,5 @@
 {
   "package": "dev.southside.mixin",
-  "refmap": "southside-refmap.json",
   "mixinPriority": 3,
   "minVersion": "0.8",
   "injectors": {
@@ -30,7 +29,6 @@
     "input.MixinKeyboardInput",
     "misc.MixinChestBlockEntity",
     "misc.MixinItem",
-    "misc.MixinRegistries",
     "misc.MixinVec3d",
     "network.MixinClientCommonNetworkHandler",
     "misc.MixinClientConnection",
@@ -49,6 +47,7 @@
     "accessors.ClientChunkManagerAccessor",
     "misc.MixinClientChunkManager_ClientChunkMap",
     "accessors.ICreativeInventoryScreen",
+    "accessors.IPostChain",
     "accessors.WorldRendererAccessor",
     "entity.MixinAbstractClientPlayerEntity",
     "entity.MixinPlayerListEntry",
@@ -105,6 +104,7 @@
     "render.MixinLivingEntityRenderer",
     "render.MixinParticleManager",
     "render.MixinPlayerEntityRenderer",
+    "render.MixinPostPass",
     "misc.MixinPlayerEntityModel",
     "render.MixinTransformation",
     "render.MixinTranslationStorage",

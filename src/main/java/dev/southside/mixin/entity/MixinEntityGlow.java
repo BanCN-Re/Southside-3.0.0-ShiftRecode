@@ -7,14 +7,14 @@ import dev.southside.event.events.JumpYawEvent;
 import dev.southside.module.impl.combat.HitBox;
 import dev.southside.module.impl.movement.NoPush;
 import dev.southside.utils.FakePlayerEntity;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.MovementType;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.entity.EntityChangeListener;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.level.entity.EntityInLevelCallback;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -28,66 +28,66 @@ import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 @Mixin(Entity.class)
 public abstract class MixinEntityGlow {
    @Shadow
-   private Vec3d pos;
+   private Vec3 position;
    @Shadow
-   private Box boundingBox;
+   private AABB bb;
    @Shadow
-   private Vec3d velocity;
+   private Vec3 deltaMovement;
    @Shadow
    private int id;
    @Shadow
-   private EntityChangeListener changeListener;
+   private EntityInLevelCallback levelCallback;
 
    @Shadow
-   protected static Vec3d movementInputToVelocity(Vec3d vec, float f, float f2) {
+   protected static Vec3 getInputVector(Vec3 vec, float f, float f2) {
       return null;
    }
 
    @Shadow
-   public abstract void setBoundingBox(Box box);
+   public abstract void setBoundingBox(AABB box);
 
    @Shadow
-   public abstract Text getName();
+   public abstract Component getName();
 
    @Shadow
-   public abstract boolean isFireImmune();
+   public abstract boolean fireImmune();
 
    @Redirect(
-      method = "Lnet/minecraft/entity/Entity;move(Lnet/minecraft/entity/MovementType;Lnet/minecraft/util/math/Vec3d;)V",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;isControlledByPlayer()Z")
+      method = "move(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V",
+      at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;isControlledByClient()Z")
    )
    public boolean redirectMove(Entity entity) {
-      return !(entity instanceof ClientPlayerEntity) && entity.isControlledByPlayer();
+      return !(entity instanceof LocalPlayer) && entity.isControlledByClient();
    }
 
-   @Inject(method = "Lnet/minecraft/entity/Entity;getBoundingBox()Lnet/minecraft/util/math/Box;", at = @At("HEAD"), cancellable = true)
-   public final void onGetBoundingBoxHead(CallbackInfoReturnable<Box> cir) {
+   @Inject(method = "getBoundingBox()Lnet/minecraft/world/phys/AABB;", at = @At("HEAD"), cancellable = true)
+   public final void onGetBoundingBoxHead(CallbackInfoReturnable<AABB> cir) {
       HitBox hitBox = Southside.INSTANCE.getModuleManager().getModule(HitBox.class);
       if (hitBox.isEnabled()
-         && MinecraftClient.getInstance() != null
-         && MinecraftClient.getInstance().player != null
-         && this.getId() != MinecraftClient.getInstance().player.getId()) {
-         cir.setReturnValue(hitBox.getBox(this.boundingBox));
+         && Minecraft.getInstance() != null
+         && Minecraft.getInstance().player != null
+         && this.getId() != Minecraft.getInstance().player.getId()) {
+         cir.setReturnValue(hitBox.getBox(this.bb));
       }
    }
 
    @Shadow
-   protected abstract Box calculateDefaultBoundingBox(Vec3d vec);
+   protected abstract AABB makeBoundingBox(Vec3 vec);
 
    @Shadow
-   public abstract Vec3d getVelocity();
+   public abstract Vec3 getDeltaMovement();
 
-   @Inject(method = "Lnet/minecraft/entity/Entity;updateVelocity(FLnet/minecraft/util/math/Vec3d;)V", at = @At("TAIL"))
-   public void onUpdateVelocityTail(float f, Vec3d vec, CallbackInfo ci) {
+   @Inject(method = "moveRelative(FLnet/minecraft/world/phys/Vec3;)V", at = @At("TAIL"))
+   public void onUpdateVelocityTail(float f, Vec3 vec, CallbackInfo ci) {
       Southside.INSTANCE.getEventBus().postEvent(new EntityGlowEvent());
    }
 
    @Shadow
-   public abstract Box calculateBoundingBox();
+   public abstract AABB makeBoundingBox();
 
    @ModifyArgs(
-      method = "Lnet/minecraft/entity/Entity;pushAwayFrom(Lnet/minecraft/entity/Entity;)V",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/Entity;addVelocity(DDD)V")
+      method = "Lnet/minecraft/world/entity/Entity;push(Lnet/minecraft/world/entity/Entity;)V",
+      at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/Entity;push(DDD)V")
    )
    private void modifyPushAwayFrom(Args args, Entity entity) {
       NoPush noPush = Southside.INSTANCE.getModuleManager().getModule(NoPush.class);
@@ -106,11 +106,11 @@ public abstract class MixinEntityGlow {
    public abstract int getId();
 
    @Inject(
-      method = "Lnet/minecraft/entity/Entity;move(Lnet/minecraft/entity/MovementType;Lnet/minecraft/util/math/Vec3d;)V",
+      method = "move(Lnet/minecraft/world/entity/MoverType;Lnet/minecraft/world/phys/Vec3;)V",
       at = @At("HEAD"),
       cancellable = true
    )
-   public void onMoveHead(MovementType movementType, Vec3d vec, CallbackInfo ci) {
+   public void onMoveHead(MoverType movementType, Vec3 vec, CallbackInfo ci) {
       PlayerPreMoveEvent playerPreMoveEvent = new PlayerPreMoveEvent();
       Southside.INSTANCE.getEventBus().postCancellable(playerPreMoveEvent);
       if (playerPreMoveEvent.isCancelled()) {
@@ -119,33 +119,33 @@ public abstract class MixinEntityGlow {
    }
 
    @Shadow
-   public abstract void setPos(double x, double y, double z);
+   public abstract void setPosRaw(double x, double y, double z);
 
    @Shadow
-   protected abstract void setRotation(float yaw, float pitch);
+   protected abstract void setRot(float yaw, float pitch);
 
    @Shadow
-   public abstract float getYaw();
+   public abstract float getYRot();
 
    @Shadow
-   public abstract boolean isFrozen();
+   public abstract boolean isFullyFrozen();
 
    @Redirect(
-      method = "Lnet/minecraft/entity/Entity;updateVelocity(FLnet/minecraft/util/math/Vec3d;)V",
+      method = "moveRelative(FLnet/minecraft/world/phys/Vec3;)V",
       at = @At(
          value = "INVOKE",
-         target = "Lnet/minecraft/entity/Entity;movementInputToVelocity(Lnet/minecraft/util/math/Vec3d;FF)Lnet/minecraft/util/math/Vec3d;"
+         target = "Lnet/minecraft/world/entity/Entity;getInputVector(Lnet/minecraft/world/phys/Vec3;FF)Lnet/minecraft/world/phys/Vec3;"
       )
    )
-   public Vec3d redirectUpdateVelocity(Vec3d vec, float f, float f2) {
-      if ((Entity)(Object)this == MinecraftClient.getInstance().player) {
+   public Vec3 redirectUpdateVelocity(Vec3 vec, float f, float f2) {
+      if ((Entity)(Object)this == Minecraft.getInstance().player) {
          JumpYawEvent jumpYawEvent = (JumpYawEvent)Southside.INSTANCE.getEventBus().postEvent(new JumpYawEvent(f2));
-         return movementInputToVelocity(vec, f, jumpYawEvent.getYaw());
+         return getInputVector(vec, f, jumpYawEvent.getYaw());
       } else {
-         return movementInputToVelocity(vec, f, f2);
+         return getInputVector(vec, f, f2);
       }
    }
 
    @Shadow
-   protected abstract void updatePrevPosition();
+   protected abstract void setOldPos();
 }

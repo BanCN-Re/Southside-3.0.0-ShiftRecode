@@ -17,7 +17,7 @@ public class CustomFOV extends Module {
 
    @EventTarget
    public void onFovMultiplier(FovMultiplierEvent fovMultiplierEvent) {
-      int n = (Integer)mc2.options.getFov().getValue();
+      int n = (Integer)mc2.options.fov().get();
       if (n != 0) {
          fovMultiplierEvent.setFovMultiplier2(((Number)this.fov.getValue()).floatValue() / n);
       }

@@ -106,7 +106,7 @@ public class NanoSmoothFloat {
       }
 
       double d = y - x;
-      double d2 = d * IMinecraft.mc.getRenderTickCounter().getTickDelta(false) * z;
+      double d2 = d * IMinecraft.mc.getDeltaTracker().getGameTimeDeltaPartialTick(false) * z;
       return x + computeDouble(d, d2) * n;
    }
 
@@ -136,7 +136,7 @@ public class NanoSmoothFloat {
       }
 
       double d = y - x;
-      double t = d * IMinecraft.mc.getRenderTickCounter().getTickDelta(false) / (1.0 / z * (Math.min(240.0, IMinecraft.mc.getCurrentFps()) / 240.0));
+      double t = d * IMinecraft.mc.getDeltaTracker().getGameTimeDeltaPartialTick(false) / (1.0 / z * (Math.min(240.0, IMinecraft.mc.getFps()) / 240.0));
       return x + computeDouble(d, t) * n;
    }
 

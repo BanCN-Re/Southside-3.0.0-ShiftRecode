@@ -2,6 +2,7 @@ package dev.southside.gui.hud;
 
 import cc.polyfrost.oneconfig.hud.Hud;
 import com.google.gson.annotations.SerializedName;
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.Southside;
 import dev.southside.mixin.hud.InGameHudAccessor;
 import dev.southside.module.ModuleManager;
@@ -9,21 +10,20 @@ import dev.southside.module.impl.render.ScoreBoard;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.render.UIMatrixStack;
 import dev.southside.utils.NanoVGHelper;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.scoreboard.Scoreboard;
-import net.minecraft.scoreboard.ScoreboardDisplaySlot;
-import net.minecraft.scoreboard.ScoreboardEntry;
-import net.minecraft.scoreboard.ScoreboardObjective;
-import net.minecraft.scoreboard.Team;
-import net.minecraft.scoreboard.number.NumberFormat;
-import net.minecraft.scoreboard.number.StyledNumberFormat;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.network.chat.numbers.NumberFormat;
+import net.minecraft.network.chat.numbers.StyledFormat;
+import net.minecraft.world.scores.DisplaySlot;
+import net.minecraft.world.scores.Objective;
+import net.minecraft.world.scores.PlayerScoreEntry;
+import net.minecraft.world.scores.PlayerTeam;
+import net.minecraft.world.scores.Scoreboard;
 
 public class ScoreBoardHud extends Hud {
-   private static final Text COLON_TEXT = Text.literal(": ");
+   private static final Component COLON_TEXT = Component.literal(": ");
    private static final float DEFAULT_FLOAT = 5.0F;
    private static final float DEFAULT_FLOAT_VALUE = 16.0F;
    private static final float DEFAULT_FLOAT_DATA = 9.0F;
@@ -84,7 +84,7 @@ public class ScoreBoardHud extends Hud {
    }
 
    @Override
-   public void draw(DrawContext context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
+   public void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
       ScoreBoardHud.Entry2 entry2 = this.getEntry2(flag);
       if (entry2 != null) {
          boolean isValidImpl = this.isValidImpl();
@@ -108,8 +108,8 @@ public class ScoreBoardHud extends Hud {
             nvg.drawRect(l2, f, f2, f3 * f5, 16.0F * f5, 553648127);
          });
       } else {
-         int textBackgroundColor = mc.options.getTextBackgroundColor(0.3F);
-         int textBackgroundColor2 = mc.options.getTextBackgroundColor(0.4F);
+         int textBackgroundColor = mc.options.getBackgroundColor(0.3F);
+         int textBackgroundColor2 = mc.options.getBackgroundColor(0.4F);
          nvg.performAction(true, l3 -> {
             float f6 = 5.0F * f5;
             nvg.drawRoundedRect(l3, f, f2, f3 * f5, f4 * f5, textBackgroundColor, f6);
@@ -118,43 +118,43 @@ public class ScoreBoardHud extends Hud {
       }
    }
 
-   private void draw(DrawContext context, ScoreBoardHud.Entry2 entry2, float f, float f2, float f3, boolean flag) {
-      MatrixStack matrices = context.getMatrices();
-      matrices.push();
-      matrices.translate(f, f2, 0.0F);
-      matrices.scale(f3, f3, 1.0F);
+   private void draw(GuiGraphics context, ScoreBoardHud.Entry2 entry2, float f, float f2, float f3, boolean flag) {
+      Matrix3x2fStack matrices = context.pose();
+      matrices.pushMatrix();
+      matrices.translate(f, f2);
+      matrices.scale(f3, f3);
       int n = flag ? 4 : 5;
       int n2 = flag ? (int)((entry2.getWidth() + 8.0F - entry2.getTitleWidth()) / 2.0F) : (int)(n + (entry2.getWidth() - entry2.getTitleWidth()) / 2.0F);
-      context.drawText(mc.textRenderer, entry2.getTitle(), n2, flag ? 1 : 5, -1, false);
+      context.drawString(mc.font, entry2.getTitle(), n2, flag ? 1 : 5, -1, false);
       float f4 = flag ? 9.0F : 21.0F;
       ScoreBoardHud.Entry[] lines = entry2.getLines();
 
       for (int i = 0; i < lines.length; i++) {
          ScoreBoardHud.Entry entry = lines[i];
          int n3 = (int)(f4 + i * 9.0F);
-         context.drawText(mc.textRenderer, entry.getName(), n, n3, -1, false);
+         context.drawString(mc.font, entry.getName(), n, n3, -1, false);
          this.render(context, entry2, entry, n, n3);
       }
 
-      matrices.pop();
+      matrices.popMatrix();
    }
 
-   private void render(DrawContext context, ScoreBoardHud.Entry2 entry2, ScoreBoardHud.Entry entry, int n, int n2) {
+   private void render(GuiGraphics context, ScoreBoardHud.Entry2 entry2, ScoreBoardHud.Entry entry, int n, int n2) {
       if (!this.isValidSafe() && entry.getScoreWidth() > 0) {
          int n3 = n + entry2.getWidth() - entry.getScoreWidth();
-         context.drawText(mc.textRenderer, COLON_TEXT, n3 - entry2.getSeparatorWidth(), n2, -1, false);
-         context.drawText(mc.textRenderer, entry.getScore(), n3, n2, -1, false);
+         context.drawString(mc.font, COLON_TEXT, n3 - entry2.getSeparatorWidth(), n2, -1, false);
+         context.drawString(mc.font, entry.getScore(), n3, n2, -1, false);
       }
    }
 
    private ScoreBoardHud.Entry2 getEntry2(boolean flag) {
-      ScoreboardObjective scoreboardObjective = this.getScoreboardObjective();
-      InGameHudAccessor inGameHud = (InGameHudAccessor)mc.inGameHud;
+      Objective scoreboardObjective = this.getScoreboardObjective();
+      InGameHudAccessor inGameHud = (InGameHudAccessor)mc.gui;
       if (inGameHud == null) {
          return null;
       }
 
-      TextRenderer textRenderer = inGameHud.invokeGetTextRenderer();
+      Font textRenderer = inGameHud.invokeGetTextRenderer();
       if (scoreboardObjective == null) {
          if (!flag) {
             return null;
@@ -163,68 +163,68 @@ public class ScoreBoardHud extends Hud {
          ScoreBoardHud.Entry[] entryArray = new ScoreBoardHud.Entry[]{
             getEntry(textRenderer, "Player 1", "12"), getEntry(textRenderer, "Player 2", "7"), getEntry(textRenderer, "Player 3", "3")
          };
-         return this.getEntry2(Text.literal("Scoreboard"), entryArray, textRenderer);
+         return this.getEntry2(Component.literal("Scoreboard"), entryArray, textRenderer);
       } else {
          return this.getEntry2(scoreboardObjective.getDisplayName(), this.getEntryArray(scoreboardObjective, textRenderer), textRenderer);
       }
    }
 
-   private ScoreboardObjective getScoreboardObjective() {
-      if (mc.world == null) {
+   private Objective getScoreboardObjective() {
+      if (mc.level == null) {
          return null;
       }
 
-      Scoreboard scoreboard = mc.world.getScoreboard();
-      Team team = mc.player == null ? null : scoreboard.getScoreHolderTeam(mc.player.getNameForScoreboard());
+      Scoreboard scoreboard = mc.level.getScoreboard();
+      PlayerTeam team = mc.player == null ? null : scoreboard.getPlayersTeam(mc.player.getScoreboardName());
       if (team != null) {
-         ScoreboardDisplaySlot scoreboardDisplaySlot = ScoreboardDisplaySlot.fromFormatting(team.getColor());
+         DisplaySlot scoreboardDisplaySlot = DisplaySlot.teamColorToSlot(team.getColor());
          if (scoreboardDisplaySlot != null) {
-            ScoreboardObjective objectiveForSlot = scoreboard.getObjectiveForSlot(scoreboardDisplaySlot);
+            Objective objectiveForSlot = scoreboard.getDisplayObjective(scoreboardDisplaySlot);
             if (objectiveForSlot != null) {
                return objectiveForSlot;
             }
          }
       }
 
-      return scoreboard.getObjectiveForSlot(ScoreboardDisplaySlot.SIDEBAR);
+      return scoreboard.getDisplayObjective(DisplaySlot.SIDEBAR);
    }
 
-   private ScoreBoardHud.Entry[] getEntryArray(ScoreboardObjective scoreboardObjective, TextRenderer textRenderer) {
-      NumberFormat numberFormatOr = scoreboardObjective.getNumberFormatOr(StyledNumberFormat.RED);
-      if (mc.world == null) {
+   private ScoreBoardHud.Entry[] getEntryArray(Objective scoreboardObjective, Font textRenderer) {
+      NumberFormat numberFormatOr = scoreboardObjective.numberFormatOrDefault(StyledFormat.SIDEBAR_DEFAULT);
+      if (mc.level == null) {
          return new ScoreBoardHud.Entry[0];
       }
 
-      Scoreboard scoreboard = mc.world.getScoreboard();
-      return scoreboard.getScoreboardEntries(scoreboardObjective)
+      Scoreboard scoreboard = mc.level.getScoreboard();
+      return scoreboard.listPlayerScores(scoreboardObjective)
          .stream()
-         .filter(scoreboardEntry -> !scoreboardEntry.hidden())
+         .filter(scoreboardEntry -> !scoreboardEntry.isHidden())
          .sorted(InGameHudAccessor.getSCOREBOARD_ENTRY_COMPARATOR())
          .limit(DEFAULT_LONG)
          .map(scoreboardEntry2 -> getEntry(scoreboard, numberFormatOr, textRenderer, scoreboardEntry2))
          .toArray(ScoreBoardHud.Entry[]::new);
    }
 
-   private static ScoreBoardHud.Entry getEntry(Scoreboard scoreboard, NumberFormat numberFormat, TextRenderer textRenderer, ScoreboardEntry scoreboardEntry) {
-      Team scoreHolderTeam = scoreboard.getScoreHolderTeam(scoreboardEntry.owner());
-      MutableText text = Team.decorateName(scoreHolderTeam, scoreboardEntry.name());
-      MutableText text2 = scoreboardEntry.formatted(numberFormat);
-      return new ScoreBoardHud.Entry(text, text2, textRenderer.getWidth(text2));
+   private static ScoreBoardHud.Entry getEntry(Scoreboard scoreboard, NumberFormat numberFormat, Font textRenderer, PlayerScoreEntry scoreboardEntry) {
+      PlayerTeam scoreHolderTeam = scoreboard.getPlayersTeam(scoreboardEntry.owner());
+      MutableComponent text = PlayerTeam.formatNameForTeam(scoreHolderTeam, scoreboardEntry.ownerName());
+      MutableComponent text2 = scoreboardEntry.formatValue(numberFormat);
+      return new ScoreBoardHud.Entry(text, text2, textRenderer.width(text2));
    }
 
-   private static ScoreBoardHud.Entry getEntry(TextRenderer textRenderer, String text, String text2) {
-      MutableText text3 = Text.literal(text2);
-      return new ScoreBoardHud.Entry(Text.literal(text), text3, textRenderer.getWidth(text3));
+   private static ScoreBoardHud.Entry getEntry(Font textRenderer, String text, String text2) {
+      MutableComponent text3 = Component.literal(text2);
+      return new ScoreBoardHud.Entry(Component.literal(text), text3, textRenderer.width(text3));
    }
 
-   private ScoreBoardHud.Entry2 getEntry2(Text text, ScoreBoardHud.Entry[] entryArray, TextRenderer textRenderer) {
-      int width = textRenderer.getWidth(text);
-      int width2 = textRenderer.getWidth(COLON_TEXT);
+   private ScoreBoardHud.Entry2 getEntry2(Component text, ScoreBoardHud.Entry[] entryArray, Font textRenderer) {
+      int width = textRenderer.width(text);
+      int width2 = textRenderer.width(COLON_TEXT);
       boolean flag = !this.isValidSafe();
       int n = width;
 
       for (ScoreBoardHud.Entry entry : entryArray) {
-         int width3 = textRenderer.getWidth(entry.getName());
+         int width3 = textRenderer.width(entry.getName());
          if (flag && entry.getScoreWidth() > 0) {
             width3 += width2 + entry.getScoreWidth();
          }
@@ -235,12 +235,12 @@ public class ScoreBoardHud extends Hud {
       return new ScoreBoardHud.Entry2(text, entryArray, n, width, width2);
    }
 
-   private record Entry(Text name, Text score, int scoreWidth) {
-      public Text getName() {
+   private record Entry(Component name, Component score, int scoreWidth) {
+      public Component getName() {
          return this.name;
       }
 
-      public Text getScore() {
+      public Component getScore() {
          return this.score;
       }
 
@@ -249,8 +249,8 @@ public class ScoreBoardHud extends Hud {
       }
    }
 
-   private record Entry2(Text title, ScoreBoardHud.Entry[] lines, int width, int titleWidth, int separatorWidth) {
-      public Text getTitle() {
+   private record Entry2(Component title, ScoreBoardHud.Entry[] lines, int width, int titleWidth, int separatorWidth) {
+      public Component getTitle() {
          return this.title;
       }
 

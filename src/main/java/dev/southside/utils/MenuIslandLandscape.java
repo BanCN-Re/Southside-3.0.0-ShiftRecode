@@ -1,31 +1,32 @@
 package dev.southside.utils;
 
 import com.google.gson.annotations.SerializedName;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.southside.utils.misc.StartRecord;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.FlowerBlock;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColors;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.VertexRendering;
-import net.minecraft.client.render.model.BakedModel;
-import net.minecraft.client.render.model.BakedQuad;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.math.random.Random;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.world.EmptyBlockView;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.ShapeRenderer;
+import net.minecraft.client.renderer.block.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.BlockModelPart;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.block.model.BlockStateModel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.FlowerBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 public final class MenuIslandLandscape {
    private static final int DEFAULT_INT = 15728880;
@@ -49,7 +50,7 @@ public final class MenuIslandLandscape {
    @SerializedName("blocksByPos")
    private final Map<BlockPos, MenuIslandLandscape.Entry> blocksByPos = new HashMap<>();
    @SerializedName("modelRandom")
-   private final Random modelRandom = Random.create();
+   private final RandomSource modelRandom = RandomSource.create();
 
    public MenuIslandLandscape() {
       this.performAction();
@@ -74,9 +75,9 @@ public final class MenuIslandLandscape {
 
    private static MenuIslandLandscape.Entry2 raycast(List<MenuIslandLandscape.Entry> list, StartRecord startRecord, MenuIslandLandscape.Entry2 entry2) {
       for (MenuIslandLandscape.Entry entry : list) {
-         BlockHitResult hitResult = entry.outline.raycast(startRecord.getStart(), startRecord.getEnd(), entry.pos);
+         BlockHitResult hitResult = entry.outline.clip(startRecord.getStart(), startRecord.getEnd(), entry.pos);
          if (hitResult != null) {
-            double d = startRecord.computeDouble(hitResult.getPos());
+            double d = startRecord.computeDouble(hitResult.getLocation());
             if (entry2 == null || d < entry2.fraction) {
                entry2 = new MenuIslandLandscape.Entry2(entry, d);
             }
@@ -114,19 +115,19 @@ public final class MenuIslandLandscape {
 
    private void performAction(MenuIslandLandscape.Entry entry) {
       this.blocksByPos.put(entry.pos, entry);
-      VoxelShape collisionShape = entry.state.getCollisionShape(EmptyBlockView.INSTANCE, entry.pos);
+      VoxelShape collisionShape = entry.state.getCollisionShape(EmptyBlockGetter.INSTANCE, entry.pos);
       if (!collisionShape.isEmpty()) {
-         this.collisions.add(collisionShape.offset(entry.pos.getX(), entry.pos.getY(), entry.pos.getZ()));
+         this.collisions.add(collisionShape.move(entry.pos.getX(), entry.pos.getY(), entry.pos.getZ()));
       }
    }
 
-   public void drawOutline(MatrixStack matrices, VertexConsumerProvider vertexConsumers, MenuIslandLandscape.Entry entry) {
-      VertexRendering.drawOutline(
-         matrices, vertexConsumers.getBuffer(MenuRenderLayers.MENU_BLOCK_OUTLINE), entry.outline, entry.pos.getX(), entry.pos.getY(), entry.pos.getZ(), 1711276032
+   public void drawOutline(PoseStack matrices, MultiBufferSource vertexConsumers, MenuIslandLandscape.Entry entry) {
+      ShapeRenderer.renderShape(
+         matrices, vertexConsumers.getBuffer(MenuRenderLayers.MENU_BLOCK_OUTLINE), entry.outline, entry.pos.getX(), entry.pos.getY(), entry.pos.getZ(), 1711276032, 2.0F
       );
    }
 
-   public void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers) {
+   public void render(PoseStack matrices, MultiBufferSource vertexConsumers) {
       for (MenuIslandLandscape.Entry entry : this.island) {
          this.render(matrices, vertexConsumers, entry);
       }
@@ -136,7 +137,7 @@ public final class MenuIslandLandscape {
       }
    }
 
-   public void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers, float f) {
+   public void render(PoseStack matrices, MultiBufferSource vertexConsumers, float f) {
       if (this.blocksByPos.containsKey(targetPos) && this.isHovered(-1.5F, -0.5F, 1.3F, 0.65F)) {
          render(matrices, vertexConsumers, -1.5F, -0.5F, 1.3F, 0.65F, 65);
       }
@@ -177,50 +178,55 @@ public final class MenuIslandLandscape {
       return List.copyOf(list2);
    }
 
-   private void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers, MenuIslandLandscape.Entry entry) {
-      matrices.push();
+   private void render(PoseStack matrices, MultiBufferSource vertexConsumers, MenuIslandLandscape.Entry entry) {
+      matrices.pushPose();
 
       try {
          matrices.translate(entry.pos.getX(), entry.pos.getY(), entry.pos.getZ());
-         BakedModel model = MinecraftClient.getInstance().getBlockRenderManager().getModel(entry.state);
+         BlockStateModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(entry.state);
          VertexConsumer buffer = vertexConsumers.getBuffer(MenuRenderLayers.MENU_BLOCKS);
-         long renderingSeed = entry.state.getRenderingSeed(entry.pos);
+         long renderingSeed = entry.state.getSeed(entry.pos);
+
+         this.modelRandom.setSeed(renderingSeed);
+         List<BlockModelPart> parts = model.collectParts(this.modelRandom);
 
          for (Direction direction : DIRECTION_ARRAY) {
-            MenuIslandLandscape.Entry entry2 = this.blocksByPos.get(entry.pos.offset(direction));
-            BlockState state = entry2 == null ? Blocks.AIR.getDefaultState() : entry2.state;
-            if (Block.shouldDrawSide(entry.state, state, direction)) {
-               this.modelRandom.setSeed(renderingSeed);
-               render(matrices, buffer, entry.state, model.getQuads(entry.state, direction, this.modelRandom));
+            MenuIslandLandscape.Entry entry2 = this.blocksByPos.get(entry.pos.relative(direction));
+            BlockState state = entry2 == null ? Blocks.AIR.defaultBlockState() : entry2.state;
+            if (Block.shouldRenderFace(entry.state, state, direction)) {
+               for (BlockModelPart part : parts) {
+                  render(matrices, buffer, entry.state, part.getQuads(direction));
+               }
             }
          }
 
-         this.modelRandom.setSeed(renderingSeed);
-         render(matrices, buffer, entry.state, model.getQuads(entry.state, null, this.modelRandom));
+         for (BlockModelPart part : parts) {
+            render(matrices, buffer, entry.state, part.getQuads(null));
+         }
       } finally {
-         matrices.pop();
+         matrices.popPose();
       }
    }
 
-   private static void render(MatrixStack matrices, VertexConsumer consumer, BlockState state, List<BakedQuad> list) {
-      BlockColors blockColors = MinecraftClient.getInstance().getBlockColors();
+   private static void render(PoseStack matrices, VertexConsumer consumer, BlockState state, List<BakedQuad> list) {
+      BlockColors blockColors = Minecraft.getInstance().getBlockColors();
 
       for (BakedQuad bakedQuad : list) {
-         int n = bakedQuad.hasTint() ? blockColors.getColor(state, null, null, bakedQuad.getTintIndex()) : 16777215;
-         consumer.quad(
-            matrices.peek(), bakedQuad, (n >> 16 & 0xFF) / 255.0F, (n >> 8 & 0xFF) / 255.0F, (n & 0xFF) / 255.0F, 1.0F, 15728880, OverlayTexture.DEFAULT_UV
+         int n = bakedQuad.isTinted() ? blockColors.getColor(state, null, null, bakedQuad.tintIndex()) : 16777215;
+         consumer.putBulkData(
+            matrices.last(), bakedQuad, (n >> 16 & 0xFF) / 255.0F, (n >> 8 & 0xFF) / 255.0F, (n & 0xFF) / 255.0F, 1.0F, 15728880, OverlayTexture.NO_OVERLAY
          );
       }
    }
 
-   private static void render(MatrixStack matrices, VertexConsumerProvider vertexConsumers, float f, float f2, float f3, float f4, int n) {
+   private static void render(PoseStack matrices, MultiBufferSource vertexConsumers, float f, float f2, float f3, float f4, int n) {
       VertexConsumer buffer = vertexConsumers.getBuffer(MenuRenderLayers.MENU_SHADOW);
 
       for (int i = 0; i < 32; i++) {
-         buffer.vertex(matrices.peek(), f, 0.006F, f2).color(n << 24);
-         buffer.vertex(matrices.peek(), f + DEFAULT_FLOATS[i] * f3, 0.006F, Math.min(0.99F, f2 + DEFAULT_FLOATS_VALUE[i] * f4)).color(0);
-         buffer.vertex(matrices.peek(), f + DEFAULT_FLOATS[i + 1] * f3, 0.006F, Math.min(0.99F, f2 + DEFAULT_FLOATS_VALUE[i + 1] * f4)).color(0);
-         buffer.vertex(matrices.peek(), f, 0.006F, f2).color(n << 24);
+         buffer.addVertex(matrices.last(), f, 0.006F, f2).setColor(n << 24);
+         buffer.addVertex(matrices.last(), f + DEFAULT_FLOATS[i] * f3, 0.006F, Math.min(0.99F, f2 + DEFAULT_FLOATS_VALUE[i] * f4)).setColor(0);
+         buffer.addVertex(matrices.last(), f + DEFAULT_FLOATS[i + 1] * f3, 0.006F, Math.min(0.99F, f2 + DEFAULT_FLOATS_VALUE[i + 1] * f4)).setColor(0);
+         buffer.addVertex(matrices.last(), f, 0.006F, f2).setColor(n << 24);
       }
    }
 
@@ -243,10 +249,10 @@ public final class MenuIslandLandscape {
       }
 
       private static VoxelShape getVoxelShape(BlockState state2, BlockPos pos2) {
-         VoxelShape outlineShape = state2.getOutlineShape(EmptyBlockView.INSTANCE, pos2);
+         VoxelShape outlineShape = state2.getShape(EmptyBlockGetter.INSTANCE, pos2);
          if (state2.getBlock() instanceof FlowerBlock) {
-            Vec3d modelOffset = state2.getModelOffset(pos2);
-            outlineShape = outlineShape.offset(-modelOffset.x, -modelOffset.y, -modelOffset.z);
+            Vec3 modelOffset = state2.getOffset(pos2);
+            outlineShape = outlineShape.move(-modelOffset.x, -modelOffset.y, -modelOffset.z);
          }
 
          return outlineShape;

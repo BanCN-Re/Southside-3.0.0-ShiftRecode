@@ -5,22 +5,22 @@ import com.mojang.authlib.GameProfile;
 import dev.southside.Southside;
 import java.util.UUID;
 import java.util.concurrent.ThreadLocalRandom;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.network.OtherClientPlayerEntity;
-import net.minecraft.client.util.SkinTextures;
-import net.minecraft.client.util.SkinTextures.Model;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvents;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.world.entity.player.PlayerModelType;
+import net.minecraft.world.entity.player.PlayerSkin;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
-public class IslandVisitorEntity extends OtherClientPlayerEntity {
+public class IslandVisitorEntity extends RemotePlayer {
    private static final float DEFAULT_FLOAT = 0.22F;
    private static final float DEFAULT_FLOAT_VALUE = 70.0F;
    private static final float DEFAULT_FLOAT_DATA = 35.0F;
@@ -43,7 +43,7 @@ public class IslandVisitorEntity extends OtherClientPlayerEntity {
    @SerializedName("restYaw")
    private final float restYaw;
    @SerializedName("seatedSkin")
-   private SkinTextures seatedSkin;
+   private PlayerSkin seatedSkin;
    @SerializedName("seatedSkinTexture")
    private Identifier seatedSkinTexture;
    @SerializedName("nextTouchAt")
@@ -63,27 +63,27 @@ public class IslandVisitorEntity extends OtherClientPlayerEntity {
    @SerializedName("nextNectarAt")
    private long nextNectarAt;
 
-   public IslandVisitorEntity(ClientWorld world, GameProfile gameProfile, double d, double d2, double d3, float f) {
-      super(world, new GameProfile(UUID.randomUUID(), gameProfile.getName()));
+   public IslandVisitorEntity(ClientLevel world, GameProfile gameProfile, double d, double d2, double d3, float f) {
+      super(world, new GameProfile(UUID.randomUUID(), gameProfile.name()));
       this.homeX = d;
       this.homeY = d2;
       this.homeZ = d3;
       this.restYaw = f;
-      this.setPosition(d, d2, d3);
-      this.setYaw(f);
-      this.prevYaw = f;
-      this.bodyYaw = f;
-      this.prevBodyYaw = f;
-      this.headYaw = f;
-      this.prevHeadYaw = f;
-      this.setPitch(0.0F);
-      this.prevPitch = 0.0F;
+      this.setPos(d, d2, d3);
+      this.setYRot(f);
+      this.yRotO = f;
+      this.yBodyRot = f;
+      this.yBodyRotO = f;
+      this.yHeadRot = f;
+      this.yHeadRotO = f;
+      this.setXRot(0.0F);
+      this.xRotO = 0.0F;
       this.setNoGravity(true);
       this.setInvulnerable(true);
       this.setSilent(true);
-      ClientPlayerEntity player = MinecraftClient.getInstance().player;
+      LocalPlayer player = Minecraft.getInstance().player;
       if (player != null) {
-         this.getDataTracker().set(PlayerEntity.PLAYER_MODEL_PARTS, (Byte)player.getDataTracker().get(PlayerEntity.PLAYER_MODEL_PARTS));
+         this.getEntityData().set(Player.DATA_PLAYER_MODE_CUSTOMISATION, (Byte)player.getEntityData().get(Player.DATA_PLAYER_MODE_CUSTOMISATION));
       }
 
       count = this.getId();
@@ -94,13 +94,13 @@ public class IslandVisitorEntity extends OtherClientPlayerEntity {
       return n2 >= 0 && n == n2;
    }
 
-   public SkinTextures getSkinTextures() {
-      SkinTextures skinTextures = profileUtil.getSkinTextures();
-      if (this.seatedSkin == null || !skinTextures.texture().equals(this.seatedSkinTexture)) {
-         this.seatedSkinTexture = skinTextures.texture();
-         this.seatedSkin = skinTextures.model() == Model.SLIM
+   public PlayerSkin getSkin() {
+      PlayerSkin skinTextures = profileUtil.getSkinTextures();
+      if (this.seatedSkin == null || !skinTextures.body().texturePath().equals(this.seatedSkinTexture)) {
+         this.seatedSkinTexture = skinTextures.body().texturePath();
+         this.seatedSkin = skinTextures.model() == PlayerModelType.SLIM
             ? skinTextures
-            : new SkinTextures(skinTextures.texture(), skinTextures.textureUrl(), skinTextures.capeTexture(), skinTextures.elytraTexture(), Model.SLIM, skinTextures.secure());
+            : PlayerSkin.insecure(skinTextures.body(), skinTextures.cape(), skinTextures.elytra(), PlayerModelType.SLIM);
       }
 
       return this.seatedSkin;
@@ -108,11 +108,11 @@ public class IslandVisitorEntity extends OtherClientPlayerEntity {
 
    public void tick() {
       super.tick();
-      this.setVelocity(Vec3d.ZERO);
-      this.setPosition(this.homeX, this.homeY, this.homeZ);
-      this.setYaw(this.restYaw);
-      this.setBodyYaw(this.restYaw);
-      this.bodyYaw = this.restYaw;
+      this.setDeltaMovement(Vec3.ZERO);
+      this.setPos(this.homeX, this.homeY, this.homeZ);
+      this.setYRot(this.restYaw);
+      this.setYBodyRot(this.restYaw);
+      this.yBodyRot = this.restYaw;
       this.performAction();
       long now = System.currentTimeMillis();
       if (now < this.heartsUntil && now >= this.nextHeartAt) {
@@ -122,7 +122,7 @@ public class IslandVisitorEntity extends OtherClientPlayerEntity {
 
       if (now >= this.nextDamageAt && now < this.damageUntil) {
          this.hurtTime = 10;
-         this.maxHurtTime = 10;
+         this.hurtDuration = 10;
 
          for (int i = 0; i < 4; i++) {
             this.performActionAlt();
@@ -138,37 +138,37 @@ public class IslandVisitorEntity extends OtherClientPlayerEntity {
    }
 
    private void performAction() {
-      ClientPlayerEntity player = MinecraftClient.getInstance().player;
+      LocalPlayer player = Minecraft.getInstance().player;
       if (player != null && (Object)player != this) {
-         Vec3d eyePos = this.getEyePos();
-         Vec3d eyePos2 = player.getEyePos();
+         Vec3 eyePos = this.getEyePosition();
+         Vec3 eyePos2 = player.getEyePosition();
          double dx = eyePos2.x - eyePos.x;
          double dy = eyePos2.y - eyePos.y;
          double dz = eyePos2.z - eyePos.z;
          double dist = Math.sqrt(dx * dx + dz * dz);
          if (!(dist < 0.01) || !(Math.abs(dy) < 0.01)) {
-            float f = (float)(MathHelper.atan2(dz, dx) * 57.29577951308232) - 90.0F;
-            float f2 = (float)(-(MathHelper.atan2(dy, dist) * 57.29577951308232));
-            float wrapped = MathHelper.wrapDegrees(f - this.restYaw);
-            wrapped = MathHelper.clamp(wrapped, -70.0F, 70.0F);
+            float f = (float)(Mth.atan2(dz, dx) * 57.29577951308232) - 90.0F;
+            float f2 = (float)(-(Mth.atan2(dy, dist) * 57.29577951308232));
+            float wrapped = Mth.wrapDegrees(f - this.restYaw);
+            wrapped = Mth.clamp(wrapped, -70.0F, 70.0F);
             float f3 = this.restYaw + wrapped;
-            float wrapped2 = MathHelper.wrapDegrees(f3 - this.headYaw);
-            this.headYaw += wrapped2 * 0.22F;
-            float clamped = MathHelper.clamp(f2, -35.0F, 35.0F);
-            float f4 = this.getPitch() + (clamped - this.getPitch()) * 0.22F;
+            float wrapped2 = Mth.wrapDegrees(f3 - this.yHeadRot);
+            this.yHeadRot += wrapped2 * 0.22F;
+            float clamped = Mth.clamp(f2, -35.0F, 35.0F);
+            float f4 = this.getXRot() + (clamped - this.getXRot()) * 0.22F;
             long now = System.currentTimeMillis();
             if (now < this.chewUntil) {
                float f5 = Math.min(1.0F, (float)(this.chewUntil - now) / 250.0F);
-               f4 += MathHelper.sin((float)(now % 4000L) * 0.032F) * 14.0F * f5;
+               f4 += Mth.sin((float)(now % 4000L) * 0.032F) * 14.0F * f5;
             }
 
-            this.setPitch(MathHelper.clamp(f4, -80.0F, 60.0F));
+            this.setXRot(Mth.clamp(f4, -80.0F, 60.0F));
          }
       }
    }
 
    private void performActionEx() {
-      if (this.getWorld() instanceof ClientWorld world) {
+      if (this.level() instanceof ClientLevel world) {
          ThreadLocalRandom threadLocalRandom = ThreadLocalRandom.current();
          world.addParticle(
             ParticleTypes.HEART,
@@ -195,8 +195,8 @@ public class IslandVisitorEntity extends OtherClientPlayerEntity {
       this.discard();
    }
 
-   public static void performAction(IslandVisitorEntity islandVisitorEntity, PlayerEntity player) {
-      World world = islandVisitorEntity.getWorld();
+   public static void performAction(IslandVisitorEntity islandVisitorEntity, Player player) {
+      Level world = islandVisitorEntity.level();
       if (world != null) {
          long now = System.currentTimeMillis();
          if (now >= islandVisitorEntity.nextTouchAt) {
@@ -208,8 +208,8 @@ public class IslandVisitorEntity extends OtherClientPlayerEntity {
             islandVisitorEntity.damageUntil = now + 1700L + 1800L + 500L;
             islandVisitorEntity.nextNectarAt = now + 1700L;
             islandVisitorEntity.nectarUntil = now + 4100L;
-            world.playSound(player, islandVisitorEntity.getX(), islandVisitorEntity.getY() + 0.8, islandVisitorEntity.getZ(), SoundEvents.ENTITY_GENERIC_EAT, SoundCategory.PLAYERS, 1.0F, 1.02F);
-            CustomParticleRenderer.performAction(islandVisitorEntity.getSkinTextures().texture(), islandVisitorEntity.getX(), islandVisitorEntity.getY() + 0.75, islandVisitorEntity.getZ() + 0.1);
+            world.playSound(player, islandVisitorEntity.getX(), islandVisitorEntity.getY() + 0.8, islandVisitorEntity.getZ(), SoundEvents.GENERIC_EAT, SoundSource.PLAYERS, 1.0F, 1.02F);
+            CustomParticleRenderer.performAction(islandVisitorEntity.getSkin().body().texturePath(), islandVisitorEntity.getX(), islandVisitorEntity.getY() + 0.75, islandVisitorEntity.getZ() + 0.1);
             Southside.LOGGER.info("The menu visitor was touched by {}", player.getName().getString());
          }
       }

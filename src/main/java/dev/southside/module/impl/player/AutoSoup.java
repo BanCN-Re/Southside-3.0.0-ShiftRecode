@@ -7,20 +7,20 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.utils.PacketUtils;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
+import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult.Success;
+import net.minecraft.world.InteractionResult.SwingSource;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import dev.southside.utils.NumberValue;
 import dev.southside.utils.InventoryUtils;
 import dev.southside.utils.ElapsedTimer;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerActionC2SPacket.Action;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.util.Hand;
-import net.minecraft.util.ActionResult.Success;
-import net.minecraft.util.ActionResult.SwingSource;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
 
 public class AutoSoup extends Module {
    @SerializedName("health")
@@ -43,13 +43,13 @@ public class AutoSoup extends Module {
 
    @EventTarget
    public void onMinecraftClient(MinecraftClientEvent minecraftClientEvent) {
-      if (mc2.player != null && mc2.interactionManager != null) {
-         if ((Boolean)this.autoRefill.getValue() && !mc2.player.lastSprinting && this.refillTimer.hasElapsed(n)) {
+      if (mc2.player != null && mc2.gameMode != null) {
+         if ((Boolean)this.autoRefill.getValue() && !mc2.player.wasSprinting && this.refillTimer.hasElapsed(n)) {
             this.performActionAlt();
             this.refillTimer.reset();
          }
 
-         if (this.useTimer.hasElapsed(this.getDurationMs()) && mc2.player.age > 10 && mc2.player.getHealth() < ((Number)this.health.getValue()).floatValue()) {
+         if (this.useTimer.hasElapsed(this.getDurationMs()) && mc2.player.tickCount > 10 && mc2.player.getHealth() < ((Number)this.health.getValue()).floatValue()) {
             int n2 = this.computeInt();
             if (n2 != -1) {
                this.onRotationApplied(n2);
@@ -61,22 +61,22 @@ public class AutoSoup extends Module {
    }
 
    private void onRotationApplied(int n2) {
-      int selectedSlot = mc2.player.getInventory().selectedSlot;
-      mc2.player.getInventory().selectedSlot = n2;
+      int selectedSlot = mc2.player.getInventory().selected;
+      mc2.player.getInventory().selected = n2;
 
       try {
-         if (mc2.interactionManager.interactItem(mc2.player, Hand.MAIN_HAND) instanceof Success success && success.swingSource() == SwingSource.CLIENT) {
-            PacketUtils.sendPacket(new HandSwingC2SPacket(Hand.MAIN_HAND));
+         if (mc2.gameMode.useItem(mc2.player, InteractionHand.MAIN_HAND) instanceof Success success && success.swingSource() == SwingSource.CLIENT) {
+            PacketUtils.sendPacket(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
          }
 
-         ItemStack stack = mc2.player.getInventory().getStack(n2);
+         ItemStack stack = mc2.player.getInventory().getItem(n2);
          if (stack.getItem() == Items.BOWL || stack.getItem() == Items.MUSHROOM_STEW) {
-            mc2.getNetworkHandler().sendPacket(new PlayerActionC2SPacket(Action.DROP_ITEM, BlockPos.ORIGIN, Direction.DOWN));
-            mc2.player.getInventory().setStack(n2, ItemStack.EMPTY);
+            mc2.getConnection().send(new ServerboundPlayerActionPacket(Action.DROP_ITEM, BlockPos.ZERO, Direction.DOWN));
+            mc2.player.getInventory().setItem(n2, ItemStack.EMPTY);
          }
       } finally {
-         mc2.player.getInventory().selectedSlot = selectedSlot;
-         mc2.interactionManager.syncSelectedSlot();
+         mc2.player.getInventory().selected = selectedSlot;
+         mc2.gameMode.ensureHasSentCarriedItem();
       }
    }
 
@@ -84,8 +84,8 @@ public class AutoSoup extends Module {
       int n2 = InventoryUtils.computeInt(9, 36, Items.MUSHROOM_STEW);
       if (n2 != -1) {
          for (int i = 0; i < 9; i++) {
-            if (mc2.player.getInventory().getStack(i).isEmpty()) {
-               mc2.interactionManager.clickSlot(0, n2, i, SlotActionType.SWAP, mc2.player);
+            if (mc2.player.getInventory().getItem(i).isEmpty()) {
+               mc2.gameMode.handleInventoryMouseClick(0, n2, i, ClickType.SWAP, mc2.player);
                return;
             }
          }
@@ -94,7 +94,7 @@ public class AutoSoup extends Module {
 
    private int computeInt() {
       for (int i = 0; i < 9; i++) {
-         if (mc2.player.getInventory().getStack(i).getItem() == Items.MUSHROOM_STEW) {
+         if (mc2.player.getInventory().getItem(i).getItem() == Items.MUSHROOM_STEW) {
             return i;
          }
       }

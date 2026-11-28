@@ -1,6 +1,6 @@
 package dev.southside.utils;
 
-import net.minecraft.util.math.Vec3i;
+import net.minecraft.core.Vec3i;
 import org.joml.Vector3d;
 
 public interface IMutableVec3d {

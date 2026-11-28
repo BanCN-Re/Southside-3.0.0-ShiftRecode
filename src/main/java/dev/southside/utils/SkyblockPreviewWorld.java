@@ -11,38 +11,40 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.stream.Stream;
-import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.ServerStopped;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
-import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.Join;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.LeavesBlock;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.datafixer.Schemas;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.registry.RegistryWrapper.WrapperLookup;
-import net.minecraft.registry.entry.RegistryEntry.Reference;
-import net.minecraft.resource.DataConfiguration;
-import net.minecraft.resource.featuretoggle.FeatureSet;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.worldselection.WorldOpenFlows;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder.Reference;
+import net.minecraft.core.HolderLookup.Provider;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.integrated.IntegratedServerLoader;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.datafix.DataFixers;
 import net.minecraft.world.Difficulty;
-import net.minecraft.world.GameMode;
-import net.minecraft.world.GameRules;
-import net.minecraft.world.dimension.DimensionOptionsRegistryHolder;
-import net.minecraft.world.gen.GeneratorOptions;
-import net.minecraft.world.gen.WorldPreset;
-import net.minecraft.world.gen.WorldPresets;
-import net.minecraft.world.gen.chunk.FlatChunkGenerator;
-import net.minecraft.world.gen.chunk.FlatChunkGeneratorConfig;
-import net.minecraft.world.level.LevelInfo;
-import net.minecraft.world.level.storage.LevelStorage;
+import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.LevelSettings;
+import net.minecraft.world.level.WorldDataConfiguration;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.levelgen.FlatLevelSource;
+import net.minecraft.world.level.levelgen.WorldDimensions;
+import net.minecraft.world.level.levelgen.WorldOptions;
+import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
+import net.minecraft.world.level.levelgen.presets.WorldPreset;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.minecraft.world.level.storage.LevelData;
+import net.minecraft.world.level.storage.LevelStorageSource;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.server.ServerStartedEvent;
+import net.neoforged.neoforge.event.server.ServerStoppedEvent;
 
 public final class SkyblockPreviewWorld {
    private static final String DEFAULT_TEXT = "southside-island";
@@ -53,6 +55,7 @@ public final class SkyblockPreviewWorld {
    private static final double DEFAULT_DOUBLE_REF = 1.1;
    private static final double DEFAULT_DOUBLE_PRIMARY = 0.5;
    private static final double DEFAULT_DOUBLE_SECONDARY = -2.5;
+   private static final AtomicBoolean REGISTERED = new AtomicBoolean(false);
    private static SkyblockPreviewWorld INSTANCE;
    private static SkyblockPreviewWorld INSTANCE2;
    @SerializedName("tempDirectory")
@@ -69,27 +72,41 @@ public final class SkyblockPreviewWorld {
       this.tempDirectory = path;
    }
 
+   public static void register() {
+      if (REGISTERED.compareAndSet(false, true)) {
+         NeoForge.EVENT_BUS.addListener((ServerStartedEvent event) -> performAction(event.getServer()));
+         NeoForge.EVENT_BUS.addListener((ServerStoppedEvent event) -> performActionEx());
+         NeoForge.EVENT_BUS.addListener((PlayerEvent.PlayerLoggedInEvent event) -> {
+            if (event.getEntity() instanceof ServerPlayer player && player.level().getServer() != null) {
+               performAction(player, player.level().getServer());
+            }
+         });
+         NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post event) -> performAction(Minecraft.getInstance()));
+      }
+   }
+
    public static boolean isValid() {
       return INSTANCE != null;
    }
 
    public static void openScreen(Screen screen) {
-      MinecraftClient instance = MinecraftClient.getInstance();
-      if (INSTANCE == null && INSTANCE2 == null && instance.world == null) {
+      register();
+      Minecraft instance = Minecraft.getInstance();
+      if (INSTANCE == null && INSTANCE2 == null && instance.level == null) {
          try {
             Path path = Files.createTempDirectory("southside-island-");
             INSTANCE = new SkyblockPreviewWorld(path);
             Southside.LOGGER.info("Opening the menu island world in {}", path);
             Runtime.getRuntime().addShutdownHook(new Thread(() -> performAction(path), "Southside-Island-Cleanup"));
-            LevelStorage levelStorage = new LevelStorage(
-               path, path.resolve("backups"), LevelStorage.createSymlinkFinder(path.resolve("allowed_symlinks.txt")), Schemas.getFixer()
+            LevelStorageSource levelStorage = new LevelStorageSource(
+               path, path.resolve("backups"), LevelStorageSource.parseValidator(path.resolve("allowed_symlinks.txt")), DataFixers.getDataFixer()
             );
-            IntegratedServerLoader integratedServerLoader = new IntegratedServerLoader(instance, levelStorage);
-            LevelInfo levelInfo = new LevelInfo(
-               "southside-island", GameMode.CREATIVE, false, Difficulty.NORMAL, true, new GameRules(FeatureSet.empty()), DataConfiguration.SAFE_MODE
+            WorldOpenFlows integratedServerLoader = new WorldOpenFlows(instance, levelStorage);
+            LevelSettings levelInfo = new LevelSettings(
+               "southside-island", GameType.CREATIVE, false, Difficulty.NORMAL, true, new GameRules(FeatureFlagSet.of()), WorldDataConfiguration.DEFAULT
             );
-            GeneratorOptions generatorOptions = new GeneratorOptions(0L, false, false);
-            integratedServerLoader.createAndStart("southside-island", levelInfo, generatorOptions, SkyblockPreviewWorld::getDimensionOptionsRegistryHolder, screen);
+            WorldOptions generatorOptions = new WorldOptions(0L, false, false);
+            integratedServerLoader.createFreshLevel("southside-island", levelInfo, generatorOptions, SkyblockPreviewWorld::getDimensionOptionsRegistryHolder, screen);
          } catch (Throwable e2) {
             SkyblockPreviewWorld skyblockPreviewWorld = INSTANCE;
             INSTANCE = null;
@@ -101,12 +118,12 @@ public final class SkyblockPreviewWorld {
       }
    }
 
-   private static DimensionOptionsRegistryHolder getDimensionOptionsRegistryHolder(WrapperLookup wrapperLookup) {
-      Reference orThrow = wrapperLookup.getOrThrow(RegistryKeys.WORLD_PRESET).getOrThrow(WorldPresets.FLAT);
-      FlatChunkGeneratorConfig flatChunkGeneratorConfig = new FlatChunkGeneratorConfig(
-         Optional.empty(), FlatChunkGeneratorConfig.getPlains(wrapperLookup.getOrThrow(RegistryKeys.BIOME)), List.of()
+   private static WorldDimensions getDimensionOptionsRegistryHolder(Provider wrapperLookup) {
+      Reference orThrow = wrapperLookup.lookupOrThrow(Registries.WORLD_PRESET).getOrThrow(WorldPresets.FLAT);
+      FlatLevelGeneratorSettings flatChunkGeneratorConfig = new FlatLevelGeneratorSettings(
+         Optional.empty(), FlatLevelGeneratorSettings.getDefaultBiome(wrapperLookup.lookupOrThrow(Registries.BIOME)), List.of()
       );
-      return ((WorldPreset)orThrow.value()).createDimensionsRegistryHolder().with(wrapperLookup, new FlatChunkGenerator(flatChunkGeneratorConfig));
+      return ((WorldPreset)orThrow.value()).createWorldDimensions().replaceOverworldGenerator(wrapperLookup, new FlatLevelSource(flatChunkGeneratorConfig));
    }
 
    private static void performAction(MinecraftServer server) {
@@ -118,15 +135,15 @@ public final class SkyblockPreviewWorld {
             iintegratedserverext.southside$setSkipSaveOnShutdown(true);
          }
 
-         ServerWorld overworld = server.getOverworld();
+         ServerLevel overworld = server.overworld();
          performAction(overworld);
-         overworld.setSpawnPos(new BlockPos((int)Math.floor(0.5), 65, (int)Math.floor(-2.5)), 0.0F);
+         overworld.setRespawnData(LevelData.RespawnData.of(overworld.dimension(), new BlockPos((int)Math.floor(0.5), 65, (int)Math.floor(-2.5)), 0.0F, 0.0F));
          Southside.LOGGER
             .info("Built the menu island at y={} ({} blocks)", 66, SkyblockIslandTemplate.getEntries().size() + SkyblockIslandTemplate.getEntriesValue().size());
       }
    }
 
-   private static void performAction(ServerWorld world) {
+   private static void performAction(ServerLevel world) {
       for (Entry entry : SkyblockIslandTemplate.getEntries()) {
          performAction(world, entry);
       }
@@ -136,29 +153,29 @@ public final class SkyblockPreviewWorld {
       }
    }
 
-   private static void performAction(ServerWorld world, Entry entry) {
+   private static void performAction(ServerLevel world, Entry entry) {
       BlockState state = entry.getState();
-      if (state.contains(LeavesBlock.PERSISTENT)) {
-         state = (BlockState)state.with(LeavesBlock.PERSISTENT, true);
+      if (state.hasProperty(LeavesBlock.PERSISTENT)) {
+         state = (BlockState)state.setValue(LeavesBlock.PERSISTENT, true);
       }
 
-      world.setBlockState(entry.getPos().add(0, 65, 0), state, 3);
+      world.setBlock(entry.getPos().offset(0, 65, 0), state, 3);
    }
 
-   private static void performAction(ServerPlayerEntity player, MinecraftServer server) {
+   private static void performAction(ServerPlayer player, MinecraftServer server) {
       if (INSTANCE2 != null) {
-         ServerWorld overworld = server.getOverworld();
-         if (player.getWorld() == overworld) {
-            player.teleport(overworld, 0.5, 65.0, -2.5, Set.of(), 0.0F, 22.0F, false);
+         ServerLevel overworld = server.overworld();
+         if (player.level() == overworld) {
+            player.teleportTo(overworld, 0.5, 65.0, -2.5, Set.of(), 0.0F, 22.0F, false);
             Southside.LOGGER.info("Moved {} onto the menu island", player.getName().getString());
          }
       }
    }
 
-   private static void performAction(MinecraftClient client) {
+   private static void performAction(Minecraft client) {
       SkyblockPreviewWorld skyblockPreviewWorld = INSTANCE2;
       if (skyblockPreviewWorld != null) {
-         if (client.world != null && client.player != null) {
+         if (client.level != null && client.player != null) {
             skyblockPreviewWorld.joinedClientWorld = true;
             if (!skyblockPreviewWorld.visitorSpawned) {
                skyblockPreviewWorld.performActionEx(client);
@@ -171,11 +188,11 @@ public final class SkyblockPreviewWorld {
       }
    }
 
-   private void performActionEx(MinecraftClient client) {
-      GameProfile gameProfile = new GameProfile(client.player.getUuid(), client.player.getGameProfile().getName());
-      IslandVisitorEntity islandVisitorEntity = new IslandVisitorEntity(client.world, gameProfile, 0.5, 64.25, 1.1, 0.0F);
-      client.world.addEntity(islandVisitorEntity);
-      if (client.world.getEntityById(islandVisitorEntity.getId()) == null) {
+   private void performActionEx(Minecraft client) {
+      GameProfile gameProfile = new GameProfile(client.player.getUUID(), client.player.getGameProfile().name());
+      IslandVisitorEntity islandVisitorEntity = new IslandVisitorEntity(client.level, gameProfile, 0.5, 64.25, 1.1, 0.0F);
+      client.level.addEntity(islandVisitorEntity);
+      if (client.level.getEntity(islandVisitorEntity.getId()) == null) {
          Southside.LOGGER.warn("The client world refused the menu visitor entity");
       } else {
          this.visitor = islandVisitorEntity;
@@ -258,12 +275,5 @@ public final class SkyblockPreviewWorld {
       }
 
       Southside.LOGGER.warn("Could not fully remove the temporary island world at {}", path);
-   }
-
-   static {
-      ServerLifecycleEvents.SERVER_STARTED.register(SkyblockPreviewWorld::performAction);
-      ServerLifecycleEvents.SERVER_STOPPED.register((ServerStopped)server -> performActionEx());
-      ServerPlayConnectionEvents.JOIN.register((Join)(serverPlayNetworkHandler, packetSender, server2) -> performAction(serverPlayNetworkHandler.getPlayer(), server2));
-      ClientTickEvents.END_CLIENT_TICK.register(SkyblockPreviewWorld::performAction);
    }
 }

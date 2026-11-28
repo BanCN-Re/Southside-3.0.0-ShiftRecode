@@ -31,20 +31,20 @@ import dev.southside.utils.MovementUtils;
 import dev.southside.utils.BlockLookUtils;
 import dev.southside.utils.Rotation;
 import java.awt.Color;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.common.KeepAliveC2SPacket;
-import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
-import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class Velocity extends Module {
    @SerializedName("debug")
@@ -74,7 +74,7 @@ public class Velocity extends Module {
    @SerializedName("reductionTarget")
    private Entity reductionTarget;
    @SerializedName("heldVelocityPacket")
-   private EntityVelocityUpdateS2CPacket heldVelocityPacket;
+   private ClientboundSetEntityMotionPacket heldVelocityPacket;
 
    public Velocity() {
       super(Category.Combat, "Velocity", "Reduce KnockBack");
@@ -121,16 +121,16 @@ public class Velocity extends Module {
       return Module.mc.player != null
          && !Module.mc.player.isUsingItem()
          && Module.mc.player.isSprinting()
-         && (Module.mc.player.isOnGround() || !(Boolean)this.waitForGround.getValue());
+         && (Module.mc.player.onGround() || !(Boolean)this.waitForGround.getValue());
    }
 
    @EventTarget
    public void onMinecraftClient(MinecraftClientEvent minecraftClientEvent) {
-      if (this.fireballCooldownTicks <= 0 && Module.mc.player != null && Module.mc.world != null) {
+      if (this.fireballCooldownTicks <= 0 && Module.mc.player != null && Module.mc.level != null) {
          if (activeValue && ServerPacketManager.active && this.isValidEx()) {
             Entity entity = this.getEntity();
             if (entity != null
-               && BoxRaytraceUtils.computePosition(Module.mc.player.getEyePos(), KillAura.target.getBoundingBox()).distanceTo(Module.mc.player.getEyePos())
+               && BoxRaytraceUtils.computePosition(Module.mc.player.getEyePosition(), KillAura.target.getBoundingBox()).distanceTo(Module.mc.player.getEyePosition())
                   <= ((Number)this.releaseDistance.getValue()).doubleValue()) {
                this.setActiveEx(true);
             }
@@ -153,12 +153,12 @@ public class Velocity extends Module {
       }
 
       if (!Southside.INSTANCE.getModuleManager().getModule(KillAura.class).isValidTarget(KillAura.target)) {
-         Vec3d vector = BlockLookUtils.vector;
-         Vec3d vec = BoxRaytraceUtils.computePosition(BlockLookUtils.vector, KillAura.target.getBoundingBox());
-         Vec3d delta = vec.subtract(vector);
-         double horizDist = MathHelper.hypot(delta.x, delta.z);
-         float f = (float)(MathHelper.atan2(delta.z, delta.x) * (180.0 / Math.PI)) - 90.0F;
-         float f2 = (float)(-(MathHelper.atan2(delta.y, horizDist) * (180.0 / Math.PI)));
+         Vec3 vector = BlockLookUtils.vector;
+         Vec3 vec = BoxRaytraceUtils.computePosition(BlockLookUtils.vector, KillAura.target.getBoundingBox());
+         Vec3 delta = vec.subtract(vector);
+         double horizDist = Mth.length(delta.x, delta.z);
+         float f = (float)(Mth.atan2(delta.z, delta.x) * (180.0 / Math.PI)) - 90.0F;
+         float f2 = (float)(-(Mth.atan2(delta.y, horizDist) * (180.0 / Math.PI)));
          Rotation rotation = new Rotation(f, f2);
          if (!BlockLookUtils.isHovered(rotation.yaw, rotation.pitch, 3.0, KillAura.target.getBoundingBox())) {
             return null;
@@ -182,7 +182,7 @@ public class Velocity extends Module {
       if (Module.mc.player == null) {
          count = 0;
       } else {
-         double len = new Vec3d(Module.mc.player.getVelocity().getX(), 0.0, Module.mc.player.getVelocity().getZ()).length();
+         double len = new Vec3(Module.mc.player.getDeltaMovement().x(), 0.0, Module.mc.player.getDeltaMovement().z()).length();
          count = this.computeInt(len);
          this.applyText("Sync, ticks used: 0 calculated attacks: " + count + ".");
       }
@@ -204,7 +204,7 @@ public class Velocity extends Module {
    }
 
    private void setActiveAlt(boolean flag) {
-      if (ServerPacketManager.mc.getNetworkHandler() == null) {
+      if (ServerPacketManager.mc.getConnection() == null) {
          ServerPacketManager.clear();
       } else {
          boolean flag2 = false;
@@ -226,7 +226,7 @@ public class Velocity extends Module {
                packet = packet2;
             }
 
-            if (packet instanceof KeepAliveC2SPacket) {
+            if (packet instanceof ServerboundKeepAlivePacket) {
                ServerPacketManager.count = Math.max(0, ServerPacketManager.count - 1);
                if (flag2) {
                   break;
@@ -256,7 +256,7 @@ public class Velocity extends Module {
    }
 
    private void performActionDirect() {
-      if (Module.mc.player.getAttackCooldownProgress(0.0F) < 1.0F) {
+      if (Module.mc.player.getAttackStrengthScale(0.0F) < 1.0F) {
          count = 1;
       } else {
          this.performActionImpl();
@@ -267,9 +267,9 @@ public class Velocity extends Module {
          if (this.reductionTarget == null) {
             this.performActionCustom();
          } else {
-            PacketUtils.sendPacket(PlayerInteractEntityC2SPacket.attack(this.reductionTarget, false));
-            PacketUtils.sendPacket(new HandSwingC2SPacket(Hand.MAIN_HAND));
-            Module.mc.player.setVelocity(Module.mc.player.getVelocity().multiply(0.6, 1.0, 0.6));
+            PacketUtils.sendPacket(ServerboundInteractPacket.createAttackPacket(this.reductionTarget, false));
+            PacketUtils.sendPacket(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+            Module.mc.player.setDeltaMovement(Module.mc.player.getDeltaMovement().multiply(0.6, 1.0, 0.6));
             AttackTracker.INSTANCE.performAction();
             KillAura.lastTimeUtil.reset();
             this.applyText("1.9+ Reduced!");
@@ -286,12 +286,12 @@ public class Velocity extends Module {
 
       if (this.reductionTarget != null) {
          if (Module.mc.player.isSprinting()) {
-            PacketUtils.sendPacket(PlayerInteractEntityC2SPacket.attack(this.reductionTarget, Module.mc.player.isSneaking()));
-            Module.mc.player.setVelocity(Module.mc.player.getVelocity().multiply(0.6, 1.0, 0.6));
-            Module.mc.player.swingHand(Hand.MAIN_HAND);
+            PacketUtils.sendPacket(ServerboundInteractPacket.createAttackPacket(this.reductionTarget, Module.mc.player.isShiftKeyDown()));
+            Module.mc.player.setDeltaMovement(Module.mc.player.getDeltaMovement().multiply(0.6, 1.0, 0.6));
+            Module.mc.player.swing(InteractionHand.MAIN_HAND);
             AttackTracker.INSTANCE.performAction();
             KillAura.lastTimeUtil.reset();
-            KillAura.activeValue = Module.mc.player.lastSprinting;
+            KillAura.activeValue = Module.mc.player.wasSprinting;
             this.applyText("Reduce.");
          } else if ((Boolean)this.debugFails.getValue()) {
             this.applyTextCustom("not sprinting.");
@@ -340,20 +340,20 @@ public class Velocity extends Module {
          }
 
          if (activeValue && count > 0) {
-            Module.mc.options.sprintKey.setPressed(true);
+            Module.mc.options.keySprint.setDown(true);
          }
       }
    }
 
    private boolean isValidAlt() {
-      if (KillAura.target != null && Module.mc.world != null) {
-         for (Entity entity : Module.mc.world.getEntities()) {
-            if (entity instanceof PlayerEntity player) {
-               Box boxAt = entity.dimensions.getBoxAt(player.getPos());
+      if (KillAura.target != null && Module.mc.level != null) {
+         for (Entity entity : Module.mc.level.entitiesForRendering()) {
+            if (entity instanceof Player player) {
+               AABB boxAt = entity.dimensions.makeBoundingBox(player.position());
                if (EntityTargetUtils.isLivingEntity(entity)
-                  && BoxRaytraceUtils.computePosition(Module.mc.player.getEyePos(), boxAt).distanceTo(Module.mc.player.getEyePos())
+                  && BoxRaytraceUtils.computePosition(Module.mc.player.getEyePosition(), boxAt).distanceTo(Module.mc.player.getEyePosition())
                      <= ((Number)this.releaseDistance.getValue()).doubleValue()) {
-                  Vec3d vec = BoxRaytraceUtils.computePosition(BlockLookUtils.vector, boxAt);
+                  Vec3 vec = BoxRaytraceUtils.computePosition(BlockLookUtils.vector, boxAt);
                   Rotation rotationToPos = RotationManager.getRotationToPos(vec);
                   if (BlockLookUtils.isHovered(rotationToPos.yaw, rotationToPos.pitch, 3.0, boxAt)) {
                      KillAura.targets.add(entity);
@@ -373,7 +373,7 @@ public class Velocity extends Module {
 
    @EventTarget
    public void onForward(ForwardEvent forwardEvent) {
-      if (Module.mc.currentScreen == null && (activeValue && ServerPacketManager.active || count > 0)) {
+      if (Module.mc.screen == null && (activeValue && ServerPacketManager.active || count > 0)) {
          forwardEvent.setModified(true);
          forwardEvent.setForward(true);
          forwardEvent.setRight(false);
@@ -403,7 +403,7 @@ public class Velocity extends Module {
       if ((Boolean)this.fireballCooldown.getValue()
          && !rightClickEvent.isCancelled()
          && Module.mc.player != null
-         && (Module.mc.player.getOffHandStack().getItem().equals(Items.FIRE_CHARGE) || Module.mc.player.getMainHandStack().getItem().equals(Items.FIRE_CHARGE))
+         && (Module.mc.player.getOffhandItem().getItem().equals(Items.FIRE_CHARGE) || Module.mc.player.getMainHandItem().getItem().equals(Items.FIRE_CHARGE))
          )
        {
          this.fireballCooldownTicks = 10;
@@ -412,15 +412,15 @@ public class Velocity extends Module {
 
    @EventTarget
    public void onDirection(DirectionEvent directionEvent) {
-      if (MinecraftClient.getInstance() != null
-         && MinecraftClient.getInstance().player != null
-         && MinecraftClient.getInstance().world != null
+      if (Minecraft.getInstance() != null
+         && Minecraft.getInstance().player != null
+         && Minecraft.getInstance().level != null
          && !directionEvent.getDirection().equals(TransferOrigin.SEND)) {
          Packet packet = directionEvent.getPacket();
-         if (packet instanceof EntityVelocityUpdateS2CPacket entityVelocityUpdateS2CPacket && entityVelocityUpdateS2CPacket.getEntityId() == Module.mc.player.getId() && this.fireballCooldownTicks <= 0) {
+         if (packet instanceof ClientboundSetEntityMotionPacket entityVelocityUpdateS2CPacket && entityVelocityUpdateS2CPacket.getId() == Module.mc.player.getId() && this.fireballCooldownTicks <= 0) {
             boolean flag = Southside.INSTANCE.getModuleManager().getModule(KillAura.class).isEnabled()
                && !AutoGApple.activeValue
-               && new Vec3d(entityVelocityUpdateS2CPacket.getVelocityX(), 0.0, entityVelocityUpdateS2CPacket.getVelocityZ()).length() >= this.targetHorizontalSpeed.getCurrentValue();
+               && new Vec3(entityVelocityUpdateS2CPacket.getXa(), 0.0, entityVelocityUpdateS2CPacket.getZa()).length() >= this.targetHorizontalSpeed.getCurrentValue();
             if (flag && !NoSlow.activeValue) {
                activeValue = true;
                this.heldVelocityPacket = entityVelocityUpdateS2CPacket;
@@ -430,7 +430,7 @@ public class Velocity extends Module {
             }
          }
 
-         if (packet instanceof PlayerPositionLookS2CPacket && activeValue) {
+         if (packet instanceof ClientboundPlayerPositionPacket && activeValue) {
             this.applyTextEx("Flag Detected");
             this.fireballCooldownTicks = 2;
          }
@@ -460,8 +460,8 @@ public class Velocity extends Module {
    private static void performAction(NanoVGHelper nvg, long l) {
       String text = "Delaying SPacket Ticks: " + ServerPacketManager.count;
       float textWidth = nvg.getTextWidth(l, text, 8.0F, OneConfigFonts.REGULAR);
-      float f = (Module.mc.getWindow().getScaledWidth() - textWidth) / 2.0F;
-      float f2 = Module.mc.getWindow().getScaledHeight() / 2.0F + 50.0F;
+      float f = (Module.mc.getWindow().getGuiScaledWidth() - textWidth) / 2.0F;
+      float f2 = Module.mc.getWindow().getGuiScaledHeight() / 2.0F + 50.0F;
       nvg.draw(l, text, f, f2, Color.WHITE.getRGB(), 8.0F, OneConfigFonts.REGULAR);
    }
 }

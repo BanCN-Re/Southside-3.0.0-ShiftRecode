@@ -1,15 +1,15 @@
 package dev.southside.module.impl.render;
 
 import com.google.gson.annotations.SerializedName;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.utils.NumberValue;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
 import dev.southside.utils.ModeValue;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Arm;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.RotationAxis;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
@@ -73,22 +73,22 @@ public class OldHitting extends Module {
       this.animationTicks = 0;
    }
 
-   public void render(MatrixStack matrices, float f, float f2, float f3, Arm arm) {
+   public void render(PoseStack matrices, float f, float f2, float f3, HumanoidArm arm) {
       matrices.translate(this.blockedX.getCurrentValue(), this.blockedY.getCurrentValue(), this.blockedZ.getCurrentValue());
-      float f4 = MathHelper.sin(MathHelper.sqrt(f3) * (float) Math.PI);
+      float f4 = Mth.sin(Mth.sqrt(f3) * (float) Math.PI);
       switch (this.mode.getDisplayTextEx()) {
          case "Vanilla":
             this.translate(matrices, f, f2);
             this.renderEx(matrices, f, f3);
             matrices.scale(0.9F, 0.9F, 0.9F);
             matrices.translate(-0.2F, 0.126F, 0.2F);
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-102.25F));
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f * 15.0F));
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(f * 80.0F));
+            matrices.mulPose(Axis.XP.rotationDegrees(-102.25F));
+            matrices.mulPose(Axis.YP.rotationDegrees(f * 15.0F));
+            matrices.mulPose(Axis.ZP.rotationDegrees(f * 80.0F));
             break;
          case "ModernVanilla":
             this.render(matrices, f * 0.48F, f2 * -0.6F);
-            this.multiply(matrices, MathHelper.sin(f3 * f3 * (float) Math.PI) * -20.0F, 0.0F, 1.0F, 0.0F);
+            this.multiply(matrices, Mth.sin(f3 * f3 * (float) Math.PI) * -20.0F, 0.0F, 1.0F, 0.0F);
             this.multiply(matrices, f4 * -20.0F, 0.0F, 0.0F, 1.0F);
             this.multiply(matrices, f4 * -69.0F, 1.0F, 0.0F, 0.0F);
             this.multiply(matrices, -80.0F, 1.0F, 0.0F, 0.0F);
@@ -96,13 +96,13 @@ public class OldHitting extends Module {
             break;
          case "OneSeven":
             this.translate(matrices, f, f2);
-            this.renderEx(matrices, arm == Arm.RIGHT ? 1.0F : -1.0F, f3);
+            this.renderEx(matrices, arm == HumanoidArm.RIGHT ? 1.0F : -1.0F, f3);
             this.render(matrices, arm);
             break;
          case "Pushdown":
             this.translate(matrices, f, f2);
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees((arm == Arm.RIGHT ? 1.0F : -1.0F) * f4 * 10.0F));
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(f4 * -35.0F));
+            matrices.mulPose(Axis.ZP.rotationDegrees((arm == HumanoidArm.RIGHT ? 1.0F : -1.0F) * f4 * 10.0F));
+            matrices.mulPose(Axis.XP.rotationDegrees(f4 * -35.0F));
             this.render(matrices, arm);
             break;
          case "Swang":
@@ -129,7 +129,7 @@ public class OldHitting extends Module {
             matrices.translate(-0.1F, 0.15F, 0.0);
             matrices.translate(0.1F, -0.2F, 0.0);
             matrices.translate(0.6F, -0.48F, -0.79999995F);
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(45.0F));
+            matrices.mulPose(Axis.YP.rotationDegrees(45.0F));
             this.multiply(matrices, f4 * -40.0F, 1.0F, -0.2F, 0.2F);
             matrices.scale(0.9F, 0.9F, 0.9F);
             this.doBlockTransformations(matrices);
@@ -137,17 +137,17 @@ public class OldHitting extends Module {
          case "Remix":
             this.transformFirstPersonItem(matrices, f, f2, 0.83F);
             this.doBlockTransformations(matrices);
-            float f6 = MathHelper.sin(MathHelper.sqrt(f3) * 3.83F);
+            float f6 = Mth.sin(Mth.sqrt(f3) * 3.83F);
             this.multiply(matrices, -f6 * 43.0F, 58.0F, 23.0F, 45.0F);
             break;
          case "Test":
             this.animationTicks++;
             matrices.translate(0.0F, -0.48F + f2 * -0.5F, -0.82F);
-            matrices.translate(0.0F, 0.0F, MathHelper.sin(this.animationTicks * 0.12F) * 0.15F);
+            matrices.translate(0.0F, 0.0F, Mth.sin(this.animationTicks * 0.12F) * 0.15F);
             float f7 = f4 * 0.05F;
             matrices.translate(0.0F, f7 * -0.1F, f7 * 0.25F);
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(90.0F));
-            matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-82.0F));
+            matrices.mulPose(Axis.ZP.rotationDegrees(90.0F));
+            matrices.mulPose(Axis.XP.rotationDegrees(-82.0F));
             matrices.scale(1.05F, 1.05F, 1.05F);
             break;
          case "Test1":
@@ -250,7 +250,7 @@ public class OldHitting extends Module {
             matrices.translate(0.0, f2 * -0.6F, 0.0);
             this.multiply(matrices, 100.0F, 0.0F, 1.0F, 0.0F);
             this.multiply(matrices, -50.0F, 0.0F, 0.0F, 1.0F);
-            float f9 = MathHelper.sin(f3 * (float) Math.PI);
+            float f9 = Mth.sin(f3 * (float) Math.PI);
             this.multiply(matrices, f9 * -10.0F, 0.0F, 1.0F, 0.0F);
             this.multiply(matrices, f9 * -30.0F, 0.0F, 0.0F, 1.0F);
             this.multiply(matrices, f9 * 109.0F, 1.0F, 0.0F, 0.0F);
@@ -264,52 +264,52 @@ public class OldHitting extends Module {
       }
    }
 
-   private void translate(MatrixStack matrices, float f, float f2) {
+   private void translate(PoseStack matrices, float f, float f2) {
       matrices.translate(f * 0.56F, -0.52F + f2 * -0.6F, -0.71999997F);
    }
 
-   private void render(MatrixStack matrices, float f, float f2) {
+   private void render(PoseStack matrices, float f, float f2) {
       matrices.translate(f, -0.55F, -0.71999997F);
       matrices.translate(0.0, f2, 0.0);
       this.multiply(matrices, 77.0F, 0.0F, 1.0F, 0.0F);
       this.multiply(matrices, -10.0F, 0.0F, 0.0F, 1.0F);
    }
 
-   private void renderEx(MatrixStack matrices, float f, float f2) {
-      float f3 = MathHelper.sin(f2 * f2 * (float) Math.PI);
-      float f4 = MathHelper.sin(MathHelper.sqrt(f2) * (float) Math.PI);
-      matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f * (45.0F + f3 * -20.0F)));
-      matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(f * f4 * -20.0F));
-      matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(f4 * -80.0F));
-      matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(f * -45.0F));
+   private void renderEx(PoseStack matrices, float f, float f2) {
+      float f3 = Mth.sin(f2 * f2 * (float) Math.PI);
+      float f4 = Mth.sin(Mth.sqrt(f2) * (float) Math.PI);
+      matrices.mulPose(Axis.YP.rotationDegrees(f * (45.0F + f3 * -20.0F)));
+      matrices.mulPose(Axis.ZP.rotationDegrees(f * f4 * -20.0F));
+      matrices.mulPose(Axis.XP.rotationDegrees(f4 * -80.0F));
+      matrices.mulPose(Axis.YP.rotationDegrees(f * -45.0F));
    }
 
-   private void transformFirstPersonItem(MatrixStack matrices, float f, float f2, float f3) {
+   private void transformFirstPersonItem(PoseStack matrices, float f, float f2, float f3) {
       this.translate(matrices, f, f2);
-      matrices.multiply(RotationAxis.POSITIVE_Y.rotation(45.0F));
+      matrices.mulPose(Axis.YP.rotation(45.0F));
       this.renderEx(matrices, f, f3);
       matrices.scale(0.9F, 0.9F, 0.9F);
    }
 
-   private void render(MatrixStack matrices, Arm arm) {
-      matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-102.25F));
-      RotationAxis rotationAxis = arm == Arm.RIGHT ? RotationAxis.POSITIVE_Y : RotationAxis.NEGATIVE_Y;
-      RotationAxis rotationAxis2 = arm == Arm.RIGHT ? RotationAxis.POSITIVE_Z : RotationAxis.NEGATIVE_Z;
-      matrices.multiply(rotationAxis.rotationDegrees(13.365F));
-      matrices.multiply(rotationAxis2.rotationDegrees(78.05F));
+   private void render(PoseStack matrices, HumanoidArm arm) {
+      matrices.mulPose(Axis.XP.rotationDegrees(-102.25F));
+      Axis rotationAxis = arm == HumanoidArm.RIGHT ? Axis.YP : Axis.YN;
+      Axis rotationAxis2 = arm == HumanoidArm.RIGHT ? Axis.ZP : Axis.ZN;
+      matrices.mulPose(rotationAxis.rotationDegrees(13.365F));
+      matrices.mulPose(rotationAxis2.rotationDegrees(78.05F));
    }
 
-   private void doBlockTransformations(MatrixStack matrices) {
-      matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(30.0F));
-      matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-80.0F));
-      matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(60.0F));
+   private void doBlockTransformations(PoseStack matrices) {
+      matrices.mulPose(Axis.YP.rotationDegrees(30.0F));
+      matrices.mulPose(Axis.XP.rotationDegrees(-80.0F));
+      matrices.mulPose(Axis.YP.rotationDegrees(60.0F));
    }
 
-   private void multiply(MatrixStack matrices, float f, float f2, float f3, float f4) {
-      matrices.multiply(new Quaternionf().fromAxisAngleDeg(f2, f3, f4, f));
+   private void multiply(PoseStack matrices, float f, float f2, float f3, float f4) {
+      matrices.mulPose(new Quaternionf().fromAxisAngleDeg(f2, f3, f4, f));
    }
 
-   private void multiplyEx(MatrixStack matrices, float f, float f2, float f3, float f4) {
-      matrices.multiply(new Quaternionf().fromAxisAngleDeg(new Vector3f(f2, f3, f4).normalize(), f));
+   private void multiplyEx(PoseStack matrices, float f, float f2, float f3, float f4) {
+      matrices.mulPose(new Quaternionf().fromAxisAngleDeg(new Vector3f(f2, f3, f4).normalize(), f));
    }
 }

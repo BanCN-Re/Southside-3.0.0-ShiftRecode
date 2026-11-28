@@ -1,5 +1,6 @@
 package dev.southside.command.args;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.Message;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
@@ -14,9 +15,8 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.command.CommandSource;
-import net.minecraft.text.Text;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 
 public class KeybindingArgumentType implements ArgumentType<KeybindingArgumentType.Entry> {
@@ -37,7 +37,7 @@ public class KeybindingArgumentType implements ArgumentType<KeybindingArgumentTy
       try {
          MethodHandle methodHandle = MethodHandles.publicLookup().findStaticGetter(GLFW.class, "GLFW_KEY_" + text.toUpperCase(Locale.ENGLISH), int.class);
          int n = (int)methodHandle.invoke();
-         return new KeybindingArgumentType.Entry(n, InputUtil.fromKeyCode(n, 0).getLocalizedText().getString());
+         return new KeybindingArgumentType.Entry(n, InputConstants.getKey(n, 0).getDisplayName().getString());
       } catch (Throwable e) {
          throw INVALID_KEY.createWithContext(reader, text);
       }
@@ -48,7 +48,7 @@ public class KeybindingArgumentType implements ArgumentType<KeybindingArgumentTy
    }
 
    public static Message getMessage(Object obj) {
-      return Text.literal("Invalid key: " + obj);
+      return Component.literal("Invalid key: " + obj);
    }
 
    public static KeybindingArgumentType keybinding() {
@@ -56,7 +56,7 @@ public class KeybindingArgumentType implements ArgumentType<KeybindingArgumentTy
    }
 
    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> ctx, SuggestionsBuilder builder) {
-      return CommandSource.suggestMatching(DEFAULT_NAMES, builder);
+      return SharedSuggestionProvider.suggest(DEFAULT_NAMES, builder);
    }
 
    static {

@@ -7,7 +7,7 @@ import dev.southside.render.UIMatrixStack;
 import dev.southside.utils.ColorValue;
 import dev.southside.utils.NanoVGHelper;
 import dev.southside.utils.NumberValue;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 
 public abstract class BasicHud extends Hud {
    @SerializedName("background")
@@ -68,7 +68,7 @@ public abstract class BasicHud extends Hud {
    }
 
    @Override
-   public void drawAll(DrawContext context, UIMatrixStack matrices, boolean flag) {
+   public void drawAll(GuiGraphics context, UIMatrixStack matrices, boolean flag) {
       if (flag || this.isValid()) {
          this.setActive(flag);
          super.position

@@ -24,7 +24,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManagerFactory;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
@@ -277,7 +277,7 @@ public final class NativeWebsocketClient extends IrcClient {
                this.reconnecting = false;
                this.retrySeconds = 3;
                LOGGER.info("IRC reconnected and authenticated.");
-               MinecraftClient instance = MinecraftClient.getInstance();
+               Minecraft instance = Minecraft.getInstance();
                if (instance != null) {
                   instance.execute(IrcState::performAction);
                }

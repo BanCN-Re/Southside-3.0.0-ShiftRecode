@@ -13,11 +13,11 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
 import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.nanovg.NVGPaint;
@@ -93,7 +93,7 @@ public class ProgressBarOverlay implements IMinecraft {
    public synchronized void performAction(long l, int n) {
       ProgressBarOverlay.Inner2 inner2 = this.tasks.get(l);
       if (inner2 != null) {
-         inner2.currentStep = MathHelper.clamp(n, 0, inner2.totalSteps);
+         inner2.currentStep = Mth.clamp(n, 0, inner2.totalSteps);
          inner2.finishTime = inner2.currentStep >= inner2.totalSteps ? System.currentTimeMillis() : -1L;
       }
    }
@@ -121,13 +121,13 @@ public class ProgressBarOverlay implements IMinecraft {
          float f = 1.0F;
          long l = now - inner2.createdTime;
          if (l < 300L) {
-            f = MathHelper.clamp((float)l / 300.0F, 0.0F, 1.0F);
+            f = Mth.clamp((float)l / 300.0F, 0.0F, 1.0F);
          }
 
          if (inner2.finishTime > 0L) {
             long l2 = now - inner2.finishTime;
             if (l2 > 800L) {
-               f = MathHelper.clamp(1.0F - (float)(l2 - 800L) / 400.0F, 0.0F, 1.0F);
+               f = Mth.clamp(1.0F - (float)(l2 - 800L) / 400.0F, 0.0F, 1.0F);
             }
          }
 
@@ -160,33 +160,33 @@ public class ProgressBarOverlay implements IMinecraft {
       }
    }
 
-   private void render(DrawContext context, List<ProgressBarOverlay.Entry> list, float f) {
-      TextRenderer textRenderer = mc.textRenderer;
-      int scaledWidth = mc.getWindow().getScaledWidth();
-      int scaledHeight = mc.getWindow().getScaledHeight();
+   private void render(GuiGraphics context, List<ProgressBarOverlay.Entry> list, float f) {
+      Font textRenderer = mc.font;
+      int scaledWidth = mc.getWindow().getGuiScaledWidth();
+      int scaledHeight = mc.getWindow().getGuiScaledHeight();
 
       for (ProgressBarOverlay.Entry entry : list) {
          float f2 = f * entry.alpha;
          if (!(f2 <= 0.01F)) {
-            int n = entry.hasLabel ? textRenderer.getWidth(entry.text) : 0;
+            int n = entry.hasLabel ? textRenderer.width(entry.text) : 0;
             int n2 = Math.max(120, n);
             int n3 = (scaledWidth - n2) / 2;
             int n4 = scaledHeight / 2 + ((Number)ClientSettings.progressBarYOffset.getValue()).intValue() + entry.index * 20;
             float progress = entry.getProgress();
             String text = (int)(progress * 100.0F) + "%";
-            int width = textRenderer.getWidth(text);
+            int width = textRenderer.width(text);
             int n5 = n4 - 12;
             if (entry.hasLabel) {
-               context.drawText(textRenderer, entry.text, n3, n5, computeInt(-1, f2), false);
+               context.drawString(textRenderer, entry.text, n3, n5, computeInt(-1, f2), false);
             }
 
-            context.drawText(textRenderer, Text.literal(text), n3 + n2 - width, n5, computeInt(-3355444, f2), false);
+            context.drawString(textRenderer, Component.literal(text), n3 + n2 - width, n5, computeInt(-3355444, f2), false);
             render(context, progress, n3, n4, n2, f2);
          }
       }
    }
 
-   private static void render(DrawContext context, float f, int n, int n2, int n3, float f2) {
+   private static void render(GuiGraphics context, float f, int n, int n2, int n3, float f2) {
       int n4 = (int)Math.ceil(n3 * f);
       int n5 = computeInt(1627389951, f2);
       int n6 = computeInt(-11552513, f2);
@@ -200,8 +200,8 @@ public class ProgressBarOverlay implements IMinecraft {
    }
 
    private void performAction(List<ProgressBarOverlay.Entry> list, float f) {
-      int scaledWidth = mc.getWindow().getScaledWidth();
-      int scaledHeight = mc.getWindow().getScaledHeight();
+      int scaledWidth = mc.getWindow().getGuiScaledWidth();
+      int scaledHeight = mc.getWindow().getGuiScaledHeight();
       int size = list.size();
       float f2 = size > 0 ? 10.0F + size * 20.0F + (size - 1) * 8.0F + 10.0F : 0.0F;
       this.listHeightAnimation.setTarget(f2);
@@ -213,9 +213,9 @@ public class ProgressBarOverlay implements IMinecraft {
          GlStateStack.pushState();
          NanoVG.nvgSave(NanoVGContext.timestamp);
          NanoVG.nvgBeginFrame(
-            NanoVGContext.timestamp, MinecraftClient.getInstance().getWindow().getWidth(), MinecraftClient.getInstance().getWindow().getHeight(), 1.0F
+            NanoVGContext.timestamp, Minecraft.getInstance().getWindow().getScreenWidth(), Minecraft.getInstance().getWindow().getScreenHeight(), 1.0F
          );
-         NanoVGTransform.scale(0.0F, 0.0F, (float)MinecraftClient.getInstance().getWindow().getScaleFactor());
+         NanoVGTransform.scale(0.0F, 0.0F, (float)Minecraft.getInstance().getWindow().getGuiScale());
          f6 += (1.0F - f) * 8.0F;
          drawDropShadow(f4, f6, f3, f);
 
@@ -360,20 +360,20 @@ public class ProgressBarOverlay implements IMinecraft {
    }
 
    private static Color blendColor(Color color, float f) {
-      int clamped = MathHelper.clamp((int)(color.getAlpha() * f), 0, 255);
+      int clamped = Mth.clamp((int)(color.getAlpha() * f), 0, 255);
       return new Color(color.getRed(), color.getGreen(), color.getBlue(), clamped);
    }
 
    private static int computeInt(int n, float f) {
-      int clamped = MathHelper.clamp((int)((n >> 24 & 0xFF) * f), 0, 255);
+      int clamped = Mth.clamp((int)((n >> 24 & 0xFF) * f), 0, 255);
       return clamped << 24 | n & 16777215;
    }
 
-   private record Entry(long id, int totalSteps, int currentStep, String label, Text text, boolean hasLabel, int index, float alpha) {
+   private record Entry(long id, int totalSteps, int currentStep, String label, Component text, boolean hasLabel, int index, float alpha) {
 
       public float getProgress() {
          float f = this.totalSteps <= 0 ? 0.0F : (float)this.currentStep / this.totalSteps;
-         return MathHelper.clamp(f, 0.0F, 1.0F);
+         return Mth.clamp(f, 0.0F, 1.0F);
       }
 
       public long getId() {
@@ -392,7 +392,7 @@ public class ProgressBarOverlay implements IMinecraft {
          return this.label;
       }
 
-      public Text getText() {
+      public Component getText() {
          return this.text;
       }
 
@@ -448,7 +448,7 @@ public class ProgressBarOverlay implements IMinecraft {
       @SerializedName("label")
       public final String label;
       @SerializedName("text")
-      public final Text text;
+      public final Component text;
       @SerializedName("hasLabel")
       public final boolean hasLabel;
       @SerializedName("createdTime")
@@ -465,11 +465,11 @@ public class ProgressBarOverlay implements IMinecraft {
          this.finishTime = DEFAULT_LONG;
          if (text2 != null && !text2.isBlank()) {
             this.label = text2.trim();
-            this.text = Text.literal(this.label);
+            this.text = Component.literal(this.label);
             this.hasLabel = true;
          } else {
             this.label = "";
-            this.text = Text.empty();
+            this.text = Component.empty();
             this.hasLabel = false;
          }
       }

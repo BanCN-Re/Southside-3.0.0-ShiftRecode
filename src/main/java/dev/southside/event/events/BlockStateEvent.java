@@ -2,16 +2,16 @@ package dev.southside.event.events;
 
 import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.CancellableEvent;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
 
 public class BlockStateEvent extends CancellableEvent {
    @SerializedName("blockState")
    public BlockState blockState;
    @SerializedName("world")
-   public World world;
+   public Level world;
    @SerializedName("blockPos")
    public BlockPos blockPos;
    @SerializedName("entity")
@@ -21,7 +21,7 @@ public class BlockStateEvent extends CancellableEvent {
       this.blockState = state;
    }
 
-   public BlockStateEvent(BlockState state, World world2, BlockPos pos, Entity entity2) {
+   public BlockStateEvent(BlockState state, Level world2, BlockPos pos, Entity entity2) {
       this.blockState = state;
       this.world = world2;
       this.blockPos = pos;
@@ -36,7 +36,7 @@ public class BlockStateEvent extends CancellableEvent {
       this.blockPos = pos;
    }
 
-   public void setWorld(World world2) {
+   public void setWorld(Level world2) {
       this.world = world2;
    }
 
@@ -52,7 +52,7 @@ public class BlockStateEvent extends CancellableEvent {
       this.entity = entity2;
    }
 
-   public World getWorld() {
+   public Level getWorld() {
       return this.world;
    }
 }

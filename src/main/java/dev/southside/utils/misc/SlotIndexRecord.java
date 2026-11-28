@@ -1,8 +1,8 @@
 package dev.southside.utils.misc;
 
 import dev.southside.utils.IMinecraft;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Hand;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 
 public record SlotIndexRecord(int slotIndex, int count) {
    @Override
@@ -19,7 +19,7 @@ public record SlotIndexRecord(int slotIndex, int count) {
    }
 
    public boolean isValidAlt() {
-      return this.getHand() == Hand.MAIN_HAND;
+      return this.getHand() == InteractionHand.MAIN_HAND;
    }
 
    @Override
@@ -28,7 +28,7 @@ public record SlotIndexRecord(int slotIndex, int count) {
    }
 
    public ItemStack getItemStack() {
-      return IMinecraft.mc.player.getInventory().getStack(this.slotIndex);
+      return IMinecraft.mc.player.getInventory().getItem(this.slotIndex);
    }
 
    public boolean isValidImpl() {
@@ -40,14 +40,14 @@ public record SlotIndexRecord(int slotIndex, int count) {
    }
 
    public boolean isValidSafe() {
-      return this.getHand() == Hand.OFF_HAND;
+      return this.getHand() == InteractionHand.OFF_HAND;
    }
 
-   public Hand getHand() {
+   public InteractionHand getHand() {
       if (this.slotIndex == 45) {
-         return Hand.OFF_HAND;
+         return InteractionHand.OFF_HAND;
       } else {
-         return IMinecraft.mc.player != null && this.slotIndex == IMinecraft.mc.player.getInventory().selectedSlot ? Hand.MAIN_HAND : null;
+         return IMinecraft.mc.player != null && this.slotIndex == IMinecraft.mc.player.getInventory().selected ? InteractionHand.MAIN_HAND : null;
       }
    }
 

@@ -1,12 +1,12 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.libs.universal.UKeyboard;
-import net.minecraft.client.resource.language.I18n;
+import net.minecraft.client.resources.language.I18n;
 
 public class I18nPlatformImpl implements II18nPlatform {
    @Override
    public String translate(String text, Object... objArray) {
-      return I18n.translate(text, objArray);
+      return I18n.get(text, objArray);
    }
 
    @Override

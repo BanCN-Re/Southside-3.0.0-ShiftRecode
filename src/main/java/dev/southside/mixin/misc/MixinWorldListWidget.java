@@ -1,20 +1,20 @@
 package dev.southside.mixin.misc;
 
 import java.util.List;
-import net.minecraft.client.gui.screen.world.WorldListWidget;
+import net.minecraft.client.gui.screens.worldselection.WorldSelectionList;
 import net.minecraft.world.level.storage.LevelSummary;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-@Mixin(WorldListWidget.class)
+@Mixin(WorldSelectionList.class)
 public interface MixinWorldListWidget {
-   @Invoker("tryGet")
+   @Invoker("pollLevelsIgnoreErrors")
    List<LevelSummary> loadedWorlds();
 
-   @Accessor("levels")
+   @Accessor("currentlyDisplayedLevels")
    List<LevelSummary> visibleWorlds();
 
-   @Invoker("show")
+   @Invoker("handleNewLevels")
    void showWorlds(List<LevelSummary> list);
 }

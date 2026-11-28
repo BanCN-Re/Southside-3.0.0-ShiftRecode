@@ -23,17 +23,17 @@ public class CriticalParticle extends Module {
 
    @EventTarget
    public void onEntity(EntityEvent entityEvent) {
-      if (entityEvent.phase == Stage.POST && entityEvent.entity != null && mc2.player != null && mc2.world != null) {
+      if (entityEvent.phase == Stage.POST && entityEvent.entity != null && mc2.player != null && mc2.level != null) {
          boolean flag = this.mode.matches("Crit") || this.mode.matches("Both");
          boolean flag2 = this.mode.matches("Enchant") || this.mode.matches("Both");
 
          for (int i = 0; i < ((Number)this.multiplier.getValue()).intValue(); i++) {
             if (flag) {
-               mc2.player.addCritParticles(entityEvent.entity);
+               mc2.player.crit(entityEvent.entity);
             }
 
             if (flag2) {
-               mc2.player.addEnchantedHitParticles(entityEvent.entity);
+               mc2.player.magicCrit(entityEvent.entity);
             }
          }
       }

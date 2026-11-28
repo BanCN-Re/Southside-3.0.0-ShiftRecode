@@ -1,5 +1,6 @@
 package dev.southside.command.impl;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.southside.Southside;
@@ -9,11 +10,10 @@ import dev.southside.command.args.ModuleArgumentType;
 import dev.southside.module.Module;
 import dev.southside.utils.OneKeyBind;
 import java.util.ArrayList;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.command.CommandSource;
+import net.minecraft.commands.SharedSuggestionProvider;
 
 public class BindCommand extends Command {
-   private static int computeInt(CommandContext<CommandSource> ctx) {
+   private static int computeInt(CommandContext<SharedSuggestionProvider> ctx) {
       Module argument = (Module)ctx.getArgument("module", Module.class);
       KeybindingArgumentType.Entry argument2 = (KeybindingArgumentType.Entry)ctx.getArgument("bind", KeybindingArgumentType.Entry.class);
       ((OneKeyBind)argument.bind.getValue()).clear();
@@ -23,7 +23,7 @@ public class BindCommand extends Command {
    }
 
    @Override
-   public void build(LiteralArgumentBuilder<CommandSource> literalArgumentBuilder) {
+   public void build(LiteralArgumentBuilder<SharedSuggestionProvider> literalArgumentBuilder) {
       literalArgumentBuilder.then(Command.literal("list").executes(this::build));
       literalArgumentBuilder.then(
          Command.getRequiredArgumentBuilder("module", ModuleArgumentType.getINSTANCE())
@@ -31,7 +31,7 @@ public class BindCommand extends Command {
       );
    }
 
-   private int build(CommandContext<CommandSource> ctx) {
+   private int build(CommandContext<SharedSuggestionProvider> ctx) {
       boolean flag = false;
 
       for (Module module : Southside.INSTANCE.getModuleManager().getModules()) {
@@ -39,7 +39,7 @@ public class BindCommand extends Command {
          if (!keyBinds.isEmpty()) {
             int first = (Integer)keyBinds.getFirst();
             if (first != 0 && first != -1) {
-               this.applyTextImpl("- {}: {}", module.getNameKey(), InputUtil.fromKeyCode(first, 0).getLocalizedText().getString());
+               this.applyTextImpl("- {}: {}", module.getNameKey(), InputConstants.getKey(first, 0).getDisplayName().getString());
                flag = true;
             }
          }

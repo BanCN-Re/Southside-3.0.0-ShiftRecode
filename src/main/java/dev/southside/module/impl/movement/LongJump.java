@@ -23,12 +23,12 @@ import java.awt.Color;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.text.Text;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.lwjgl.glfw.GLFW;
 
 public class LongJump extends Module {
@@ -75,8 +75,8 @@ public class LongJump extends Module {
    @Override
    public void onEnable() {
       this.performActionCustom();
-      if (mc2.inGameHud != null) {
-         mc2.inGameHud.getChatHud().addMessage(Text.empty().append(IText.TEXT).append(Text.literal("Press Mouse4 Start && Mouse5 to release")));
+      if (mc2.gui != null) {
+         mc2.gui.getChat().addMessage(Component.empty().append(IText.TEXT).append(Component.literal("Press Mouse4 Start && Mouse5 to release")));
       }
    }
 
@@ -99,15 +99,15 @@ public class LongJump extends Module {
       if (directionEvent.getDirection() == TransferOrigin.RECEIVE && mc2.player != null) {
          synchronized (this.packetLock) {
             Packet packet = directionEvent.getPacket();
-            boolean flag = packet instanceof EntityVelocityUpdateS2CPacket entityVelocityUpdateS2CPacket && entityVelocityUpdateS2CPacket.getEntityId() == mc2.player.getId();
+            boolean flag = packet instanceof ClientboundSetEntityMotionPacket entityVelocityUpdateS2CPacket && entityVelocityUpdateS2CPacket.getId() == mc2.player.getId();
             if (this.intercepting || this.captureReady && flag) {
                directionEvent.setCancelled(true);
-               if (!(packet instanceof PlayerPositionLookS2CPacket)) {
+               if (!(packet instanceof ClientboundPlayerPositionPacket)) {
                   if (flag) {
-                     EntityVelocityUpdateS2CPacket entityVelocityUpdateS2CPacket2 = (EntityVelocityUpdateS2CPacket)packet;
-                     double velocityX = entityVelocityUpdateS2CPacket2.getVelocityX();
-                     double velocityY = entityVelocityUpdateS2CPacket2.getVelocityY();
-                     double velocityZ = entityVelocityUpdateS2CPacket2.getVelocityZ();
+                     ClientboundSetEntityMotionPacket entityVelocityUpdateS2CPacket2 = (ClientboundSetEntityMotionPacket)packet;
+                     double velocityX = entityVelocityUpdateS2CPacket2.getXa();
+                     double velocityY = entityVelocityUpdateS2CPacket2.getYa();
+                     double velocityZ = entityVelocityUpdateS2CPacket2.getZa();
                      this.knockbackMagnitudes.add(Math.sqrt(velocityX * velocityX + velocityY * velocityY + velocityZ * velocityZ));
                   }
 
@@ -128,8 +128,8 @@ public class LongJump extends Module {
                   this.captureReady = true;
                }
 
-               mc2.options.jumpKey.setPressed(true);
-               this.rotation = this.startedWithoutMovement ? new Rotation(mc2.player.getYaw(), 90.0F) : new Rotation(mc2.player.getYaw() - 180.0F, 88.0F);
+               mc2.options.keyJump.setDown(true);
+               this.rotation = this.startedWithoutMovement ? new Rotation(mc2.player.getYRot(), 90.0F) : new Rotation(mc2.player.getYRot() - 180.0F, 88.0F);
                this.fireChargeStage = LongJump.Mode.USING;
             } else if (this.fireChargeStage == LongJump.Mode.USING) {
                this.fireChargeStage = LongJump.Mode.IDLE;
@@ -139,9 +139,9 @@ public class LongJump extends Module {
                   return;
                }
 
-               mc2.player.getInventory().selectedSlot = n;
+               mc2.player.getInventory().selected = n;
                this.fireChargesBeforeUse = this.computeIntEx();
-               mc2.options.useKey.setPressed(true);
+               mc2.options.keyUse.setDown(true);
                this.usingFireCharge = true;
             }
          } else if (this.usingFireCharge) {
@@ -171,7 +171,7 @@ public class LongJump extends Module {
             this.checkInitialMovement = false;
          }
 
-         long handle = mc2.getWindow().getHandle();
+         long handle = mc2.getWindow().getWindow();
          boolean flag = GLFW.glfwGetMouseButton(handle, 3) == 1;
          if (flag && !this.mouse4WasPressed && !this.usingFireCharge && this.fireChargeStage == LongJump.Mode.IDLE) {
             int n = this.computeInt();
@@ -180,8 +180,8 @@ public class LongJump extends Module {
                return;
             }
 
-            this.previousHotbarSlot = mc2.player.getInventory().selectedSlot;
-            mc2.player.getInventory().selectedSlot = n;
+            this.previousHotbarSlot = mc2.player.getInventory().selected;
+            mc2.player.getInventory().selected = n;
             this.fireChargeStage = LongJump.Mode.AIMING;
          }
 
@@ -258,15 +258,15 @@ public class LongJump extends Module {
       double dist = Math.sqrt(Math.min(d / 50.0, 1.0));
       int n2 = Color.HSBtoRGB((float)((1.0 - dist) * 120.0 / 360.0), 1.0F, 1.0F);
       float textWidth = nvg.getTextWidth(l, formatted, 10.0F, OneConfigFonts.WQY_MICROHEI);
-      float f = (mc2.getWindow().getScaledWidth() - textWidth) / 2.0F;
-      float f2 = mc2.getWindow().getScaledHeight() / 2.0F + 50.0F;
+      float f = (mc2.getWindow().getGuiScaledWidth() - textWidth) / 2.0F;
+      float f2 = mc2.getWindow().getGuiScaledHeight() / 2.0F + 50.0F;
       nvg.draw(l, formatted, f, f2, n2, 10.0F, OneConfigFonts.WQY_MICROHEI);
    }
 
    private int computeInt() {
       for (int i = 0; i < 9; i++) {
-         ItemStack stack = mc2.player.getInventory().getStack(i);
-         if (!stack.isEmpty() && stack.isOf(Items.FIRE_CHARGE)) {
+         ItemStack stack = mc2.player.getInventory().getItem(i);
+         if (!stack.isEmpty() && stack.is(Items.FIRE_CHARGE)) {
             return i;
          }
       }
@@ -278,8 +278,8 @@ public class LongJump extends Module {
       int n = 0;
 
       for (int i = 0; i < 9; i++) {
-         ItemStack stack = mc2.player.getInventory().getStack(i);
-         if (stack.isOf(Items.FIRE_CHARGE)) {
+         ItemStack stack = mc2.player.getInventory().getItem(i);
+         if (stack.is(Items.FIRE_CHARGE)) {
             n += stack.getCount();
          }
       }
@@ -289,15 +289,15 @@ public class LongJump extends Module {
 
    private void performActionDirect() {
       if (this.previousHotbarSlot != -1 && mc2.player != null) {
-         mc2.player.getInventory().selectedSlot = this.previousHotbarSlot;
+         mc2.player.getInventory().selected = this.previousHotbarSlot;
       }
 
       this.previousHotbarSlot = -1;
    }
 
    private void performActionSafe() {
-      mc2.options.useKey.setPressed(false);
-      mc2.options.jumpKey.setPressed(false);
+      mc2.options.keyUse.setDown(false);
+      mc2.options.keyJump.setDown(false);
       this.rotation = null;
       this.usingFireCharge = false;
    }

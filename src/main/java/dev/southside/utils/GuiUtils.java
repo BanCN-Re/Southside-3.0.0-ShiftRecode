@@ -7,8 +7,8 @@ import dev.southside.gui.CustomScreen;
 import java.util.Deque;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentLinkedDeque;
-import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.util.Util;
+import net.minecraft.client.gui.screens.Screen;
 
 public final class GuiUtils {
    private static long timestamp = -1L;
@@ -54,9 +54,9 @@ public final class GuiUtils {
    private void onPhaseEvent2(RenderStageEvent renderStageEvent) {
       if (renderStageEvent.phase == Stage.PRE) {
          if (timestamp == -1L) {
-            timestamp = Util.getMeasuringTimeMs();
+            timestamp = Util.getMillis();
          } else {
-            long now = Util.getMeasuringTimeMs();
+            long now = Util.getMillis();
             timestampValue = now - timestamp;
             timestamp = now;
          }

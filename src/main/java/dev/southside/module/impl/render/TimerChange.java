@@ -9,8 +9,8 @@ import dev.southside.module.Module;
 import dev.southside.utils.NumberValue;
 import dev.southside.utils.ModeValue;
 import dev.southside.utils.WorldTimeController;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.network.packet.s2c.play.WorldTimeUpdateS2CPacket;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 
 public class TimerChange extends Module {
    @SerializedName("mode")
@@ -45,21 +45,21 @@ public class TimerChange extends Module {
 
    @Override
    public void onEnable() {
-      this.timeOverride.performAction(mc2.world);
+      this.timeOverride.performAction(mc2.level);
    }
 
    @Override
    public void onDisable() {
-      this.timeOverride.performActionAlt(mc2.world);
+      this.timeOverride.performActionAlt(mc2.level);
    }
 
    @EventTarget
    public void onDirection(DirectionEvent directionEvent) {
-      if (!directionEvent.isValid() && directionEvent.getPacket() instanceof WorldTimeUpdateS2CPacket worldTimeUpdateS2CPacket) {
-         ClientWorld world = mc2.world;
+      if (!directionEvent.isValid() && directionEvent.getPacket() instanceof ClientboundSetTimePacket worldTimeUpdateS2CPacket) {
+         ClientLevel world = mc2.level;
          directionEvent.setCancelled(true);
          mc2.execute(() -> {
-            if (mc2.world == world) {
+            if (mc2.level == world) {
                this.timeOverride.update(world, worldTimeUpdateS2CPacket);
                if (!this.isEnabled()) {
                   this.timeOverride.performActionAlt(world);
@@ -72,9 +72,9 @@ public class TimerChange extends Module {
    @EventTarget
    public void onState(StateEvent stateEvent) {
       if (this.mode.matches("Pinned")) {
-         this.timeOverride.performAction(mc2.world, ((Number)this.timer.getValue()).longValue() * m);
+         this.timeOverride.performAction(mc2.level, ((Number)this.timer.getValue()).longValue() * m);
       } else {
-         this.timeOverride.performAction(mc2.world, ((Number)this.speed.getValue()).doubleValue());
+         this.timeOverride.performAction(mc2.level, ((Number)this.speed.getValue()).doubleValue());
       }
    }
 }

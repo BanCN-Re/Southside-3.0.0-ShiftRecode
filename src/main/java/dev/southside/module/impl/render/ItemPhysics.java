@@ -1,6 +1,8 @@
 package dev.southside.module.impl.render;
 
 import com.google.gson.annotations.SerializedName;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.RenderStateEvent;
 import dev.southside.event.events.TransformationEvent;
@@ -8,20 +10,18 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.utils.IEntityStateHolder;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.entity.state.ItemEntityRenderState;
-import net.minecraft.client.render.item.ItemRenderState;
-import net.minecraft.client.render.model.json.Transformation;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.util.math.RotationAxis;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.client.renderer.block.model.ItemTransform;
+import net.minecraft.client.renderer.entity.state.ItemEntityRenderState;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.item.ItemEntity;
 
 public class ItemPhysics extends Module {
    @SerializedName("randomRotation")
    public final BooleanValue randomRotation = new BooleanValue("RandomRotation", true);
    @SerializedName("random")
-   private final Random random = Random.createLocal();
+   private final RandomSource random = RandomSource.createNewThreadLocalInstance();
    @SerializedName("cancelVanillaTransform")
    private boolean cancelVanillaTransform;
 
@@ -39,36 +39,36 @@ public class ItemPhysics extends Module {
    @EventTarget
    public void onRenderState(RenderStateEvent renderStateEvent) {
       ItemEntityRenderState renderState = renderStateEvent.renderState;
-      if (renderState != null && !renderState.itemRenderState.isEmpty()) {
-         ItemRenderState itemRenderState = renderState.itemRenderState;
-         MatrixStack matrixStack = renderStateEvent.matrixStack;
-         boolean flag = !itemRenderState.hasDepth();
+      if (renderState != null && !renderState.item.isEmpty()) {
+         ItemStackRenderState itemRenderState = renderState.item;
+         PoseStack matrixStack = renderStateEvent.matrixStack;
+         boolean flag = !itemRenderState.isGui3d();
          boolean cancelVanillaTransform2 = this.cancelVanillaTransform;
-         matrixStack.push();
+         matrixStack.pushPose();
 
          try {
             this.random.setSeed(renderState.seed);
-            Transformation transformation = itemRenderState.getTransformation();
+            ItemTransform transformation = itemRenderState.transform();
             this.render(matrixStack, transformation);
             matrixStack.translate(0.0F, 0.25F * transformation.scale.y(), 0.0F);
-            if (renderState instanceof IEntityStateHolder ientitystateholder && ientitystateholder.getEntity() instanceof ItemEntity itemEntity && itemEntity.isTouchingWater()) {
+            if (renderState instanceof IEntityStateHolder ientitystateholder && ientitystateholder.getEntity() instanceof ItemEntity itemEntity && itemEntity.isInWater()) {
                matrixStack.translate(0.0F, 0.333F, 0.0F);
             }
 
             matrixStack.translate(0.0F, 0.001F, 0.0F);
             if (flag) {
-               matrixStack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90.0F));
+               matrixStack.mulPose(Axis.XP.rotationDegrees(90.0F));
             }
 
             if ((Boolean)this.randomRotation.getValue()) {
-               RotationAxis rotationAxis = flag ? RotationAxis.POSITIVE_Z : RotationAxis.POSITIVE_Y;
-               matrixStack.multiply(rotationAxis.rotationDegrees((this.random.nextFloat() * 2.0F - 1.0F) * 90.0F));
+               Axis rotationAxis = flag ? Axis.ZP : Axis.YP;
+               matrixStack.mulPose(rotationAxis.rotationDegrees((this.random.nextFloat() * 2.0F - 1.0F) * 90.0F));
             }
 
             this.cancelVanillaTransform = true;
 
-            for (int i = 0; i < renderState.renderedAmount; i++) {
-               matrixStack.push();
+            for (int i = 0; i < renderState.count; i++) {
+               matrixStack.pushPose();
 
                try {
                   if (i > 0) {
@@ -77,9 +77,9 @@ public class ItemPhysics extends Module {
                      matrixStack.translate(f, flag ? f2 : 0.0F, flag ? 0.0F : f2);
                   }
 
-                  itemRenderState.render(matrixStack, renderStateEvent.vertexConsumerProvider, renderStateEvent.light, OverlayTexture.DEFAULT_UV);
+                  itemRenderState.render(matrixStack, renderStateEvent.vertexConsumerProvider, renderStateEvent.light, OverlayTexture.NO_OVERLAY);
                } finally {
-                  matrixStack.pop();
+                  matrixStack.popPose();
                }
 
                float f3 = Math.max(this.random.nextFloat() * 0.0625F, 0.03125F);
@@ -87,14 +87,14 @@ public class ItemPhysics extends Module {
             }
          } finally {
             this.cancelVanillaTransform = cancelVanillaTransform2;
-            matrixStack.pop();
+            matrixStack.popPose();
          }
 
          renderStateEvent.cancel();
       }
    }
 
-   private void render(MatrixStack matrices, Transformation transformation) {
+   private void render(PoseStack matrices, ItemTransform transformation) {
       float otherTranslationY = transformation.translation.y;
 
       try {

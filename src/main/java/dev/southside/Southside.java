@@ -3,6 +3,8 @@ package dev.southside;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.annotations.SerializedName;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import dev.southside.auth.IrcClient;
 import dev.southside.command.CommandManager;
 import dev.southside.event.EventBus;
@@ -25,6 +27,7 @@ import dev.southside.utils.BedTracker;
 import dev.southside.utils.BlinkUtils;
 import dev.southside.utils.BoxMeshRenderer;
 import dev.southside.utils.ChestTracker;
+import dev.southside.utils.CustomParticleRenderer;
 import dev.southside.utils.FontHelper;
 import dev.southside.utils.HiddenItemsKit;
 import dev.southside.utils.IMinecraft;
@@ -34,9 +37,12 @@ import dev.southside.utils.NanoFontManager;
 import dev.southside.utils.OneConfigCore;
 import dev.southside.utils.OneConfigEventManager;
 import dev.southside.utils.OrbitEventBus;
+import dev.southside.utils.RainDropEffect;
 import dev.southside.utils.RenderContextHolder;
 import dev.southside.utils.RenderDrawBuffer;
 import dev.southside.utils.RotationManager;
+import dev.southside.utils.SkyblockPreviewWorld;
+import dev.southside.utils.SouthsideSounds;
 import dev.southside.utils.heypixel.VIPList;
 import dev.southside.utils.misc.AIWalkController;
 import java.io.File;
@@ -46,22 +52,25 @@ import java.lang.invoke.MethodHandles.Lookup;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
-import net.fabricmc.api.ClientModInitializer;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.render.VertexFormat.DrawMode;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.Identifier;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.fml.loading.FMLPaths;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.nanovg.NanoVGGL3;
 import org.lwjgl.opengl.GL;
 
-public class Southside implements ClientModInitializer, IMinecraft {
+@Mod(value = "southside", dist = Dist.CLIENT)
+public class Southside implements IMinecraft {
    public static String label = "Southside";
    public static String labelValue = "3.0.0";
    public static Logger LOGGER = LogManager.getLogger("Southside");
-   public static File FOLDER = new File(MinecraftClient.getInstance().runDirectory, "Southside-nextgen-reborn");
+   public static File FOLDER = new File(FMLPaths.GAMEDIR.get().toFile(), "Southside-nextgen-reborn");
    public static Southside INSTANCE;
    public static Gson GSON = new GsonBuilder().setPrettyPrinting().create();
    @SerializedName("eventBus")
@@ -112,10 +121,12 @@ public class Southside implements ClientModInitializer, IMinecraft {
       return this.friendManager;
    }
 
-   public void onInitializeClient() {
+   private void onClientSetup(FMLClientSetupEvent event) {
       info("Loading Southside");
       AntiNick.register();
-      HiddenItemsKit.performAction();
+      CustomParticleRenderer.register();
+      RainDropEffect.register();
+      SkyblockPreviewWorld.register();
    }
 
    public StickerManager getStickerManager() {
@@ -162,11 +173,11 @@ public class Southside implements ClientModInitializer, IMinecraft {
    }
 
    private void performActionAlt() {
-      GlShader glShader = ShaderFactory.getGlShader(Identifier.of("southside", "g/pos_color.vert"), "v_pos_color", ShaderType.VERTEX);
-      GlShader glShader2 = ShaderFactory.getGlShader(Identifier.of("southside", "g/pos_color.frag"), "f_pos_color", ShaderType.FRAGMENT);
+      GlShader glShader = ShaderFactory.getGlShader(Identifier.fromNamespaceAndPath("southside", "g/pos_color.vert"), "v_pos_color", ShaderType.VERTEX);
+      GlShader glShader2 = ShaderFactory.getGlShader(Identifier.fromNamespaceAndPath("southside", "g/pos_color.frag"), "f_pos_color", ShaderType.FRAGMENT);
       ShaderProgram shaderProgram = ShaderFactory.getShaderProgram(glShader, glShader2);
-      BoxMeshRenderer.renderMesh = new Mesh(shaderProgram, VertexFormats.POSITION_COLOR, DrawMode.TRIANGLES);
-      BoxMeshRenderer.renderMeshValue = new Mesh(shaderProgram, VertexFormats.POSITION_COLOR, DrawMode.DEBUG_LINES);
+      BoxMeshRenderer.renderMesh = new Mesh(shaderProgram, DefaultVertexFormat.POSITION_COLOR, Mode.TRIANGLES);
+      BoxMeshRenderer.renderMeshValue = new Mesh(shaderProgram, DefaultVertexFormat.POSITION_COLOR, Mode.DEBUG_LINES);
       NanoVGContext.timestamp = NanoVGGL3.nvgCreate(3);
       NanoVG.nvgShapeAntiAlias(NanoVGContext.timestamp, true);
       GL.createCapabilities();
@@ -205,11 +216,15 @@ public class Southside implements ClientModInitializer, IMinecraft {
       return this.initialized;
    }
 
-   public Southside() {
+   public Southside(IEventBus modEventBus, ModContainer modContainer) {
       INSTANCE = this;
       if (!FOLDER.exists()) {
          FOLDER.mkdirs();
       }
+
+      modEventBus.addListener(SouthsideSounds::onRegister);
+      modEventBus.addListener(HiddenItemsKit::onRegister);
+      modEventBus.addListener(this::onClientSetup);
    }
 
    public void setInitialized(boolean flag) {

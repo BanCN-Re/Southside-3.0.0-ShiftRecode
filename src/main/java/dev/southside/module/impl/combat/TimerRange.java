@@ -9,9 +9,9 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.utils.TimerSpeedManager;
+import net.minecraft.world.entity.player.Player;
 import dev.southside.utils.EntityTargetUtils;
 import dev.southside.utils.NumberValue;
-import net.minecraft.entity.player.PlayerEntity;
 
 public class TimerRange extends Module {
    @SerializedName("range")
@@ -29,23 +29,23 @@ public class TimerRange extends Module {
    @SerializedName("phase")
    private TimerRange.Mode phase = TimerRange.Mode.OUTSIDE_RANGE;
    @SerializedName("target")
-   private PlayerEntity target;
+   private Player target;
 
    public TimerRange() {
       super(Category.Combat, "TimerRange", "Boost timer when enemies enter range");
    }
 
-   public PlayerEntity searchTargets() {
+   public Player searchTargets() {
       if (KillAura.target != null
          && Module.mc.player.distanceTo(KillAura.target) < ((Number)this.range.getValue()).floatValue()
-         && KillAura.target instanceof PlayerEntity) {
-         return (PlayerEntity)KillAura.target;
+         && KillAura.target instanceof Player) {
+         return (Player)KillAura.target;
       }
 
       double max_value = Double.MAX_VALUE;
-      PlayerEntity player = null;
+      Player player = null;
 
-      for (PlayerEntity player2 : Module.mc.world.getPlayers()) {
+      for (Player player2 : Module.mc.level.players()) {
          if (player2 != Module.mc.player && EntityTargetUtils.isLivingEntity(player2)) {
             double dist = Module.mc.player.distanceTo(player2);
             if (dist <= ((Number)this.range.getValue()).floatValue() && dist < max_value) {
@@ -67,8 +67,8 @@ public class TimerRange extends Module {
 
    @EventTarget
    public void onState(StateEvent stateEvent) {
-      if (stateEvent.getState() != Stage.POST && Module.mc.world != null && Module.mc.player != null) {
-         if ((Boolean)this.onlyGround.getValue() && !Module.mc.player.isOnGround()) {
+      if (stateEvent.getState() != Stage.POST && Module.mc.level != null && Module.mc.player != null) {
+         if ((Boolean)this.onlyGround.getValue() && !Module.mc.player.onGround()) {
             TimerSpeedManager.setTimerSpeed(1.0F);
          } else if ((Boolean)this.notOnEat.getValue() && Module.mc.player.isUsingItem()) {
             TimerSpeedManager.setTimerSpeed(1.0F);

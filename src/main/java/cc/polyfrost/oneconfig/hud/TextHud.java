@@ -14,7 +14,7 @@ import dev.southside.utils.OneConfigPlatform;
 import dev.southside.utils.ModeValue;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 
 public abstract class TextHud extends BasicHud {
    public transient List<String> lines = new ArrayList<>();
@@ -56,7 +56,7 @@ public abstract class TextHud extends BasicHud {
    }
 
    @Override
-   public void draw(DrawContext context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
+   public void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
       if (this.lines != null && this.lines.size() != 0) {
          float f4 = f2;
 

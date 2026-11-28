@@ -54,14 +54,14 @@ public class Timer extends Module {
 
    @EventTarget
    public void onState(StateEvent stateEvent) {
-      if (mc2.player != null && mc2.world != null) {
+      if (mc2.player != null && mc2.level != null) {
          if (stateEvent.getState() == Stage.PRE) {
-            boolean flag = Module.mc.options.forwardKey.isPressed()
-               || Module.mc.options.backKey.isPressed()
-               || Module.mc.options.leftKey.isPressed()
-               || Module.mc.options.rightKey.isPressed();
-            boolean isOnGround = Module.mc.player.isOnGround();
-            if (GLFW.glfwGetMouseButton(Module.mc.getWindow().getHandle(), 3) == 1 && this.balance > 0.1F) {
+            boolean flag = Module.mc.options.keyUp.isDown()
+               || Module.mc.options.keyDown.isDown()
+               || Module.mc.options.keyLeft.isDown()
+               || Module.mc.options.keyRight.isDown();
+            boolean isOnGround = Module.mc.player.onGround();
+            if (GLFW.glfwGetMouseButton(Module.mc.getWindow().getWindow(), 3) == 1 && this.balance > 0.1F) {
                float f = ((Number)this.timerSpeed.getValue()).floatValue();
                if (this.balance >= f - 1.0F) {
                   TimerSpeedManager.setTimerSpeed(f);

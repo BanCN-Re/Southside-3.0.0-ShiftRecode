@@ -23,17 +23,15 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.zip.DataFormatException;
 import java.util.zip.Inflater;
-import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.PacketByteBuf;
-import net.minecraft.network.packet.CustomPayload.Id;
-import net.minecraft.text.Text;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.player.Player;
 
 public class AntiNick extends Module {
-   public static final Identifier S2CEVENT_ID = Identifier.of("heypixel", "s2cevent");
+   public static final Identifier S2CEVENT_ID = Identifier.fromNamespaceAndPath("heypixel", "s2cevent");
    private static final Map<String, String> stringMap = new ConcurrentHashMap<>();
    @SerializedName("decoders")
    private final List<Function<byte[], String>> decoders = List.of(
@@ -45,11 +43,11 @@ public class AntiNick extends Module {
    }
 
    public static void register() {
-      PayloadTypeRegistry.playS2C().register(new Id(S2CEVENT_ID), CustomPayloadHelper.Class8710Impl.getPacketCodec(S2CEVENT_ID));
+      CustomPayloadHelper.performAction(S2CEVENT_ID);
    }
 
-   public static boolean isValidTarget(PlayerEntity player) {
-      return player != null && matches(player.getGameProfile().getName());
+   public static boolean isValidTarget(Player player) {
+      return player != null && matches(player.getGameProfile().name());
    }
 
    public static boolean matches(String text) {
@@ -60,8 +58,8 @@ public class AntiNick extends Module {
       return text == null ? null : stringMap.get(text);
    }
 
-   public static String formatText(PlayerEntity player) {
-      return player == null ? null : stringMap.get(player.getGameProfile().getName());
+   public static String formatText(Player player) {
+      return player == null ? null : stringMap.get(player.getGameProfile().name());
    }
 
    private static boolean isValidEx() {
@@ -81,13 +79,13 @@ public class AntiNick extends Module {
 
    @EventTarget
    public void onState(StateEvent stateEvent) {
-      ClientPlayNetworkHandler networkHandler = mc2.getNetworkHandler();
+      ClientPacketListener networkHandler = mc2.getConnection();
       if (stateEvent.state == Stage.PRE && networkHandler != null && !stringMap.isEmpty()) {
-         for (PlayerListEntry playerListEntry : networkHandler.getPlayerList()) {
-            String name = playerListEntry.getProfile().getName();
+         for (PlayerInfo playerListEntry : networkHandler.getOnlinePlayers()) {
+            String name = playerListEntry.getProfile().name();
             String text = stringMap.get(name);
             if (text != null) {
-               playerListEntry.setDisplayName(Text.literal("§d[Nick] §f| " + name + " §b(" + text + ")§r"));
+               playerListEntry.setTabListDisplayName(Component.literal("§d[Nick] §f| " + name + " §b(" + text + ")§r"));
             }
          }
       }
@@ -96,7 +94,7 @@ public class AntiNick extends Module {
    @EventTarget
    public void onCustomPayload(CustomPayloadEvent customPayloadEvent) {
       if (customPayloadEvent.customPayload instanceof CustomPayloadHelper.Class8710Impl class8710Impl && S2CEVENT_ID.equals(class8710Impl.channel)) {
-         PacketByteBuf data = class8710Impl.data;
+         FriendlyByteBuf data = class8710Impl.data;
          byte[] bytes = new byte[data.readableBytes()];
          data.getBytes(data.readerIndex(), bytes);
          this.performAction(bytes);
@@ -141,14 +139,14 @@ public class AntiNick extends Module {
    }
 
    private void applyTextAlt(String text, String text2) {
-      ClientPlayNetworkHandler networkHandler = mc2.getNetworkHandler();
+      ClientPacketListener networkHandler = mc2.getConnection();
       if (networkHandler != null) {
          String text3 = text2.replace("-", "");
 
-         for (PlayerListEntry playerListEntry : networkHandler.getPlayerList()) {
-            UUID id = playerListEntry.getProfile().getId();
+         for (PlayerInfo playerListEntry : networkHandler.getOnlinePlayers()) {
+            UUID id = playerListEntry.getProfile().id();
             if (id != null && id.toString().replace("-", "").equalsIgnoreCase(text3)) {
-               String name = playerListEntry.getProfile().getName();
+               String name = playerListEntry.getProfile().name();
                if (name != null && !name.equals(text)) {
                   stringMap.putIfAbsent(name, text);
                }

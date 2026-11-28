@@ -34,9 +34,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.entity.Entity;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.world.entity.Entity;
 
 public class TargetHUD extends Module {
    @SerializedName("mode")
@@ -73,8 +73,8 @@ public class TargetHUD extends Module {
    }
 
    private void updateEntity(Entity entity) {
-      if (entity instanceof AbstractClientPlayerEntity player) {
-         UUID uuid = player.getUuid();
+      if (entity instanceof AbstractClientPlayer player) {
+         UUID uuid = player.getUUID();
          TargetHUD.Inner2 inner2 = this.targets.computeIfAbsent(uuid, uuid2 -> new TargetHUD.Inner2(player));
          inner2.performAction(player);
       }
@@ -128,7 +128,7 @@ public class TargetHUD extends Module {
       }
 
       @Override
-      public void draw(DrawContext context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
+      public void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
          TargetHUD.Mode mode = TargetHUD.this.getMode();
          List list = TargetHUD.this.collectItems();
          NanoVGHelper.INSTANCE.performAction(true, l -> this.draw(l, list, mode, f, f2, f3));
@@ -176,11 +176,11 @@ public class TargetHUD extends Module {
          }
       }
 
-      private void render(DrawContext context, List<TargetHUD.Inner2> list, TargetHUD.Mode mode, float f, float f2, float f3) {
+      private void render(GuiGraphics context, List<TargetHUD.Inner2> list, TargetHUD.Mode mode, float f, float f2, float f3) {
          float f4 = mode.isValid() ? f - 5.0F * f3 : f;
          int n = mode == TargetHUD.Mode.SIMPLE ? (int)(f + mode.width * f3) : WindowMetrics.getScaledWidth();
          int n2 = mode == TargetHUD.Mode.SIMPLE ? (int)(f2 + 999.0F) : WindowMetrics.getScaledHeight();
-         context.getMatrices().push();
+         context.pose().pushMatrix();
 
          try {
             context.enableScissor((int)f4, (int)f2, n, n2);
@@ -193,7 +193,7 @@ public class TargetHUD extends Module {
                context.disableScissor();
             }
          } finally {
-            context.getMatrices().pop();
+            context.pose().popMatrix();
          }
       }
 
@@ -210,7 +210,7 @@ public class TargetHUD extends Module {
 
    private static final class Inner2 {
       @SerializedName("player")
-      public AbstractClientPlayerEntity player;
+      public AbstractClientPlayer player;
       @SerializedName("lastUpdate")
       public final NanoTimer lastUpdate = new NanoTimer();
       @SerializedName("vanilla")
@@ -232,7 +232,7 @@ public class TargetHUD extends Module {
       @SerializedName("simple")
       private final TargetHudSimple simple;
 
-      public Inner2(AbstractClientPlayerEntity player2) {
+      public Inner2(AbstractClientPlayer player2) {
          this.vanilla = new TargetHudCard(player2);
          this.retro = new TargetHudModern(player2);
          this.modernVanilla = new TargetHudRounded(player2);
@@ -244,7 +244,7 @@ public class TargetHUD extends Module {
          this.simple = new TargetHudSimple(player2);
       }
 
-      public void performAction(AbstractClientPlayerEntity player2) {
+      public void performAction(AbstractClientPlayer player2) {
          this.player = player2;
          this.vanilla.player = player2;
          this.retro.player = player2;
@@ -303,7 +303,7 @@ public class TargetHUD extends Module {
          }
       }
 
-      public void performAction(TargetHUD.Mode mode, DrawContext context, float f, float f2, float f3) {
+      public void performAction(TargetHUD.Mode mode, GuiGraphics context, float f, float f2, float f3) {
          switch (mode) {
             case VANILLA:
                this.vanilla.performAction(f, f2, f3);

@@ -1,25 +1,25 @@
 package dev.southside.mixin.render;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.Southside;
 import dev.southside.event.events.TransformationEvent;
-import net.minecraft.client.render.model.json.Transformation;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.block.model.ItemTransform;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(Transformation.class)
+@Mixin(ItemTransform.class)
 public abstract class MixinTransformation {
    @Inject(
-      method = "Lnet/minecraft/client/render/model/json/Transformation;apply(ZLnet/minecraft/client/util/math/MatrixStack;)V",
+      method = "apply(ZLcom/mojang/blaze3d/vertex/PoseStack;)V",
       at = @At("HEAD"),
       cancellable = true
    )
-   private void onApplyHead(boolean flag, MatrixStack matrices, CallbackInfo ci) {
+   private void onApplyHead(boolean flag, PoseStack matrices, CallbackInfo ci) {
       TransformationEvent transformationEvent = (TransformationEvent)Southside.INSTANCE
          .getEventBus()
-         .postCancellableEvent(TransformationEvent.getTransformationEvent((Transformation)(Object)this, flag, matrices));
+         .postCancellableEvent(TransformationEvent.getTransformationEvent((ItemTransform)(Object)this, flag, matrices));
       if (transformationEvent.isCancelled()) {
          ci.cancel();
       }

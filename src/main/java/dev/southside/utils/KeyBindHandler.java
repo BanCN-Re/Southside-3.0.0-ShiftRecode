@@ -1,16 +1,16 @@
 package dev.southside.utils;
 
 import com.google.gson.annotations.SerializedName;
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.InputConstants.Key;
+import com.mojang.blaze3d.platform.InputConstants.Type;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ButtonEvent;
 import dev.southside.event.events.KeyCodeEvent;
 import java.lang.reflect.Field;
 import java.util.concurrent.ConcurrentHashMap;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.client.util.InputUtil.Key;
-import net.minecraft.client.util.InputUtil.Type;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
 import org.lwjgl.glfw.GLFW;
 
 public class KeyBindHandler {
@@ -18,14 +18,14 @@ public class KeyBindHandler {
    @SerializedName("keyBinds")
    private final ConcurrentHashMap<KeyBindHandler.Inner, OneKeyBind> keyBinds = new ConcurrentHashMap<>();
 
-   public static boolean isValid(KeyBinding keyBinding) {
-      Key key = InputUtil.fromTranslationKey(keyBinding.getBoundKeyTranslationKey());
-      long handle = MinecraftClient.getInstance().getWindow().getHandle();
-      int code = key.getCode();
-      if (key.getCategory() == Type.MOUSE) {
+   public static boolean isValid(KeyMapping keyBinding) {
+      Key key = InputConstants.getKey(keyBinding.saveString());
+      long handle = Minecraft.getInstance().getWindow().getWindow();
+      int code = key.getValue();
+      if (key.getType() == Type.MOUSE) {
          return code >= 0 && code <= 7 && GLFW.glfwGetMouseButton(handle, code) == 1;
       } else {
-         return key.getCategory() != Type.KEYSYM ? keyBinding.isPressed() : code >= 32 && code <= 348 && GLFW.glfwGetKey(handle, code) == 1;
+         return key.getType() != Type.KEYSYM ? keyBinding.isDown() : code >= 32 && code <= 348 && GLFW.glfwGetKey(handle, code) == 1;
       }
    }
 

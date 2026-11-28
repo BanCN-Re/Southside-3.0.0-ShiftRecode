@@ -3,7 +3,7 @@ package dev.southside.utils;
 import com.google.gson.annotations.SerializedName;
 import dev.southside.gui.CustomScreen;
 import dev.southside.render.UIMatrixStack;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 import org.jetbrains.annotations.NotNull;
 
 public abstract class OneConfigScreen extends CustomScreen implements IPauseControlScreen, IBlurScreen {
@@ -26,7 +26,7 @@ public abstract class OneConfigScreen extends CustomScreen implements IPauseCont
    }
 
    @Override
-   public final void renderAll(@NotNull UIMatrixStack matrices, DrawContext context, int n, int n2, float f) {
+   public final void renderAll(@NotNull UIMatrixStack matrices, GuiGraphics context, int n, int n2, float f) {
       super.renderAll(matrices, context, n, n2, f);
       if (this.useMinecraftScale) {
          this.inputHandler.performAction(WindowMetrics.getScaleFactor(), WindowMetrics.getScaleFactor());
@@ -52,7 +52,7 @@ public abstract class OneConfigScreen extends CustomScreen implements IPauseCont
    }
 
    @Override
-   public boolean shouldPause() {
+   public boolean isPauseScreen() {
       return false;
    }
 }

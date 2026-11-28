@@ -3,22 +3,22 @@ package dev.southside.utils;
 import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.misc.SlotIndexRecord;
 import java.util.function.Predicate;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.AttributeModifiersComponent;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.BowItem;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.SwordItem;
-import net.minecraft.item.TridentItem;
-import net.minecraft.screen.ScreenHandler;
-import net.minecraft.screen.slot.SlotActionType;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.TridentItem;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.enchantment.Enchantments;
 
 public class ItemScoreUtils {
    private static final ItemScoreUtils.Inner INNER = new ItemScoreUtils.Inner();
@@ -28,7 +28,7 @@ public class ItemScoreUtils {
    }
 
    public static void clickSlot(int n, int n2) {
-      IMinecraft.mc.interactionManager.clickSlot(IMinecraft.mc.player.currentScreenHandler.syncId, n, n2, SlotActionType.SWAP, IMinecraft.mc.player);
+      IMinecraft.mc.gameMode.handleInventoryMouseClick(IMinecraft.mc.player.containerMenu.containerId, n, n2, ClickType.SWAP, IMinecraft.mc.player);
    }
 
    public static boolean isValidItem(ItemStack stack) {
@@ -36,15 +36,15 @@ public class ItemScoreUtils {
    }
 
    public static double computeDouble(ItemStack stack) {
-      return stack.getItem() instanceof BowItem && stack.hasEnchantments() ? EnchantmentUtils.computeInt(Enchantments.POWER, stack) : 0.0;
+      return stack.getItem() instanceof BowItem && stack.isEnchanted() ? EnchantmentUtils.computeInt(Enchantments.POWER, stack) : 0.0;
    }
 
    public static double computeDoubleEx(ItemStack stack) {
-      return stack.getItem() instanceof CrossbowItem && stack.hasEnchantments() ? EnchantmentUtils.computeInt(Enchantments.POWER, stack) : 0.0;
+      return stack.getItem() instanceof CrossbowItem && stack.isEnchanted() ? EnchantmentUtils.computeInt(Enchantments.POWER, stack) : 0.0;
    }
 
-   public static boolean isValid(PlayerInventory inventory) {
-      for (ItemStack stack : inventory.main) {
+   public static boolean isValid(Inventory inventory) {
+      for (ItemStack stack : inventory.items) {
          if (stack.isEmpty()) {
             return false;
          }
@@ -53,7 +53,7 @@ public class ItemScoreUtils {
       return true;
    }
 
-   public static boolean isValid(ScreenHandler handler, ItemStack stack, boolean flag) {
+   public static boolean isValid(AbstractContainerMenu handler, ItemStack stack, boolean flag) {
       short s = 16246;
       double d = computeDoubleAlt(stack);
       double d2 = 0.0;
@@ -61,7 +61,7 @@ public class ItemScoreUtils {
       long l = 1121587647071470731L;
 
       for (int i = 9; i < 45; i++) {
-         ItemStack stack2 = handler.getSlot(i).getStack();
+         ItemStack stack2 = handler.getSlot(i).getItem();
          if (isEmpty(stack2)) {
             d = computeDoubleAlt(stack2);
             if (d > d2) {
@@ -75,7 +75,7 @@ public class ItemScoreUtils {
          double d3 = 0.0;
 
          for (int j = 0; j < 36; j++) {
-            ItemStack stack3 = IMinecraft.mc.player.getInventory().getStack(j);
+            ItemStack stack3 = IMinecraft.mc.player.getInventory().getItem(j);
             if (isEmpty(stack3)) {
                d = computeDoubleAlt(stack3);
                if (d > d3) {
@@ -95,13 +95,13 @@ public class ItemScoreUtils {
    }
 
    private static double computeDoubleAlt(ItemStack stack) {
-      double d = IMinecraft.mc.player.getAttributes().hasAttribute(EntityAttributes.ATTACK_DAMAGE)
-         ? IMinecraft.mc.player.getAttributeBaseValue(EntityAttributes.ATTACK_DAMAGE)
+      double d = IMinecraft.mc.player.getAttributes().hasAttribute(Attributes.ATTACK_DAMAGE)
+         ? IMinecraft.mc.player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE)
          : 0.0;
-      AttributeModifiersComponent orDefault = (AttributeModifiersComponent)stack.getOrDefault(
-         DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT
+      ItemAttributeModifiers orDefault = (ItemAttributeModifiers)stack.getOrDefault(
+         DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY
       );
-      double d2 = orDefault.applyOperations(d, EquipmentSlot.MAINHAND);
+      double d2 = orDefault.compute(d, EquipmentSlot.MAINHAND);
       int n = EnchantmentUtils.computeInt(Enchantments.SHARPNESS, stack);
       if (n > 0) {
          d2 += 1.0 + (n - 1) * 0.5;
@@ -119,7 +119,7 @@ public class ItemScoreUtils {
       int n3 = 0;
 
       for (int i = 0; i <= n; i++) {
-         ItemStack stack = IMinecraft.mc.player.getInventory().getStack(i);
+         ItemStack stack = IMinecraft.mc.player.getInventory().getItem(i);
          if (predicate.test(stack)) {
             if (n2 == -1) {
                n2 = i;
@@ -143,7 +143,7 @@ public class ItemScoreUtils {
    }
 
    public static SlotIndexRecord getSlotIndexRecord(Predicate<ItemStack> predicate) {
-      return IMinecraft.mc.player == null ? new SlotIndexRecord(0, 0) : getSlotIndexRecord(predicate, IMinecraft.mc.player.getInventory().size());
+      return IMinecraft.mc.player == null ? new SlotIndexRecord(0, 0) : getSlotIndexRecord(predicate, IMinecraft.mc.player.getInventory().getContainerSize());
    }
 
    public static SlotIndexRecord getSlotIndexRecord(Item... itemArray) {
@@ -151,7 +151,7 @@ public class ItemScoreUtils {
    }
 
    public static ItemScoreUtils.Inner getInner() {
-      INNER.slotActionType = SlotActionType.PICKUP;
+      INNER.slotActionType = ClickType.PICKUP;
       return INNER;
    }
 
@@ -171,7 +171,7 @@ public class ItemScoreUtils {
 
    public static class Inner {
       @SerializedName("slotActionType")
-      public SlotActionType slotActionType;
+      public ClickType slotActionType;
       @SerializedName("clickBothSlots")
       public boolean clickBothSlots;
       @SerializedName("primarySlot")
@@ -212,13 +212,13 @@ public class ItemScoreUtils {
 
       public void clickSlot(int n) {
          IMinecraft.mc
-            .interactionManager
-            .clickSlot(IMinecraft.mc.player.currentScreenHandler.syncId, n, this.button, this.slotActionType, IMinecraft.mc.player);
+            .gameMode
+            .handleInventoryMouseClick(IMinecraft.mc.player.containerMenu.containerId, n, this.button, this.slotActionType, IMinecraft.mc.player);
       }
 
       public void performAction() {
-         boolean isEmpty = IMinecraft.mc.player.currentScreenHandler.getCursorStack().isEmpty();
-         if (this.slotActionType == SlotActionType.SWAP) {
+         boolean isEmpty = IMinecraft.mc.player.containerMenu.getCarried().isEmpty();
+         if (this.slotActionType == ClickType.SWAP) {
             this.button = this.primarySlot;
             this.primarySlot = this.secondarySlot;
          }
@@ -230,7 +230,7 @@ public class ItemScoreUtils {
             }
          }
 
-         SlotActionType slotActionType2 = this.slotActionType;
+         ClickType slotActionType2 = this.slotActionType;
          boolean clickBothSlots2 = this.clickBothSlots;
          int primarySlot2 = this.primarySlot;
          int secondarySlot2 = this.secondarySlot;
@@ -241,11 +241,11 @@ public class ItemScoreUtils {
          this.button = 0;
          if (!this.clickInProgress
             && isEmpty
-            && slotActionType2 == SlotActionType.PICKUP
+            && slotActionType2 == ClickType.PICKUP
             && clickBothSlots2
             && primarySlot2 != -1
             && secondarySlot2 != -1
-            && !IMinecraft.mc.player.currentScreenHandler.getCursorStack().isEmpty()) {
+            && !IMinecraft.mc.player.containerMenu.getCarried().isEmpty()) {
             this.clickInProgress = true;
             ItemScoreUtils.getInner().onKeyTypedAlt(primarySlot2);
             this.clickInProgress = false;

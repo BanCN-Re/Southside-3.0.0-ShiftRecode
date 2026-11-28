@@ -1,14 +1,20 @@
-#version 150
+#version 330
 
 uniform sampler2D InSampler;
 
-in vec2 texCoord;
-in vec2 sampleStep;
+layout(std140) uniform SamplerInfo {
+    vec2 OutSize;
+    vec2 InSize;
+};
 
-uniform vec2 InSize;
-uniform float Radius;
-uniform float RadiusMultiplier;
-uniform float SampleRate;
+layout(std140) uniform BlurConfig {
+    vec2 BlurDir;
+    float Radius;
+    float RadiusMultiplier;
+    float SampleRate;
+};
+
+in vec2 texCoord;
 
 out vec4 fragColor;
 
@@ -16,12 +22,13 @@ float gaussianWeight(float distance, float invTwoSigmaSq) {
     return exp(-distance * distance * invTwoSigmaSq);
 }
 
-vec4 sampleLinear(float offset, vec2 uvMin, vec2 uvMax) {
+vec4 sampleLinear(float offset, vec2 uvMin, vec2 uvMax, vec2 sampleStep) {
     vec2 uv = clamp(texCoord + sampleStep * offset, uvMin, uvMax);
     return texture(InSampler, uv);
 }
 
 void main() {
+    vec2 sampleStep = (1.0 / InSize) * BlurDir;
     float actualRadius = max(1.0, Radius * RadiusMultiplier);
     float stride = max(1.0, SampleRate);
 
@@ -32,7 +39,7 @@ void main() {
     vec2 uvMin = halfTexel;
     vec2 uvMax = vec2(1.0) - halfTexel;
 
-    vec4 blur = sampleLinear(0.0, uvMin, uvMax);
+    vec4 blur = sampleLinear(0.0, uvMin, uvMax, sampleStep);
     float wsum = 1.0;
 
     for (float start = 0.0; start < actualRadius; start += stride) {
@@ -45,10 +52,9 @@ void main() {
         float mainOffset = start + width * 0.5;
         float wMain = gaussianWeight(mainOffset, invTwoSigmaSq) * width;
 
-        blur += sampleLinear(mainOffset, uvMin, uvMax) * wMain;
-        blur += sampleLinear(-mainOffset, uvMin, uvMax) * wMain;
+        blur += sampleLinear(mainOffset, uvMin, uvMax, sampleStep) * wMain;
+        blur += sampleLinear(-mainOffset, uvMin, uvMax, sampleStep) * wMain;
         wsum += 2.0 * wMain;
-
     }
 
     fragColor = vec4(blur.rgb / max(wsum, 1e-4), 1.0);

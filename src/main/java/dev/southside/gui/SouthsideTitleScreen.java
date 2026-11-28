@@ -2,21 +2,21 @@ package dev.southside.gui;
 
 import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.IASCompat;
-import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerScreen;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerWarningScreen;
-import net.minecraft.client.gui.screen.option.OptionsScreen;
-import net.minecraft.client.gui.screen.world.SelectWorldScreen;
-import net.minecraft.client.gui.widget.ButtonWidget;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
+import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
+import net.minecraft.client.gui.screens.options.OptionsScreen;
+import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import net.minecraft.network.chat.Component;
+import net.neoforged.fml.ModList;
 
 public final class SouthsideTitleScreen extends Screen {
    @SerializedName("contentTop")
    private int contentTop;
 
    public SouthsideTitleScreen() {
-      super(Text.literal("Southside"));
+      super(Component.literal("Southside"));
    }
 
    protected void init() {
@@ -24,34 +24,34 @@ public final class SouthsideTitleScreen extends Screen {
       int n = this.contentTop + 66;
       byte b = 34;
       int n2 = this.width - b * 2;
-      this.addDrawableChild(
-         ButtonWidget.builder(Text.translatable("menu.singleplayer"), buttonWidget -> this.client.setScreen(new SelectWorldScreen(this)))
-            .dimensions(b, n, n2, 32)
+      this.addRenderableWidget(
+         Button.builder(Component.translatable("menu.singleplayer"), buttonWidget -> this.minecraft.setScreen(new SelectWorldScreen(this)))
+            .bounds(b, n, n2, 32)
             .build()
       );
-      this.addDrawableChild(
-         ButtonWidget.builder(
-               Text.translatable("menu.multiplayer"),
-               buttonWidget2 -> this.client
-                  .setScreen((Screen)(this.client.options.skipMultiplayerWarning ? new MultiplayerScreen(this) : new MultiplayerWarningScreen(this)))
+      this.addRenderableWidget(
+         Button.builder(
+               Component.translatable("menu.multiplayer"),
+               buttonWidget2 -> this.minecraft
+                  .setScreen((Screen)(this.minecraft.options.skipMultiplayerWarning ? new JoinMultiplayerScreen(this) : new SafetyScreen(this)))
             )
-            .dimensions(b, n + 40, n2, 32)
+            .bounds(b, n + 40, n2, 32)
             .build()
       );
-      this.addDrawableChild(
-         ButtonWidget.builder(Text.translatable("menu.options"), buttonWidget3 -> this.client.setScreen(new OptionsScreen(this, this.client.options)))
-            .dimensions(b, n + 80, n2, 32)
+      this.addRenderableWidget(
+         Button.builder(Component.translatable("menu.options"), buttonWidget3 -> this.minecraft.setScreen(new OptionsScreen(this, this.minecraft.options)))
+            .bounds(b, n + 80, n2, 32)
             .build()
       );
       int n3 = n + 120;
-      if (FabricLoader.getInstance().isModLoaded("ias")) {
-         this.addDrawableChild(
-            ButtonWidget.builder(Text.literal("账号管理"), buttonWidget4 -> this.client.setScreen(IASCompat.getScreen(this))).dimensions(b, n3, n2, 32).build()
+      if (ModList.get().isLoaded("ias")) {
+         this.addRenderableWidget(
+            Button.builder(Component.literal("账号管理"), buttonWidget4 -> this.minecraft.setScreen(IASCompat.getScreen(this))).bounds(b, n3, n2, 32).build()
          );
          n3 += 40;
       }
 
-      this.addDrawableChild(ButtonWidget.builder(Text.translatable("menu.quit"), buttonWidget5 -> this.client.scheduleStop()).dimensions(b, n3, n2, 32).build());
+      this.addRenderableWidget(Button.builder(Component.translatable("menu.quit"), buttonWidget5 -> this.minecraft.stop()).bounds(b, n3, n2, 32).build());
    }
 
    public boolean shouldCloseOnEsc() {

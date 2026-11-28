@@ -1,7 +1,7 @@
 package dev.southside.utils;
 
 import com.google.gson.annotations.SerializedName;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.phys.Vec3;
 
 public final class Rotation {
    @SerializedName("yaw")
@@ -9,9 +9,9 @@ public final class Rotation {
    @SerializedName("pitch")
    public float pitch;
    @SerializedName("targetPosition")
-   public Vec3d targetPosition;
+   public Vec3 targetPosition;
    @SerializedName("sourcePosition")
-   public Vec3d sourcePosition;
+   public Vec3 sourcePosition;
 
    public void setProgress(float f) {
       float f2 = f * 0.6F + 0.2F;
@@ -32,18 +32,18 @@ public final class Rotation {
       return this.yaw;
    }
 
-   public Rotation(float f, float f2, Vec3d vec, Vec3d vec2) {
+   public Rotation(float f, float f2, Vec3 vec, Vec3 vec2) {
       this.yaw = f;
       this.pitch = f2;
       this.targetPosition = vec;
       this.sourcePosition = vec2;
    }
 
-   public Vec3d getSourcePosition() {
+   public Vec3 getSourcePosition() {
       return this.sourcePosition;
    }
 
-   public void setTargetPosition(Vec3d vec) {
+   public void setTargetPosition(Vec3 vec) {
       this.targetPosition = vec;
    }
 
@@ -52,7 +52,7 @@ public final class Rotation {
       this.pitch = y;
    }
 
-   public Vec3d getTargetPosition() {
+   public Vec3 getTargetPosition() {
       return this.targetPosition;
    }
 
@@ -60,7 +60,7 @@ public final class Rotation {
       this.pitch = f;
    }
 
-   public void setSourcePosition(Vec3d vec) {
+   public void setSourcePosition(Vec3 vec) {
       this.sourcePosition = vec;
    }
 }

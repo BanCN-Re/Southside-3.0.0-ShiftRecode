@@ -11,11 +11,11 @@ import dev.southside.utils.BoxMeshRenderer;
 import dev.southside.utils.NumberValue;
 import dev.southside.utils.ModeValue;
 import java.awt.Color;
-import net.minecraft.block.Block;
-import net.minecraft.item.BlockItem;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.BlockPos.Mutable;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.BlockPos.MutableBlockPos;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.phys.AABB;
 
 public class ItemHighlight extends Module {
    @SerializedName("mode")
@@ -33,21 +33,21 @@ public class ItemHighlight extends Module {
 
    @EventTarget
    public void onCamera(CameraEvent cameraEvent) {
-      if (mc2.player != null && mc2.world != null && mc2.player.getMainHandStack().getItem() instanceof BlockItem blockItem) {
+      if (mc2.player != null && mc2.level != null && mc2.player.getMainHandItem().getItem() instanceof BlockItem blockItem) {
          Block block = blockItem.getBlock();
-         BlockPos blockPos = mc2.player.getBlockPos();
+         BlockPos blockPos = mc2.player.blockPosition();
          int n = ((Number)this.radius.getValue()).intValue();
          String displayTextAlt = this.mode.getDisplayTextAlt();
          Color color = "Lines".equals(displayTextAlt) ? null : ((OneColor)this.colorSides.getValue()).blendColor();
          Color color2 = "Sides".equals(displayTextAlt) ? null : ((OneColor)this.colorLine.getValue()).blendColor();
-         Mutable mutablePos = new Mutable();
+         MutableBlockPos mutablePos = new MutableBlockPos();
 
          for (int i = blockPos.getX() - n; i <= blockPos.getX() + n; i++) {
             for (int j = blockPos.getY() - n; j <= blockPos.getY() + n; j++) {
                for (int k = blockPos.getZ() - n; k <= blockPos.getZ() + n; k++) {
                   mutablePos.set(i, j, k);
-                  if (mc2.world.getBlockState(mutablePos).getBlock() == block) {
-                     Box box = new Box(mutablePos);
+                  if (mc2.level.getBlockState(mutablePos).getBlock() == block) {
+                     AABB box = new AABB(mutablePos);
                      if (color != null) {
                         BoxMeshRenderer.renderBoxEx(box, color);
                      }

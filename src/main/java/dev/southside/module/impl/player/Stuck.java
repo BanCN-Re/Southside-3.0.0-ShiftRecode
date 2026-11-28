@@ -9,9 +9,9 @@ import dev.southside.module.Module;
 import dev.southside.module.impl.world.Scaffold;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.utils.PacketUtils;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action;
 import dev.southside.utils.MovementFreezeManager;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode;
 
 public class Stuck extends Module {
    @SerializedName("disableScaffold")
@@ -36,13 +36,13 @@ public class Stuck extends Module {
 
    @EventTarget
    public void onClientPlayerEntity(ClientPlayerEntityEvent clientPlayerEntityEvent) {
-      if (mc2.player != null && mc2.world != null) {
+      if (mc2.player != null && mc2.level != null) {
          int noPositionMoveTicks = PacketUtils.noPositionMoveTicks;
          if ((Boolean)this.infinite.getValue() && noPositionMoveTicks % 60 == 0) {
-            mc2.getNetworkHandler().sendPacket(new ClientCommandC2SPacket(mc2.player, Mode.START_FALL_FLYING));
+            mc2.getConnection().send(new ServerboundPlayerCommandPacket(mc2.player, Action.START_FALL_FLYING));
          }
 
-         if (((Boolean)this.infinite.getValue() || noPositionMoveTicks < 19) && !MovementFreezeManager.activeValue && mc2.player.getVelocity() != null) {
+         if (((Boolean)this.infinite.getValue() || noPositionMoveTicks < 19) && !MovementFreezeManager.activeValue && mc2.player.getDeltaMovement() != null) {
             MovementFreezeManager.performAction();
          }
       }

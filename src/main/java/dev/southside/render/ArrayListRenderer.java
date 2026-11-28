@@ -35,7 +35,7 @@ public class ArrayListRenderer implements IMinecraft {
    }
 
    public float getProgress() {
-      return this.entries.isEmpty() ? 0.0F : this.entries.getFirst().getTextWidth() / (float)mc.getWindow().getScaleFactor();
+      return this.entries.isEmpty() ? 0.0F : this.entries.getFirst().getTextWidth() / (float)mc.getWindow().getGuiScale();
    }
 
    public float getProgressEx() {
@@ -43,7 +43,7 @@ public class ArrayListRenderer implements IMinecraft {
       float[] floats = new float[1];
       nvg.performAction(true, l -> floats[0] = nvg.getTextHeight(l, 20.0F, oneConfigFont));
       return ((float)this.entries.stream().filter(inner -> inner.module.isEnabled()).count() * (floats[0] + 5.0F) + 10.0F)
-         / (float)mc.getWindow().getScaleFactor();
+         / (float)mc.getWindow().getGuiScale();
    }
 
    public void performAction(OneConfigFont font) {
@@ -58,7 +58,7 @@ public class ArrayListRenderer implements IMinecraft {
          this.entries.sort((inner2, inner3) -> Float.compare(inner3.textWidth, inner2.textWidth));
          floats[0] = nvg.getTextHeight(l, 20.0F, font);
       });
-      float f = (float)((mc.getWindow().getScaledWidth() - this.getProgress()) * mc.getWindow().getScaleFactor() - 10.0);
+      float f = (float)((mc.getWindow().getGuiScaledWidth() - this.getProgress()) * mc.getWindow().getGuiScale() - 10.0);
       float f2 = 0.0F;
 
       for (ArrayListRenderer.Inner inner4 : this.entries) {
@@ -165,7 +165,7 @@ public class ArrayListRenderer implements IMinecraft {
       }
 
       public void performAction(NanoVGHelper nvg, long l, float f) {
-         float f2 = this.entryX + this.owner.getProgress() * (float)IMinecraft.mc.getWindow().getScaleFactor() - this.textWidth;
+         float f2 = this.entryX + this.owner.getProgress() * (float)IMinecraft.mc.getWindow().getGuiScale() - this.textWidth;
          float f3 = f2 + this.textWidth / 2.0F;
          float f4 = this.entryY + (float)this.slideAnim.getCurrentValue();
          float f5 = f4 + f / 2.0F;

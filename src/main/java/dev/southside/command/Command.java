@@ -12,14 +12,14 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
-import net.minecraft.command.CommandRegistryAccess;
-import net.minecraft.command.CommandSource;
-import net.minecraft.registry.BuiltinRegistries;
+import net.minecraft.commands.CommandBuildContext;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.data.registries.VanillaRegistries;
 import org.jetbrains.annotations.NotNull;
 
 public abstract class Command implements IChatFeedback, Comparable<Command>, IMinecraft {
-   public static final CommandRegistryAccess REGISTRY_ACCESS = net.minecraft.server.command.CommandManager.createRegistryAccess(
-      BuiltinRegistries.createWrapperLookup()
+   public static final CommandBuildContext REGISTRY_ACCESS = net.minecraft.commands.Commands.createValidationContext(
+      VanillaRegistries.createLookup()
    );
    public static final int DEFAULT_INT = 1;
    @SerializedName("name")
@@ -30,7 +30,7 @@ public abstract class Command implements IChatFeedback, Comparable<Command>, IMi
    public final List<String> aliases = new ArrayList<>();
    private static Config[] configCache;
 
-   public static LiteralArgumentBuilder<CommandSource> literal(String text) {
+   public static LiteralArgumentBuilder<SharedSuggestionProvider> literal(String text) {
       return LiteralArgumentBuilder.literal(text);
    }
 
@@ -38,7 +38,7 @@ public abstract class Command implements IChatFeedback, Comparable<Command>, IMi
       return this.description;
    }
 
-   public final void performAction(CommandDispatcher<CommandSource> commandDispatcher) {
+   public final void performAction(CommandDispatcher<SharedSuggestionProvider> commandDispatcher) {
       this.register(commandDispatcher, this.name);
 
       for (String text : this.aliases) {
@@ -50,7 +50,7 @@ public abstract class Command implements IChatFeedback, Comparable<Command>, IMi
       return this.name.compareTo(other.name);
    }
 
-   public static <T> RequiredArgumentBuilder<CommandSource, T> getRequiredArgumentBuilder(String text, ArgumentType<T> argumentType) {
+   public static <T> RequiredArgumentBuilder<SharedSuggestionProvider, T> getRequiredArgumentBuilder(String text, ArgumentType<T> argumentType) {
       return RequiredArgumentBuilder.argument(text, argumentType);
    }
 
@@ -64,7 +64,7 @@ public abstract class Command implements IChatFeedback, Comparable<Command>, IMi
       return this.aliases;
    }
 
-   public void register(CommandDispatcher<CommandSource> commandDispatcher, String text) {
+   public void register(CommandDispatcher<SharedSuggestionProvider> commandDispatcher, String text) {
       LiteralArgumentBuilder literalArgumentBuilder = LiteralArgumentBuilder.literal(text);
       this.build(literalArgumentBuilder);
       commandDispatcher.register(literalArgumentBuilder);
@@ -91,7 +91,7 @@ public abstract class Command implements IChatFeedback, Comparable<Command>, IMi
       return this.name;
    }
 
-   public abstract void build(LiteralArgumentBuilder<CommandSource> literalArgumentBuilder);
+   public abstract void build(LiteralArgumentBuilder<SharedSuggestionProvider> literalArgumentBuilder);
 
    static {
       Config[] configArray = new Config[1];

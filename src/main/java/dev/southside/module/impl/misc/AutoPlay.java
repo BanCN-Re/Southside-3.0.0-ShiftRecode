@@ -25,13 +25,13 @@ import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import javax.imageio.ImageIO;
-import net.minecraft.client.option.Perspective;
-import net.minecraft.client.util.ScreenshotRecorder;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.s2c.play.TitleS2CPacket;
-import net.minecraft.text.Text;
-import net.minecraft.util.Hand;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Screenshot;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 
 public class AutoPlay extends Module {
    @SerializedName("autoScreenShot")
@@ -59,11 +59,11 @@ public class AutoPlay extends Module {
 
    @EventTarget
    public void onDirection(DirectionEvent directionEvent) {
-      if (directionEvent.getDirection() == TransferOrigin.RECEIVE && mc2.world != null && directionEvent.getPacket() instanceof TitleS2CPacket titleS2CPacket) {
-         ClientWorld world = mc2.world;
+      if (directionEvent.getDirection() == TransferOrigin.RECEIVE && mc2.level != null && directionEvent.getPacket() instanceof ClientboundSetTitleTextPacket titleS2CPacket) {
+         ClientLevel world = mc2.level;
          String string = titleS2CPacket.text().getString();
          mc2.execute(() -> {
-            if (this.isEnabled() && mc2.world == world) {
+            if (this.isEnabled() && mc2.level == world) {
                this.applyText(string);
             }
          });
@@ -74,7 +74,7 @@ public class AutoPlay extends Module {
       boolean flag = text.contains("胜利");
       if (flag && (Boolean)this.autoScreenShot.getValue()) {
          if ((Boolean)this.auto3rdPerson.getValue()) {
-            mc2.options.setPerspective(Perspective.THIRD_PERSON_FRONT);
+            mc2.options.setCameraType(CameraType.THIRD_PERSON_FRONT);
          }
 
          this.pendingScreenshot = true;
@@ -109,17 +109,17 @@ public class AutoPlay extends Module {
    }
 
    private void performActionAlt() {
-      if (mc2.interactionManager != null) {
+      if (mc2.gameMode != null) {
          for (int i = 0; i < 9; i++) {
-            ItemStack stack = mc2.player.getInventory().getStack(i);
-            if (!stack.isEmpty() && stack.getName().getString().contains("再来一局")) {
-               int selectedSlot = mc2.player.getInventory().selectedSlot;
-               mc2.player.getInventory().selectedSlot = i;
+            ItemStack stack = mc2.player.getInventory().getItem(i);
+            if (!stack.isEmpty() && stack.getHoverName().getString().contains("再来一局")) {
+               int selectedSlot = mc2.player.getInventory().selected;
+               mc2.player.getInventory().selected = i;
 
                try {
-                  mc2.interactionManager.interactItem(mc2.player, Hand.MAIN_HAND);
+                  mc2.gameMode.useItem(mc2.player, InteractionHand.MAIN_HAND);
                } finally {
-                  mc2.player.getInventory().selectedSlot = selectedSlot;
+                  mc2.player.getInventory().selected = selectedSlot;
                }
 
                applyText("Used item to join next game", Notification.iconUtil4);
@@ -133,19 +133,19 @@ public class AutoPlay extends Module {
       String text = "[AutoScreenshot]" + new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss").format(new Date()) + ".jpg";
 
       try {
-         ScreenshotRecorder.saveScreenshot(mc2.runDirectory, text, mc2.getFramebuffer(), text2 -> this.applyText(text, text2));
+         Screenshot.grab(mc2.gameDirectory, text, mc2.getMainRenderTarget(), 1, text2 -> this.applyText(text, text2));
       } finally {
          if ((Boolean)this.auto3rdPerson.getValue()) {
-            mc2.options.setPerspective(Perspective.FIRST_PERSON);
+            mc2.options.setCameraType(CameraType.FIRST_PERSON);
          }
       }
    }
 
-   private void applyText(String text, Text text2) {
+   private void applyText(String text, Component text2) {
       mc2.execute(() -> {
-         mc2.inGameHud.getChatHud().addMessage(text2);
+         mc2.gui.getChat().addMessage(text2);
          if ((Boolean)this.screenCopy.getValue()) {
-            File file = new File(mc2.runDirectory, "screenshots/" + text);
+            File file = new File(mc2.gameDirectory, "screenshots/" + text);
             EventQueue.invokeLater(() -> performAction(file));
          }
       });
@@ -168,7 +168,7 @@ public class AutoPlay extends Module {
    }
 
    private static void applyText(String text, OneConfigIcon oneConfigIcon, double d) {
-      if (mc2.world != null || mc2.currentScreen instanceof OneConfigScreen) {
+      if (mc2.level != null || mc2.screen instanceof OneConfigScreen) {
          double d2 = d * 1000.0;
          EaseInOutCubicAnimation easeInOutCubicAnimation = new EaseInOutCubicAnimation((int)d2, 0.0F, 1.0F, false);
          Notifications.INSTANCE.send("AutoPlay", text, oneConfigIcon, (float)d2, () -> Notification.computeFloat(easeInOutCubicAnimation));

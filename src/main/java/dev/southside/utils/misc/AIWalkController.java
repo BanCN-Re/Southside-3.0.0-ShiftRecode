@@ -20,17 +20,17 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.text.Style;
-import net.minecraft.text.Text;
-import net.minecraft.util.Formatting;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class AIWalkController {
-   public static final MinecraftClient mc = MinecraftClient.getInstance();
+   public static final Minecraft mc = Minecraft.getInstance();
    public static final LinkedList<BlockPos> path = new LinkedList<>();
    public static volatile boolean active = false;
    public static final AIWalkController INSTANCE = new AIWalkController();
@@ -52,7 +52,7 @@ public class AIWalkController {
    @SerializedName("pathTask")
    public volatile Future<?> pathTask = null;
    @SerializedName("lastPosition")
-   public Vec3d lastPosition = null;
+   public Vec3 lastPosition = null;
    @SerializedName("lastMovedTime")
    public long lastMovedTime = 0L;
    @SerializedName("lastRepathTime")
@@ -72,20 +72,20 @@ public class AIWalkController {
 
       active = false;
       if (mc.player != null) {
-         mc.options.forwardKey.setPressed(false);
-         mc.options.jumpKey.setPressed(false);
+         mc.options.keyUp.setDown(false);
+         mc.options.keyJump.setDown(false);
       }
    }
 
-   private static void applyText(String text, Formatting formatting) {
-      if (mc.inGameHud != null) {
-         mc.inGameHud.getChatHud().addMessage(Text.empty().append(IText.TEXT).append(Text.literal(text).setStyle(Style.EMPTY.withColor(formatting))));
+   private static void applyText(String text, ChatFormatting formatting) {
+      if (mc.gui != null) {
+         mc.gui.getChat().addMessage(Component.empty().append(IText.TEXT).append(Component.literal(text).setStyle(Style.EMPTY.withColor(formatting))));
       }
    }
 
    public void performActionEx() {
       if (mc.player != null) {
-         applyText("[PathFinder] 最终拼接失败，尝试重新开始寻路", Formatting.RED);
+         applyText("[PathFinder] 最终拼接失败，尝试重新开始寻路", ChatFormatting.RED);
       }
 
       walkTo(this.targetPos);
@@ -93,23 +93,23 @@ public class AIWalkController {
 
    public static void stopWalking() {
       if (mc.player != null) {
-         applyText("[PathFinder] 无法找到到达目标的路径", Formatting.RED);
+         applyText("[PathFinder] 无法找到到达目标的路径", ChatFormatting.RED);
       }
    }
 
    public static void performAction(Exception e) {
       if (mc.player != null) {
-         applyText("[PathFinder] 寻路异常: " + e.getMessage(), Formatting.RED);
+         applyText("[PathFinder] 寻路异常: " + e.getMessage(), ChatFormatting.RED);
       }
    }
 
    public static void performActionAlt() {
       if (mc.player != null) {
-         applyText("[PathFinder] 重新规划未找到路径", Formatting.RED);
+         applyText("[PathFinder] 重新规划未找到路径", ChatFormatting.RED);
       }
    }
 
-   public boolean isFrontBlocked(Vec3d vec, double d, double d2) {
+   public boolean isFrontBlocked(Vec3 vec, double d, double d2) {
       double dist = Math.sqrt(d * d + d2 * d2);
       if (dist < 1.0E-6) {
          return false;
@@ -118,16 +118,16 @@ public class AIWalkController {
       double d3 = d / dist;
       double d4 = d2 / dist;
       BlockPos pos = new BlockPos((int)Math.floor(vec.x + d3 * 0.6), (int)Math.floor(vec.y), (int)Math.floor(vec.z + d4 * 0.6));
-      BlockPos pos2 = pos.up(1);
-      boolean flag = !mc.world.getBlockState(pos).getCollisionShape(mc.world, pos).isEmpty();
-      boolean flag2 = !mc.world.getBlockState(pos2).getCollisionShape(mc.world, pos2).isEmpty();
+      BlockPos pos2 = pos.above(1);
+      boolean flag = !mc.level.getBlockState(pos).getCollisionShape(mc.level, pos).isEmpty();
+      boolean flag2 = !mc.level.getBlockState(pos2).getCollisionShape(mc.level, pos2).isEmpty();
       return flag || flag2;
    }
 
    @EventTarget
    public void onDisableRotation(DisableRotationEvent disableRotationEvent) {
-      if (active && mc.player != null && mc.world != null && mc.currentScreen == null) {
-         Vec3d pos = mc.player.getPos();
+      if (active && mc.player != null && mc.level != null && mc.screen == null) {
+         Vec3 pos = mc.player.position();
          BlockPos pos2 = null;
          double max_value = Double.MAX_VALUE;
          synchronized (path) {
@@ -137,14 +137,14 @@ public class AIWalkController {
             }
 
             for (BlockPos pos3 : path) {
-               double dist = pos.squaredDistanceTo(pos3.toCenterPos());
+               double dist = pos.distanceToSqr(pos3.getCenter());
                if (dist < max_value) {
                   max_value = dist;
                   pos2 = pos3;
                }
             }
 
-            while (!path.isEmpty() && pos.squaredDistanceTo(path.peek().toCenterPos()) < 0.2) {
+            while (!path.isEmpty() && pos.distanceToSqr(path.peek().getCenter()) < 0.2) {
                path.poll();
             }
          }
@@ -157,7 +157,7 @@ public class AIWalkController {
             if (this.lastPosition == null) {
                this.lastPosition = pos;
                this.lastMovedTime = System.currentTimeMillis();
-            } else if (pos.squaredDistanceTo(this.lastPosition) > 5.0E-4) {
+            } else if (pos.distanceToSqr(this.lastPosition) > 5.0E-4) {
                this.lastPosition = pos;
                this.lastMovedTime = System.currentTimeMillis();
             } else if (System.currentTimeMillis() - this.lastMovedTime > 1000L) {
@@ -172,7 +172,7 @@ public class AIWalkController {
                synchronized (path) {
                   path.poll();
                   if (!path.isEmpty()) {
-                     mc.options.jumpKey.setPressed(false);
+                     mc.options.keyJump.setDown(false);
                      return;
                   }
                }
@@ -180,31 +180,31 @@ public class AIWalkController {
                if (this.isValidBlock(this.targetPos)) {
                   active = false;
                   short s = -9228;
-                  mc.options.forwardKey.setPressed(false);
+                  mc.options.keyUp.setDown(false);
                   short s2 = 27283;
-                  mc.options.jumpKey.setPressed(false);
-                  applyText("[PathFinder] 到达目标", Formatting.GRAY);
+                  mc.options.keyJump.setDown(false);
+                  applyText("[PathFinder] 到达目标", ChatFormatting.GRAY);
                } else {
                   this.performActionWithOffset();
-                  mc.options.forwardKey.setPressed(false);
+                  mc.options.keyUp.setDown(false);
                }
             } else {
                float f = (float)Math.toDegrees(Math.atan2(-d, d2));
                if (Southside.INSTANCE.getModuleManager().getModule(StrafeFix.class).isEnabled()) {
-                  RotationManager.rotationRequests.add(new ValuePair<>(new Rotation(f, mc.player.getPitch()), 0));
+                  RotationManager.rotationRequests.add(new ValuePair<>(new Rotation(f, mc.player.getXRot()), 0));
                   RotationManager.moveFixMode = MoveFixMode.Strict;
                } else {
-                  mc.player.setYaw(f);
+                  mc.player.setYRot(f);
                }
 
                if (this.isFrontBlocked(pos, d, d2)) {
                   this.performActionImpl();
                } else {
-                  if (dy > 0.5 && mc.player.isOnGround()) {
-                     mc.player.jump();
+                  if (dy > 0.5 && mc.player.onGround()) {
+                     mc.player.jumpFromGround();
                   }
 
-                  mc.options.forwardKey.setPressed(true);
+                  mc.options.keyUp.setDown(true);
                }
             }
          }
@@ -235,7 +235,7 @@ public class AIWalkController {
          return true;
       }
 
-      Vec3d pos2 = mc.player.getPos();
+      Vec3 pos2 = mc.player.position();
       double d = pos2.x - (pos.getX() + 0.5);
       double d2 = pos2.z - (pos.getZ() + 0.5);
       double dist = Math.sqrt(d * d + d2 * d2);
@@ -243,7 +243,7 @@ public class AIWalkController {
       return dist <= 0.7 && d3 <= 0.9;
    }
 
-   public List<BlockPos> buildFullPathByStitching(World world, BlockPos pos, BlockPos pos2, Pathfinder.Inner2 inner2) {
+   public List<BlockPos> buildFullPathByStitching(Level world, BlockPos pos, BlockPos pos2, Pathfinder.Inner2 inner2) {
       if (world != null && pos != null && pos2 != null) {
          LinkedList linkedList = new LinkedList();
          BlockPos pos3 = pos;
@@ -316,19 +316,19 @@ public class AIWalkController {
       if (!linkedList.isEmpty()) {
          for (Object obj : linkedList) {
             BlockPos pos = (BlockPos)obj;
-            Box box = new Box(pos);
+            AABB box = new AABB(pos);
             BoxMeshRenderer.renderBox(box, new Color(0, 200, 0, 120));
             BoxMeshRenderer.renderBoxEx(box, new Color(0, 200, 0, 60));
          }
 
-         Box box2 = new Box((BlockPos)linkedList.getLast());
+         AABB box2 = new AABB((BlockPos)linkedList.getLast());
          BoxMeshRenderer.renderBox(box2, new Color(255, 0, 0, 150));
          BoxMeshRenderer.renderBoxEx(box2, new Color(255, 0, 0, 100));
       }
    }
 
    public void updateBlock(BlockPos pos) {
-      if (mc.player != null && mc.world != null) {
+      if (mc.player != null && mc.level != null) {
          performActionSafe();
          this.targetPos = pos;
          this.cancelled.set(false);
@@ -342,7 +342,7 @@ public class AIWalkController {
          inner2.allowUnloadedChunks = true;
          inner2.unloadedChunkPenalty = 6.0;
          inner2.nearestSearchRadius = Math.max(inner2.nearestSearchRadius, 12);
-         List list = this.buildFullPathByStitching(mc.world, mc.player.getBlockPos(), this.targetPos, inner2);
+         List list = this.buildFullPathByStitching(mc.level, mc.player.blockPosition(), this.targetPos, inner2);
          if (list != null && !list.isEmpty()) {
             mc.execute(() -> walkTo(list));
          } else {
@@ -371,7 +371,7 @@ public class AIWalkController {
          inner2.allowUnloadedChunks = true;
          inner2.unloadedChunkPenalty = 4.0;
          inner2.nearestSearchRadius = Math.max(inner2.nearestSearchRadius, 12);
-         List list = this.buildFullPathByStitching(mc.world, mc.player.getBlockPos(), this.targetPos, inner2);
+         List list = this.buildFullPathByStitching(mc.level, mc.player.blockPosition(), this.targetPos, inner2);
          if (list != null && !list.isEmpty()) {
             mc.execute(() -> walkTo(list));
          } else {
@@ -387,7 +387,7 @@ public class AIWalkController {
          Pathfinder.Inner2 inner2 = new Pathfinder.Inner2();
          inner2.allowUnloadedChunks = true;
          inner2.unloadedChunkPenalty = 6.0;
-         List list = this.buildFullPathByStitching(mc.world, mc.player.getBlockPos(), pos, inner2);
+         List list = this.buildFullPathByStitching(mc.level, mc.player.blockPosition(), pos, inner2);
          if (list == null || list.isEmpty()) {
             mc.execute(AIWalkController::stopWalking);
             return;

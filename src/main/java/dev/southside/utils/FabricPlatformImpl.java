@@ -1,18 +1,19 @@
 package dev.southside.utils;
 
-import net.fabricmc.loader.api.FabricLoader;
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
+import net.neoforged.fml.loading.FMLEnvironment;
 
 public class FabricPlatformImpl implements OneConfigPlatform {
    private static long timestamp;
+
    @Override
    public OneConfigPlatform.Mode getMode() {
-      return OneConfigPlatform.Mode.FABRIC;
+      return OneConfigPlatform.Mode.FORGE;
    }
 
    @Override
    public boolean isOnThread() {
-      return MinecraftClient.getInstance().isOnThread();
+      return Minecraft.getInstance().isSameThread();
    }
 
    @Override
@@ -22,7 +23,7 @@ public class FabricPlatformImpl implements OneConfigPlatform {
 
    @Override
    public boolean isDevelopmentEnvironment() {
-      return FabricLoader.getInstance().isDevelopmentEnvironment();
+      return !FMLEnvironment.isProduction();
    }
 
    static {

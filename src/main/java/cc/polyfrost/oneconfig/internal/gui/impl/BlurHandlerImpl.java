@@ -7,17 +7,21 @@ import dev.southside.event.Stage;
 import dev.southside.event.events.RenderStageEvent;
 import dev.southside.event.events.ScreenEvent;
 import dev.southside.mixin.accessors.IGameRenderer;
+import dev.southside.mixin.accessors.IPostChain;
+import dev.southside.utils.IPostPassUniforms;
 import dev.southside.utils.MinecraftAccess;
+import java.util.List;
+import net.minecraft.client.renderer.LevelTargetBundle;
+import net.minecraft.client.renderer.PostChain;
+import net.minecraft.client.renderer.PostPass;
+import net.minecraft.resources.Identifier;
 import dev.southside.utils.IBlurScreen;
 import dev.southside.utils.IBlurHandler;
-import net.minecraft.client.gl.PostEffectProcessor;
-import net.minecraft.client.render.DefaultFramebufferSet;
-import net.minecraft.util.Identifier;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
 public class BlurHandlerImpl implements IBlurHandler {
-   public static final Identifier SOUTHSIDE_BLUR_ID = Identifier.of("southside:blur");
+   public static final Identifier SOUTHSIDE_BLUR_ID = Identifier.parse("southside:blur");
    private static final float DEFAULT_FLOAT = 60.0F;
    private static final float DEFAULT_FLOAT_VALUE = 0.25F;
    private static final float DEFAULT_FLOAT_DATA = 0.01F;
@@ -38,7 +42,7 @@ public class BlurHandlerImpl implements IBlurHandler {
    @SerializedName("appliedSampleRate")
    public float appliedSampleRate = -1.0F;
    @SerializedName("postEffectProcessor")
-   public PostEffectProcessor postEffectProcessor;
+   public PostChain postEffectProcessor;
    @SerializedName("lastFrameNanos")
    public long lastFrameNanos = Long.MIN_VALUE;
    @SerializedName("nextLogMillis")
@@ -134,16 +138,19 @@ public class BlurHandlerImpl implements IBlurHandler {
    public void update(float x, float y) {
       if (this.isValid()) {
          try {
-            PostEffectProcessor postEffectProcessor2 = this.postEffectProcessor;
+            PostChain postEffectProcessor2 = this.postEffectProcessor;
             if (postEffectProcessor2 == null) {
-               postEffectProcessor2 = MinecraftAccess.getMc().getShaderLoader().loadPostEffect(SOUTHSIDE_BLUR_ID, DefaultFramebufferSet.MAIN_ONLY);
+               postEffectProcessor2 = MinecraftAccess.getMc().getShaderManager().getPostChain(SOUTHSIDE_BLUR_ID, LevelTargetBundle.MAIN_TARGETS);
                this.postEffectProcessor = postEffectProcessor2;
             }
 
             if (postEffectProcessor2 != null) {
-               postEffectProcessor2.setUniforms("Radius", x);
-               postEffectProcessor2.setUniforms("SampleRate", y);
-               postEffectProcessor2.setUniforms("DualSampleEnabled", 0.0F);
+               List<PostPass> passes = ((IPostChain)postEffectProcessor2).getPasses();
+               for (int i = 0; i < passes.size(); i++) {
+                  float dirX = i % 2 == 0 ? 1.0F : 0.0F;
+                  float dirY = i % 2 == 0 ? 0.0F : 1.0F;
+                  ((IPostPassUniforms)passes.get(i)).southside$setBlurConfig(dirX, dirY, x, 1.0F, y);
+               }
                this.appliedRadius = x;
                this.appliedSampleRate = y;
             }
@@ -155,7 +162,7 @@ public class BlurHandlerImpl implements IBlurHandler {
    }
 
    public boolean isValid() {
-      Identifier postProcessorId = MinecraftAccess.getMc().gameRenderer.getPostProcessorId();
+      Identifier postProcessorId = MinecraftAccess.getMc().gameRenderer.currentPostEffect();
       return postProcessorId != null && postProcessorId.equals(SOUTHSIDE_BLUR_ID);
    }
 
@@ -210,6 +217,6 @@ public class BlurHandlerImpl implements IBlurHandler {
    }
 
    public boolean isValidEx() {
-      return MinecraftAccess.getMc().gameRenderer.getPostProcessorId() != null;
+      return MinecraftAccess.getMc().gameRenderer.currentPostEffect() != null;
    }
 }

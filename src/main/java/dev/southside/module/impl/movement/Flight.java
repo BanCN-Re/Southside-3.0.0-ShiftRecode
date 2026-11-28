@@ -20,18 +20,17 @@ import dev.southside.utils.ModeValue;
 import dev.southside.utils.FakePlayerEntity;
 import dev.southside.utils.MovementUtils;
 import dev.southside.utils.math.RandomUtils;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity.RemovalReason;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.c2s.play.HandSwingC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.Full;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.PositionAndOnGround;
-import net.minecraft.text.Text;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.world.entity.Entity.RemovalReason;
+import net.minecraft.world.phys.Vec3;
 
 public class Flight extends Module {
    @SerializedName("mode")
@@ -77,8 +76,8 @@ public class Flight extends Module {
       this.jumpCooldownSet = false;
       this.idleTimer.reset();
       if (this.mode.matches("CubeZoom")) {
-         if (mc2.player != null && mc2.world != null) {
-            this.fakePlayer = new FakePlayerEntity(mc2.player, mc2.player.getGameProfile().getName(), 20.0F, true);
+         if (mc2.player != null && mc2.level != null) {
+            this.fakePlayer = new FakePlayerEntity(mc2.player, mc2.player.getGameProfile().name(), 20.0F, true);
             this.fakePlayer.spawned = true;
             this.fakePlayer.targeted = true;
             this.fakePlayer.addEntity();
@@ -140,9 +139,9 @@ public class Flight extends Module {
 
                this.releaseTimer.reset();
                if (this.fakePlayer != null) {
-                  this.fakePlayer.setPosition(mc2.player.getPos());
-                  this.fakePlayer.setYaw(mc2.player.getYaw());
-                  this.fakePlayer.setPitch(mc2.player.getPitch());
+                  this.fakePlayer.setPos(mc2.player.position());
+                  this.fakePlayer.setYRot(mc2.player.getYRot());
+                  this.fakePlayer.setXRot(mc2.player.getXRot());
                }
             }
          }
@@ -152,17 +151,17 @@ public class Flight extends Module {
    private void initPostRunnable() {
       if (MovementUtils.isValid()) {
          double[] doubleList = MovementUtils.getDoubleList(((Number)this.horizontal.getValue()).floatValue());
-         mc2.player.setVelocity(doubleList[0], 0.0, doubleList[1]);
+         mc2.player.setDeltaMovement(doubleList[0], 0.0, doubleList[1]);
       } else {
-         mc2.player.setVelocity(Vec3d.ZERO);
+         mc2.player.setDeltaMovement(Vec3.ZERO);
       }
 
-      if (mc2.options.jumpKey.isPressed()) {
-         mc2.player.setVelocity(mc2.player.getVelocity().add(0.0, ((Number)this.vertical.getValue()).floatValue(), 0.0));
+      if (mc2.options.keyJump.isDown()) {
+         mc2.player.setDeltaMovement(mc2.player.getDeltaMovement().add(0.0, ((Number)this.vertical.getValue()).floatValue(), 0.0));
       }
 
-      if (mc2.options.sneakKey.isPressed()) {
-         mc2.player.setVelocity(mc2.player.getVelocity().add(0.0, -((Number)this.vertical.getValue()).floatValue(), 0.0));
+      if (mc2.options.keyShift.isDown()) {
+         mc2.player.setDeltaMovement(mc2.player.getDeltaMovement().add(0.0, -((Number)this.vertical.getValue()).floatValue(), 0.0));
       }
    }
 
@@ -170,25 +169,25 @@ public class Flight extends Module {
    public void onState(StateEvent stateEvent) {
       if (mc2.player != null) {
          if (this.mode.matches("CubeZoom")) {
-            if (mc2.isInSingleplayer()) {
+            if (mc2.isLocalServer()) {
                this.setEnabled(false);
                return;
             }
 
-            if (mc2.player.isOnGround() || MovementUtils.isValid()) {
+            if (mc2.player.onGround() || MovementUtils.isValid()) {
                this.idleTimer.reset();
             } else if (this.idleTimer.hasTimeElapsed(n)) {
-               if (mc2.inGameHud != null) {
-                  mc2.inGameHud.getChatHud().addMessage(Text.empty().append(IText.TEXT).append(Text.literal("想死号?!")));
+               if (mc2.gui != null) {
+                  mc2.gui.getChat().addMessage(Component.empty().append(IText.TEXT).append(Component.literal("想死号?!")));
                }
 
                this.setEnabled(false);
             }
-         } else if (this.mode.matches("Cubecraft") && !mc2.player.isOnGround()) {
-            double d = mc2.player.isSneaking() ? -0.4 : (mc2.player.input.playerInput.jump() ? 0.42 : 0.2);
-            Vec3d vec = new Vec3d(mc2.player.getVelocity().x, d, mc2.player.getVelocity().z);
+         } else if (this.mode.matches("Cubecraft") && !mc2.player.onGround()) {
+            double d = mc2.player.isShiftKeyDown() ? -0.4 : (mc2.player.input.keyPresses.jump() ? 0.42 : 0.2);
+            Vec3 vec = new Vec3(mc2.player.getDeltaMovement().x, d, mc2.player.getDeltaMovement().z);
             double d2 = (float)(RandomUtils.RAND.nextDouble() * (this.speed.getMax() - this.speed.getMin()) + this.speed.getMin());
-            mc2.player.setVelocity(this.computePosition(vec, d2));
+            mc2.player.setDeltaMovement(this.computePosition(vec, d2));
             if (!this.jumpCooldownSet) {
                MovementUtils.setCount(6);
                this.jumpCooldownSet = true;
@@ -200,19 +199,19 @@ public class Flight extends Module {
    @EventTarget
    public void onXEvent2(PlayerMoveEvent playerMoveEvent) {
       if (mc2.player != null && this.mode.matches("Cubecraft")) {
-         Vec3d vec = this.computePosition(new Vec3d(playerMoveEvent.getX(), playerMoveEvent.getY(), playerMoveEvent.getZ()), 1.0);
+         Vec3 vec = this.computePosition(new Vec3(playerMoveEvent.getX(), playerMoveEvent.getY(), playerMoveEvent.getZ()), 1.0);
          playerMoveEvent.setX(vec.x);
          playerMoveEvent.setY(vec.y);
          playerMoveEvent.setZ(vec.z);
       }
    }
 
-   private Vec3d computePosition(Vec3d vec, double d) {
-      boolean isPressed = mc2.options.forwardKey.isPressed();
-      boolean isPressed2 = mc2.options.backKey.isPressed();
-      boolean isPressed3 = mc2.options.leftKey.isPressed();
-      boolean isPressed4 = mc2.options.rightKey.isPressed();
-      float yaw = mc2.player.getYaw();
+   private Vec3 computePosition(Vec3 vec, double d) {
+      boolean isPressed = mc2.options.keyUp.isDown();
+      boolean isPressed2 = mc2.options.keyDown.isDown();
+      boolean isPressed3 = mc2.options.keyLeft.isDown();
+      boolean isPressed4 = mc2.options.keyRight.isDown();
+      float yaw = mc2.player.getYRot();
       if (isPressed) {
          yaw += isPressed3 ? 45.0F : (isPressed4 ? -45.0F : 0.0F);
       } else if (isPressed2) {
@@ -228,17 +227,17 @@ public class Flight extends Module {
    }
 
    private void handlePacket(Packet<?> packet) {
-      if (packet instanceof PlayerMoveC2SPacket playerMoveC2SPacket && (packet instanceof PositionAndOnGround || packet instanceof LookAndOnGround || packet instanceof Full)) {
-         this.fakePlayer.setPosition(playerMoveC2SPacket.getX(this.fakePlayer.getX()), playerMoveC2SPacket.getY(this.fakePlayer.getY()), playerMoveC2SPacket.getZ(this.fakePlayer.getZ()));
-         if (!(packet instanceof PositionAndOnGround)) {
-            this.fakePlayer.setYaw(playerMoveC2SPacket.getYaw(this.fakePlayer.getYaw()));
-            this.fakePlayer.setHeadYaw(this.fakePlayer.getYaw());
-            this.fakePlayer.setPitch(playerMoveC2SPacket.getPitch(this.fakePlayer.getPitch()));
+      if (packet instanceof ServerboundMovePlayerPacket playerMoveC2SPacket && (packet instanceof Pos || packet instanceof Rot || packet instanceof PosRot)) {
+         this.fakePlayer.setPos(playerMoveC2SPacket.getX(this.fakePlayer.getX()), playerMoveC2SPacket.getY(this.fakePlayer.getY()), playerMoveC2SPacket.getZ(this.fakePlayer.getZ()));
+         if (!(packet instanceof Pos)) {
+            this.fakePlayer.setYRot(playerMoveC2SPacket.getYRot(this.fakePlayer.getYRot()));
+            this.fakePlayer.setYHeadRot(this.fakePlayer.getYRot());
+            this.fakePlayer.setXRot(playerMoveC2SPacket.getXRot(this.fakePlayer.getXRot()));
          }
 
          this.fakePlayer.setOnGround(playerMoveC2SPacket.isOnGround());
-      } else if (packet instanceof ClientCommandC2SPacket clientCommandC2SPacket) {
-         switch (clientCommandC2SPacket.getMode()) {
+      } else if (packet instanceof ServerboundPlayerCommandPacket clientCommandC2SPacket) {
+         switch (clientCommandC2SPacket.getAction()) {
             case START_SPRINTING:
                this.fakePlayer.setSprinting(true);
                break;
@@ -246,13 +245,13 @@ public class Flight extends Module {
                this.fakePlayer.setSprinting(false);
                break;
             case PRESS_SHIFT_KEY:
-               this.fakePlayer.setSneaking(true);
+               this.fakePlayer.setShiftKeyDown(true);
                break;
             case RELEASE_SHIFT_KEY:
-               this.fakePlayer.setSneaking(false);
+               this.fakePlayer.setShiftKeyDown(false);
          }
-      } else if (packet instanceof HandSwingC2SPacket handSwingC2SPacket) {
-         this.fakePlayer.swingHand(handSwingC2SPacket.getHand());
+      } else if (packet instanceof ServerboundSwingPacket handSwingC2SPacket) {
+         this.fakePlayer.swing(handSwingC2SPacket.getHand());
       }
    }
 
@@ -265,7 +264,7 @@ public class Flight extends Module {
 
    private void performActionImpl() {
       if (this.fakePlayer != null) {
-         if (this.fakePlayer.getWorld() instanceof ClientWorld world) {
+         if (this.fakePlayer.level() instanceof ClientLevel world) {
             world.removeEntity(this.fakePlayer.getId(), RemovalReason.DISCARDED);
          }
 

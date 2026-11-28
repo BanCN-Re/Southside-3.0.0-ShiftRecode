@@ -20,15 +20,15 @@ import dev.southside.utils.RotationManager;
 import dev.southside.utils.Rotation;
 import java.util.Comparator;
 import java.util.stream.StreamSupport;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.BowItem;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 
 public class BowSpammer extends Module {
    private static final int DEFAULT_INT = 3;
@@ -78,7 +78,7 @@ public class BowSpammer extends Module {
    public void onDisable() {
       if (Module.mc.player != null) {
          if (this.state == BowSpammer.Mode2.DRAWING) {
-            Module.mc.options.useKey.setPressed(false);
+            Module.mc.options.keyUse.setDown(false);
          }
 
          this.performActionDirect();
@@ -96,7 +96,7 @@ public class BowSpammer extends Module {
    }
 
    public void performActionImpl() {
-      Module.mc.options.useKey.setPressed(false);
+      Module.mc.options.keyUse.setDown(false);
       if (this.previousSlot != -1 && Module.mc.player != null) {
          this.performActionDirect();
       }
@@ -106,7 +106,7 @@ public class BowSpammer extends Module {
 
    private void performActionDirect() {
       if (this.previousSlot != -1) {
-         Module.mc.player.getInventory().selectedSlot = this.previousSlot;
+         Module.mc.player.getInventory().selected = this.previousSlot;
          this.previousSlot = -1;
       }
    }
@@ -114,9 +114,9 @@ public class BowSpammer extends Module {
    @EventTarget
    public void onState(StateEvent stateEvent) {
       if (stateEvent.getState() == Stage.PRE
-         && MinecraftClient.getInstance() != null
-         && MinecraftClient.getInstance().player != null
-         && MinecraftClient.getInstance().world != null) {
+         && Minecraft.getInstance() != null
+         && Minecraft.getInstance().player != null
+         && Minecraft.getInstance().level != null) {
          NoSlow noSlow = Southside.INSTANCE.getModuleManager().getModule(NoSlow.class);
          if (noSlow.isEnabled() && !(Boolean)noSlow.old.getValue()) {
             if (!this.isValidEx()) {
@@ -157,7 +157,7 @@ public class BowSpammer extends Module {
 
    @EventTarget(priority = -100)
    public void onDisableRotation(DisableRotationEvent disableRotationEvent) {
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
+      if (Minecraft.getInstance() != null && Minecraft.getInstance().player != null && Minecraft.getInstance().level != null) {
          if ((this.state == BowSpammer.Mode2.AIMING || this.state == BowSpammer.Mode2.FIRING) && this.target != null && this.target.isAlive()) {
             Rotation rotation = this.computeRotation(this.target);
             if (rotation != null) {
@@ -170,9 +170,9 @@ public class BowSpammer extends Module {
    @EventTarget(priority = -200)
    public void onMinecraftClient(MinecraftClientEvent minecraftClientEvent) {
       if (Module.mc.player != null && this.state == BowSpammer.Mode2.FIRING && this.weaponType == BowSpammer.Mode.CROSSBOW) {
-         ItemStack mainHandStack = Module.mc.player.getMainHandStack();
+         ItemStack mainHandStack = Module.mc.player.getMainHandItem();
          if (mainHandStack.getItem() instanceof CrossbowItem && CrossbowItem.isCharged(mainHandStack)) {
-            Module.mc.interactionManager.interactItem(Module.mc.player, Hand.MAIN_HAND);
+            Module.mc.gameMode.useItem(Module.mc.player, InteractionHand.MAIN_HAND);
             this.performActionDirect();
             this.aimTicks = 0;
             this.state = BowSpammer.Mode2.IDLE;
@@ -191,7 +191,7 @@ public class BowSpammer extends Module {
          if (n == -1) {
             this.setInfoText("No Weapon");
          } else {
-            ItemStack stack = Module.mc.player.getInventory().getStack(n);
+            ItemStack stack = Module.mc.player.getInventory().getItem(n);
             if (stack.getItem() instanceof BowItem) {
                this.weaponType = BowSpammer.Mode.BOW;
             } else {
@@ -202,9 +202,9 @@ public class BowSpammer extends Module {
 
                this.weaponType = BowSpammer.Mode.CROSSBOW;
                if (CrossbowItem.isCharged(stack)) {
-                  if (Module.mc.player.getInventory().selectedSlot != n) {
-                     this.previousSlot = Module.mc.player.getInventory().selectedSlot;
-                     Module.mc.player.getInventory().selectedSlot = n;
+                  if (Module.mc.player.getInventory().selected != n) {
+                     this.previousSlot = Module.mc.player.getInventory().selected;
+                     Module.mc.player.getInventory().selected = n;
                   }
 
                   this.performActionInternal();
@@ -212,11 +212,11 @@ public class BowSpammer extends Module {
                }
             }
 
-            if (Module.mc.player.getInventory().selectedSlot == n) {
+            if (Module.mc.player.getInventory().selected == n) {
                this.performActionWithOffset();
             } else {
-               this.previousSlot = Module.mc.player.getInventory().selectedSlot;
-               Module.mc.player.getInventory().selectedSlot = n;
+               this.previousSlot = Module.mc.player.getInventory().selected;
+               Module.mc.player.getInventory().selected = n;
                this.state = BowSpammer.Mode2.SWAPPING;
                this.setInfoText("Swapping");
             }
@@ -225,7 +225,7 @@ public class BowSpammer extends Module {
    }
 
    private void performActionCustom() {
-      if (!this.isValidItem(Module.mc.player.getMainHandStack())) {
+      if (!this.isValidItem(Module.mc.player.getMainHandItem())) {
          this.performActionImpl();
       } else {
          this.target = this.getLivingEntity();
@@ -240,17 +240,17 @@ public class BowSpammer extends Module {
    private void performActionWithOffset() {
       this.state = BowSpammer.Mode2.DRAWING;
       this.aimTicks = 0;
-      Module.mc.options.useKey.setPressed(true);
+      Module.mc.options.keyUse.setDown(true);
       this.setInfoText("Drawing");
    }
 
    private void performActionByIndex() {
-      ItemStack mainHandStack = Module.mc.player.getMainHandStack();
+      ItemStack mainHandStack = Module.mc.player.getMainHandItem();
       if (!this.isValidItem(mainHandStack)) {
          this.performActionImpl();
       } else if (!Module.mc.player.isUsingItem() && this.aimTicks > 1) {
          if (this.weaponType == BowSpammer.Mode.CROSSBOW && CrossbowItem.isCharged(mainHandStack)) {
-            Module.mc.options.useKey.setPressed(false);
+            Module.mc.options.keyUse.setDown(false);
             this.performActionInternal();
          } else {
             this.performActionImpl();
@@ -258,18 +258,18 @@ public class BowSpammer extends Module {
       } else {
          this.target = this.getLivingEntity();
          if (this.target == null) {
-            Module.mc.options.useKey.setPressed(false);
+            Module.mc.options.keyUse.setDown(false);
             this.performActionImpl();
          } else {
             this.aimTicks++;
             if (this.weaponType == BowSpammer.Mode.BOW) {
-               if (Module.mc.player.getItemUseTime() >= 20) {
+               if (Module.mc.player.getTicksUsingItem() >= 20) {
                   this.performActionInternal();
                } else {
-                  this.setInfoText("Bow " + Module.mc.player.getItemUseTime() + "/20");
+                  this.setInfoText("Bow " + Module.mc.player.getTicksUsingItem() + "/20");
                }
             } else if (CrossbowItem.isCharged(mainHandStack)) {
-               Module.mc.options.useKey.setPressed(false);
+               Module.mc.options.keyUse.setDown(false);
                this.performActionInternal();
             } else {
                this.setInfoText("Loading...");
@@ -285,7 +285,7 @@ public class BowSpammer extends Module {
    }
 
    private void performActionHelper() {
-      ItemStack mainHandStack = Module.mc.player.getMainHandStack();
+      ItemStack mainHandStack = Module.mc.player.getMainHandItem();
       if (this.weaponType == BowSpammer.Mode.BOW) {
          if (!(mainHandStack.getItem() instanceof BowItem) || !Module.mc.player.isUsingItem()) {
             this.performActionImpl();
@@ -299,7 +299,7 @@ public class BowSpammer extends Module {
       this.target = this.getLivingEntity();
       if (this.target == null) {
          if (this.weaponType == BowSpammer.Mode.BOW) {
-            Module.mc.options.useKey.setPressed(false);
+            Module.mc.options.keyUse.setDown(false);
          }
 
          this.performActionImpl();
@@ -316,8 +316,8 @@ public class BowSpammer extends Module {
 
    private void performActionV2() {
       if (this.weaponType == BowSpammer.Mode.BOW) {
-         Module.mc.interactionManager.stopUsingItem(Module.mc.player);
-         Module.mc.options.useKey.setPressed(false);
+         Module.mc.gameMode.releaseUsingItem(Module.mc.player);
+         Module.mc.options.keyUse.setDown(false);
          this.performActionDirect();
          this.aimTicks = 0;
          this.state = BowSpammer.Mode2.IDLE;
@@ -346,7 +346,7 @@ public class BowSpammer extends Module {
       double d3 = -1.0;
 
       for (int i = 0; i <= 8; i++) {
-         ItemStack stack = Module.mc.player.getInventory().getStack(i);
+         ItemStack stack = Module.mc.player.getInventory().getItem(i);
          if (!stack.isEmpty()) {
             if (stack.getItem() instanceof BowItem) {
                double d4 = ItemScoreUtils.computeDouble(stack);
@@ -373,15 +373,15 @@ public class BowSpammer extends Module {
    }
 
    public LivingEntity getLivingEntity() {
-      if (Module.mc.world != null && Module.mc.player != null) {
+      if (Module.mc.level != null && Module.mc.player != null) {
          double d = ((Number)this.minRange.getValue()).doubleValue();
          double d2 = ((Number)this.maxRange.getValue()).doubleValue();
-         return StreamSupport.<Entity>stream(Module.mc.world.getEntities().spliterator(), false)
+         return StreamSupport.<Entity>stream(Module.mc.level.entitiesForRendering().spliterator(), false)
             .filter(LivingEntity.class::isInstance)
             .map(LivingEntity.class::cast)
             .filter(EntityTargetUtils::isLivingEntity)
             .filter(living -> isValid(d, d2, living))
-            .filter(Module.mc.player::canSee)
+            .filter(Module.mc.player::hasLineOfSight)
             .filter(this::isValidTarget)
             .sorted(this.getComparator())
             .findFirst()
@@ -408,12 +408,12 @@ public class BowSpammer extends Module {
    }
 
    public Rotation computeRotation(LivingEntity living) {
-      Vec3d vec = new Vec3d(living.getLerpTargetX(), living.getLerpTargetY(), living.getLerpTargetZ());
+      Vec3 vec = new Vec3(living.lerpTargetX(), living.lerpTargetY(), living.lerpTargetZ());
       double dist = Module.mc.player.distanceTo(living);
       double x = vec.x;
       double z = vec.z;
       if ((Boolean)this.predictMovement.getValue()) {
-         Vec3d vec2 = new Vec3d(living.getX() - living.lastRenderX, living.getY() - living.lastRenderY, living.getZ() - living.lastRenderZ);
+         Vec3 vec2 = new Vec3(living.getX() - living.xOld, living.getY() - living.yOld, living.getZ() - living.zOld);
          x += vec2.x * dist * 0.8;
          z += vec2.z * dist * 0.8;
       }

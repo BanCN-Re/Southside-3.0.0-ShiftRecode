@@ -6,8 +6,8 @@ import dev.southside.event.events.ClientPlayerEntityEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.utils.NumberValue;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.Item;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
 
 public class FastPlace extends Module {
    @SerializedName("placementDelay")
@@ -22,10 +22,10 @@ public class FastPlace extends Module {
    @EventTarget
    public void onClientPlayerEntity(ClientPlayerEntityEvent clientPlayerEntityEvent) {
       if (Module.mc.player != null) {
-         Item item = Module.mc.player.getMainHandStack().getItem();
-         Item item2 = Module.mc.player.getOffHandStack().getItem();
+         Item item = Module.mc.player.getMainHandItem().getItem();
+         Item item2 = Module.mc.player.getOffhandItem().getItem();
          if (item instanceof BlockItem || item2 instanceof BlockItem) {
-            Module.mc.itemUseCooldown = Math.min(Module.mc.itemUseCooldown, ((Number)this.placementDelay.getValue()).intValue());
+            Module.mc.rightClickDelay = Math.min(Module.mc.rightClickDelay, ((Number)this.placementDelay.getValue()).intValue());
          }
       }
    }

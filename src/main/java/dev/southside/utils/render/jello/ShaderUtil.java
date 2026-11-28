@@ -1,6 +1,7 @@
 package dev.southside.utils.render.jello;
 
 import com.google.gson.annotations.SerializedName;
+import com.mojang.blaze3d.platform.Window;
 import dev.southside.Southside;
 import dev.southside.utils.IMinecraft;
 import java.io.BufferedReader;
@@ -8,9 +9,8 @@ import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
-import net.minecraft.client.util.Window;
-import net.minecraft.resource.Resource;
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.Resource;
 import org.lwjgl.opengl.GL20;
 
 public class ShaderUtil implements IMinecraft {
@@ -18,16 +18,20 @@ public class ShaderUtil implements IMinecraft {
    public final int programId;
    private static final String DEFAULT_TEXT = "float continuousRectDistance(vec2 center, vec2 halfSize, float radius) {\n    float span = clamp(radius * 1.25, 0.0, max(0.0, min(halfSize.x, halfSize.y)));\n    vec2 d = abs(center) - halfSize + span;\n    vec2 q = max(d, 0.0);\n    q *= q;\n    return sqrt(sqrt(dot(q, q))) + min(max(d.x, d.y), 0.0) - span;\n}\n";
 
+   private static final String DEFAULT_VERTEX_SHADER = "#version 120\nvoid main() {\n    gl_TexCoord[0] = gl_MultiTexCoord0;\n    gl_FrontColor = gl_Color;\n    gl_Position = ftransform();\n}\n";
+
    public ShaderUtil(String text, String text2) {
       int n = GL20.glCreateProgram();
 
       try {
          String text3 = readInputStream(text);
          InputStream in = text3 == null
-            ? ((Resource)mc.getResourceManager().getResource(Identifier.of(text)).get()).getInputStream()
+            ? ((Resource)mc.getResourceManager().getResource(Identifier.parse(text)).get()).open()
             : new ByteArrayInputStream(text3.getBytes());
          GL20.glAttachShader(n, this.computeInt(in, 35632));
-         int n2 = this.computeInt(((Resource)mc.getResourceManager().getResource(Identifier.of(text2)).get()).getInputStream(), 35633);
+         var vshRes = mc.getResourceManager().getResource(Identifier.parse(text2));
+         InputStream vshIn = vshRes.isPresent() ? vshRes.get().open() : new ByteArrayInputStream(DEFAULT_VERTEX_SHADER.getBytes());
+         int n2 = this.computeInt(vshIn, 35633);
          GL20.glAttachShader(n, n2);
       } catch (IOException e) {
          Southside.LOGGER.error("Unexpected error in ShaderUtil", e);
@@ -169,7 +173,7 @@ public class ShaderUtil implements IMinecraft {
 
    public static void drawQuads() {
       Window window = mc.getWindow();
-      drawQuads(window.getScaledWidth(), window.getScaledHeight());
+      drawQuads(window.getGuiScaledWidth(), window.getGuiScaledHeight());
    }
 
    public static void drawQuads(float x, float y) {

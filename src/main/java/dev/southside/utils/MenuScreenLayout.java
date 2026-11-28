@@ -21,28 +21,27 @@ import java.util.Comparator;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.Element;
-import net.minecraft.client.gui.ParentElement;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerServerListWidget;
-import net.minecraft.client.gui.screen.multiplayer.MultiplayerServerListWidget.ServerEntry;
-import net.minecraft.client.gui.screen.pack.PackListWidget.ResourcePackEntry;
-import net.minecraft.client.gui.screen.pack.ResourcePackOrganizer.Pack;
-import net.minecraft.client.gui.screen.world.WorldListWidget;
-import net.minecraft.client.gui.screen.world.WorldListWidget.WorldEntry;
-import net.minecraft.client.gui.widget.AbstractTextWidget;
-import net.minecraft.client.gui.widget.ClickableWidget;
-import net.minecraft.client.gui.widget.EntryListWidget;
-import net.minecraft.client.gui.widget.OptionListWidget;
-import net.minecraft.client.gui.widget.PressableWidget;
-import net.minecraft.client.gui.widget.SliderWidget;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.network.ServerInfo;
-import net.minecraft.client.network.ServerInfo.Status;
-import net.minecraft.text.OrderedText;
-import net.minecraft.text.Text;
 import net.minecraft.util.Util;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.AbstractButton;
+import net.minecraft.client.gui.components.AbstractSelectionList;
+import net.minecraft.client.gui.components.AbstractSliderButton;
+import net.minecraft.client.gui.components.AbstractStringWidget;
+import net.minecraft.client.gui.components.AbstractWidget;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.OptionsList;
+import net.minecraft.client.gui.components.events.ContainerEventHandler;
+import net.minecraft.client.gui.components.events.GuiEventListener;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList;
+import net.minecraft.client.gui.screens.multiplayer.ServerSelectionList.OnlineServerEntry;
+import net.minecraft.client.gui.screens.packs.TransferableSelectionList.PackEntry;
+import net.minecraft.client.gui.screens.worldselection.WorldSelectionList;
+import net.minecraft.client.gui.screens.worldselection.WorldSelectionList.WorldListEntry;
+import net.minecraft.client.multiplayer.ServerData;
+import net.minecraft.client.multiplayer.ServerData.State;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 
 public final class MenuScreenLayout {
    private static final int DEFAULT_INT = 252;
@@ -51,9 +50,9 @@ public final class MenuScreenLayout {
    @SerializedName("screen")
    private final Screen screen;
    @SerializedName("originalPositions")
-   private final Map<ClickableWidget, MenuScreenLayout.Entry2> originalPositions = new IdentityHashMap<>();
+   private final Map<AbstractWidget, MenuScreenLayout.Entry2> originalPositions = new IdentityHashMap<>();
    @SerializedName("fields")
-   private final Map<TextFieldWidget, MenuTextFieldRenderer> fields = new IdentityHashMap<>();
+   private final Map<EditBox, MenuTextFieldRenderer> fields = new IdentityHashMap<>();
    @SerializedName("body")
    private final List<MenuScreenLayout.Entry4> body = new ArrayList<>();
    @SerializedName("footer")
@@ -63,11 +62,11 @@ public final class MenuScreenLayout {
    @SerializedName("visibleRows")
    private final List<MenuScreenLayout.Entry> visibleRows = new ArrayList<>();
    @SerializedName("options")
-   private final List<OptionListWidget> options = new ArrayList<>();
+   private final List<OptionsList> options = new ArrayList<>();
    @SerializedName("captured")
-   private ClickableWidget captured;
+   private AbstractWidget captured;
    @SerializedName("lastFocused")
-   private ClickableWidget lastFocused;
+   private AbstractWidget lastFocused;
    @SerializedName("scroll")
    private float scroll;
    @SerializedName("maxScroll")
@@ -86,10 +85,10 @@ public final class MenuScreenLayout {
    public void performAction() {
       this.captured = null;
       this.lastFocused = null;
-      this.shownAt = Util.getMeasuringTimeMs();
+      this.shownAt = Util.getMillis();
    }
 
-   public void render(DrawContext context, int n, int n2) {
+   public void render(GuiGraphics context, int n, int n2) {
       this.body.clear();
       this.footer.clear();
       this.options.clear();
@@ -99,27 +98,27 @@ public final class MenuScreenLayout {
       ArrayList list = new ArrayList(this.screen.children());
 
       for (Object obj : list) {
-         Element element = (Element)obj;
-         if (element instanceof ClickableWidget widget) {
+         GuiEventListener element = (GuiEventListener)obj;
+         if (element instanceof AbstractWidget widget) {
             this.originalPositions.computeIfAbsent(widget, widget2 -> new MenuScreenLayout.Entry2(widget2.getY(), widget2.getY() >= this.screen.height - 56));
          }
       }
 
-      list.sort(Comparator.comparingInt(obj2 -> obj2 instanceof ClickableWidget widget3 ? this.originalPositions.get(widget3).y : 0));
+      list.sort(Comparator.comparingInt(obj2 -> obj2 instanceof AbstractWidget widget3 ? this.originalPositions.get(widget3).y : 0));
 
       for (Object obj3 : list) {
-         Element element2 = (Element)obj3;
+         GuiEventListener element2 = (GuiEventListener)obj3;
          this.performAction(element2, List.of(this.screen), true, flag);
       }
 
       if (this.captured == null) {
-         for (OptionListWidget optionListWidget : this.options) {
-            optionListWidget.applyAllPendingValues();
+         for (OptionsList optionListWidget : this.options) {
+            optionListWidget.applyUnsavedChanges();
          }
       }
 
       if (!flag) {
-         String text = this.screen instanceof MixinConnectScreen mixinConnectScreen ? mixinConnectScreen.status().getString() : this.screen.getNarratedTitle().getString();
+         String text = this.screen instanceof MixinConnectScreen mixinConnectScreen ? mixinConnectScreen.status().getString() : this.screen.getNarrationMessage().getString();
          String string = this.screen.getTitle().getString();
          if (text.startsWith(string)) {
             text = text.substring(string.length()).strip();
@@ -160,9 +159,9 @@ public final class MenuScreenLayout {
          int n10 = flag ? 28 : 28 + this.computeInt(flag2 ? n7++ : 0);
          if (entry42.control != null) {
             MenuScreenLayout.Entry3 control = entry42.control;
-            boolean flag3 = control.widget instanceof TextFieldWidget;
+            boolean flag3 = control.widget instanceof EditBox;
             int n11 = flag3 ? 34 : (flag ? 36 : 30);
-            control.widget.setDimensionsAndPosition(n8, n11, n10, n6 + (flag3 ? 18 : 0));
+            control.widget.setRectangle(n8, n11, n10, n6 + (flag3 ? 18 : 0));
             if (n6 + n9 >= this.bodyTop && n6 < this.bodyBottom) {
                if (flag3) {
                   MenuOverlayRenderer.render(context, control.widget.getMessage().getString(), n10 + 2, n6 + 8, 10.0F, OneConfigColors.WHITE_60);
@@ -171,45 +170,45 @@ public final class MenuScreenLayout {
                this.render(context, control, n, n2);
             }
          } else if (entry42.entry != null) {
-            entry42.list.setDimensionsAndPosition(this.screen.width - 56, this.bodyBottom - this.bodyTop, 28, this.bodyTop);
+            entry42.list.setRectangle(this.screen.width - 56, this.bodyBottom - this.bodyTop, 28, this.bodyTop);
             if (flag2) {
                String text2 = "";
                String text3;
-               if (entry42.entry instanceof ServerEntry serverEntry) {
-                  ServerInfo server = serverEntry.getServer();
+               if (entry42.entry instanceof OnlineServerEntry serverEntry) {
+                  ServerData server = serverEntry.getServerData();
                   MixinMultiplayerServerListWidget_ServerEntry mixinMultiplayerServerListWidget_ServerEntry = (MixinMultiplayerServerListWidget_ServerEntry)serverEntry;
-                  if (server.getStatus() == Status.INITIAL) {
-                     server.setStatus(Status.PINGING);
-                     server.label = Text.empty();
-                     server.playerCountLabel = Text.empty();
+                  if (server.state() == State.INITIAL) {
+                     server.setState(State.PINGING);
+                     server.motd = Component.empty();
+                     server.status = Component.empty();
                      MixinMultiplayerServerListWidget.pinger().submit(mixinMultiplayerServerListWidget_ServerEntry::ping);
                   }
 
                   mixinMultiplayerServerListWidget_ServerEntry.updateStatus();
                   text3 = server.name;
-                  text2 = server.label != null && !server.label.getString().isBlank() ? server.label.getString() : server.address;
-               } else if (entry42.entry instanceof WorldEntry worldEntry) {
-                  text3 = worldEntry.getLevelDisplayName();
-                  text2 = ((MixinWorldListWidget_WorldEntry)(Object)worldEntry).summary().getDetails().getString();
-               } else if (entry42.entry instanceof ResourcePackEntry resourcePackEntry) {
-                  Pack pack = ((MixinPackListWidget_ResourcePackEntry)resourcePackEntry).pack();
-                  text3 = pack.getDisplayName().getString();
+                  text2 = server.motd != null && !server.motd.getString().isBlank() ? server.motd.getString() : server.ip;
+               } else if (entry42.entry instanceof WorldListEntry worldEntry) {
+                  text3 = worldEntry.getLevelName();
+                  text2 = ((MixinWorldListWidget_WorldEntry)(Object)worldEntry).summary().getInfo().getString();
+               } else if (entry42.entry instanceof PackEntry resourcePackEntry) {
+                  net.minecraft.client.gui.screens.packs.PackSelectionModel.Entry pack = ((MixinPackListWidget_ResourcePackEntry)resourcePackEntry).pack();
+                  text3 = pack.getTitle().getString();
                   text2 = pack.getDescription().getString();
-               } else if (entry42.entry instanceof net.minecraft.client.gui.widget.AlwaysSelectedEntryListWidget.Entry entry) {
+               } else if (entry42.entry instanceof net.minecraft.client.gui.components.ObjectSelectionList.Entry entry) {
                   text3 = entry.getNarration().getString();
                } else {
                   text3 = entry42.label;
                }
 
                boolean flag4 = n >= n10 && n < n10 + this.screen.width - 56 && n2 >= n6 && n2 < n6 + n9 - 6;
-               MenuOverlayRenderer.render(context, text3, text2, n10, n6, this.screen.width - 56, n9 - 6, entry42.list.getSelectedOrNull() == entry42.entry, flag4);
+               MenuOverlayRenderer.render(context, text3, text2, n10, n6, this.screen.width - 56, n9 - 6, entry42.list.getSelected() == entry42.entry, flag4);
                if (entry42.entry instanceof MixinPackListWidget_ResourcePackEntry mixinPackListWidget_ResourcePackEntry) {
-                  Pack pack2 = mixinPackListWidget_ResourcePackEntry.pack();
-                  if (pack2.canMoveTowardStart()) {
+                  net.minecraft.client.gui.screens.packs.PackSelectionModel.Entry pack2 = mixinPackListWidget_ResourcePackEntry.pack();
+                  if (pack2.canMoveUp()) {
                      MenuOverlayRenderer.render(context, n10 + this.screen.width - 80, n6 + 12, true);
                   }
 
-                  if (pack2.canMoveTowardEnd()) {
+                  if (pack2.canMoveDown()) {
                      MenuOverlayRenderer.render(context, n10 + this.screen.width - 80, n6 + 38, false);
                   }
                }
@@ -229,7 +228,7 @@ public final class MenuScreenLayout {
          int n12 = (this.screen.width - 56 - (n4 - 1) * 8) / n4;
          MenuScreenLayout.Entry3 entry3 = this.footer.get(i);
          entry3.widget
-            .setDimensionsAndPosition(n12, 28, 28 + i % n4 * (n12 + 8) + this.computeInt(n7 + i), this.bodyBottom + 8 + i / n4 * 36);
+            .setRectangle(n12, 28, 28 + i % n4 * (n12 + 8) + this.computeInt(n7 + i), this.bodyBottom + 8 + i / n4 * 36);
          this.render(context, entry3, n, n2);
       }
 
@@ -239,7 +238,7 @@ public final class MenuScreenLayout {
 
       for (MenuScreenLayout.Entry4 entry43 : this.body) {
          if (entry43.control != null && entry43.control.widget.isFocused() && entry43.control.widget != this.lastFocused) {
-            ClickableWidget widget4 = entry43.control.widget;
+            AbstractWidget widget4 = entry43.control.widget;
             if (widget4.getY() < this.bodyTop) {
                this.scroll = this.scroll + (widget4.getY() - this.bodyTop);
             } else if (widget4.getBottom() > this.bodyBottom) {
@@ -251,13 +250,13 @@ public final class MenuScreenLayout {
       }
    }
 
-   private void performAction(Element element, List<ParentElement> list, boolean flag, boolean flag2) {
-      if (element instanceof EntryListWidget entryListWidget) {
+   private void performAction(GuiEventListener element, List<ContainerEventHandler> list, boolean flag, boolean flag2) {
+      if (element instanceof AbstractSelectionList entryListWidget) {
          if (entryListWidget instanceof MixinPackListWidget mixinPackListWidget) {
             this.body.add(MenuScreenLayout.Entry4.getEntry4(mixinPackListWidget.title().getString()));
          }
 
-         if (entryListWidget instanceof WorldListWidget) {
+         if (entryListWidget instanceof WorldSelectionList) {
             MixinWorldListWidget mixinWorldListWidget = (MixinWorldListWidget)entryListWidget;
             List list2 = mixinWorldListWidget.loadedWorlds();
             if (list2 != mixinWorldListWidget.visibleWorlds()) {
@@ -265,19 +264,19 @@ public final class MenuScreenLayout {
             }
          }
 
-         if (entryListWidget instanceof OptionListWidget optionListWidget) {
+         if (entryListWidget instanceof OptionsList optionListWidget) {
             this.options.add(optionListWidget);
          }
 
          List list3 = collectItems(list, entryListWidget);
 
          for (Object obj : entryListWidget.children()) {
-            Element element2 = (Element)obj;
+            GuiEventListener element2 = (GuiEventListener)obj;
             if (element2 instanceof MixinControlsListWidget_CategoryEntry mixinControlsListWidget_CategoryEntry) {
                this.body.add(MenuScreenLayout.Entry4.getEntry4(mixinControlsListWidget_CategoryEntry.category().getString()));
             } else if (element2 instanceof MixinEditGameRulesScreen_RuleCategoryWidget mixinEditGameRulesScreen_RuleCategoryWidget) {
                this.body.add(MenuScreenLayout.Entry4.getEntry4(mixinEditGameRulesScreen_RuleCategoryWidget.name().getString()));
-            } else if (element2 instanceof ParentElement parentElement && !parentElement.children().isEmpty()) {
+            } else if (element2 instanceof ContainerEventHandler parentElement && !parentElement.children().isEmpty()) {
                if (element2 instanceof MixinControlsListWidget_KeyBindingEntry mixinControlsListWidget_KeyBindingEntry) {
                   this.body.add(MenuScreenLayout.Entry4.getEntry4(mixinControlsListWidget_KeyBindingEntry.bindingName().getString()));
                }
@@ -285,7 +284,7 @@ public final class MenuScreenLayout {
                if (element2 instanceof MixinEditGameRulesScreen_NamedRuleWidget mixinEditGameRulesScreen_NamedRuleWidget) {
                   StringBuilder sb = new StringBuilder();
 
-                  for (OrderedText orderedText : mixinEditGameRulesScreen_NamedRuleWidget.name()) {
+                  for (FormattedCharSequence orderedText : mixinEditGameRulesScreen_NamedRuleWidget.name()) {
                      orderedText.accept((n, style, n2) -> {
                         sb.appendCodePoint(n2);
                         return true;
@@ -295,18 +294,18 @@ public final class MenuScreenLayout {
                   this.body.add(MenuScreenLayout.Entry4.getEntry4(sb.toString()));
                }
 
-               for (Element element3 : parentElement.children()) {
+               for (GuiEventListener element3 : parentElement.children()) {
                   this.performAction(element3, collectItems(list3, parentElement), false, flag2);
                }
             } else {
                this.body.add(new MenuScreenLayout.Entry4(null, entryListWidget, element2, ""));
             }
          }
-      } else if (element instanceof AbstractTextWidget abstractTextWidget) {
+      } else if (element instanceof AbstractStringWidget abstractTextWidget) {
          if (!abstractTextWidget.getMessage().getString().equals(this.screen.getTitle().getString())) {
             this.body.add(MenuScreenLayout.Entry4.getEntry4(abstractTextWidget.getMessage().getString()));
          }
-      } else if (element instanceof ClickableWidget widget) {
+      } else if (element instanceof AbstractWidget widget) {
          if (!widget.visible) {
             return;
          }
@@ -314,30 +313,30 @@ public final class MenuScreenLayout {
          MenuScreenLayout.Entry3 entry3 = new MenuScreenLayout.Entry3(widget, list);
          MenuScreenLayout.Entry2 entry2 = this.originalPositions
             .computeIfAbsent(widget, widget2 -> new MenuScreenLayout.Entry2(widget2.getY(), widget2.getY() >= this.screen.height - 56));
-         if (flag && !flag2 && widget instanceof PressableWidget && entry2.footer) {
+         if (flag && !flag2 && widget instanceof AbstractButton && entry2.footer) {
             this.footer.add(entry3);
          } else {
             this.body.add(new MenuScreenLayout.Entry4(entry3, null, null, ""));
          }
-      } else if (element instanceof ParentElement parentElement2) {
-         for (Element element4 : parentElement2.children()) {
+      } else if (element instanceof ContainerEventHandler parentElement2) {
+         for (GuiEventListener element4 : parentElement2.children()) {
             this.performAction(element4, collectItems(list, parentElement2), false, flag2);
          }
       }
    }
 
-   private void render(DrawContext context, MenuScreenLayout.Entry3 entry3, int n, int n2) {
-      ClickableWidget widget = entry3.widget;
+   private void render(GuiGraphics context, MenuScreenLayout.Entry3 entry3, int n, int n2) {
+      AbstractWidget widget = entry3.widget;
       if (widget != this.captured && widget instanceof MixinSimpleOption_OptionSliderWidgetImpl mixinSimpleOption_OptionSliderWidgetImpl) {
          mixinSimpleOption_OptionSliderWidgetImpl.southside$applyPendingValue();
       }
 
       this.visibleControls.add(entry3);
-      if (widget instanceof TextFieldWidget textField) {
+      if (widget instanceof EditBox textField) {
          this.fields.computeIfAbsent(textField, textField2 -> new MenuTextFieldRenderer()).render(context, textField);
-      } else if (widget instanceof SliderWidget sliderWidget) {
+      } else if (widget instanceof AbstractSliderButton sliderWidget) {
          MenuOverlayRenderer.render(context, sliderWidget, ((IMenuSliderAccessor)sliderWidget).menuValue());
-      } else if (widget instanceof PressableWidget widget2) {
+      } else if (widget instanceof AbstractButton widget2) {
          MenuOverlayRenderer.render(context, widget2, widget.isMouseOver(n, n2));
       } else {
          MenuOverlayRenderer.render(context, widget.getMessage().getString(), widget.getX(), widget.getY() + 15, 12.0F, OneConfigColors.WHITE_90);
@@ -346,11 +345,11 @@ public final class MenuScreenLayout {
 
    public boolean isValid(double d, double d2, int n) {
       for (MenuScreenLayout.Entry3 entry3 : this.visibleControls) {
-         ClickableWidget widget = entry3.widget;
+         AbstractWidget widget = entry3.widget;
          boolean flag = d2 >= this.bodyTop && d2 < this.bodyBottom;
          if (widget.active && widget.isMouseOver(d, d2) && (flag || this.footer.contains(entry3))) {
             performAction(entry3.path, widget);
-            if (widget instanceof TextFieldWidget textField && n == 0) {
+            if (widget instanceof EditBox textField && n == 0) {
                this.fields.computeIfAbsent(textField, textField2 -> new MenuTextFieldRenderer()).performAction(textField, d, false);
                this.captured = textField;
                return true;
@@ -367,20 +366,20 @@ public final class MenuScreenLayout {
          for (MenuScreenLayout.Entry entry : this.visibleRows) {
             if (!(d < entry.x) && !(d >= entry.x + entry.width) && !(d2 < entry.y) && !(d2 >= entry.y + entry.height)) {
                this.screen.setFocused(entry.item.list);
-               if (entry.item.entry instanceof ResourcePackEntry resourcePackEntry && n == 0) {
-                  Pack pack = ((MixinPackListWidget_ResourcePackEntry)resourcePackEntry).pack();
-                  if (d >= entry.x + entry.width - 32 && d2 < entry.y + entry.height / 2 && pack.canMoveTowardStart()) {
-                     pack.moveTowardStart();
-                  } else if (d >= entry.x + entry.width - 32 && d2 >= entry.y + entry.height / 2 && pack.canMoveTowardEnd()) {
-                     pack.moveTowardEnd();
+               if (entry.item.entry instanceof PackEntry resourcePackEntry && n == 0) {
+                  net.minecraft.client.gui.screens.packs.PackSelectionModel.Entry pack = ((MixinPackListWidget_ResourcePackEntry)resourcePackEntry).pack();
+                  if (d >= entry.x + entry.width - 32 && d2 < entry.y + entry.height / 2 && pack.canMoveUp()) {
+                     pack.moveUp();
+                  } else if (d >= entry.x + entry.width - 32 && d2 >= entry.y + entry.height / 2 && pack.canMoveDown()) {
+                     pack.moveDown();
                   } else {
-                     resourcePackEntry.toggle();
+                     resourcePackEntry.keyboardSelection();
                   }
 
                   return true;
                }
 
-               int n2 = !(entry.item.list instanceof WorldListWidget) && !(entry.item.list instanceof MultiplayerServerListWidget) ? 16 : 40;
+               int n2 = !(entry.item.list instanceof WorldSelectionList) && !(entry.item.list instanceof ServerSelectionList) ? 16 : 40;
                return entry.item
                   .entry
                   .mouseClicked(
@@ -403,15 +402,15 @@ public final class MenuScreenLayout {
       this.captured.mouseReleased(d, d2, n);
       this.captured = null;
 
-      for (OptionListWidget optionListWidget : this.options) {
-         optionListWidget.applyAllPendingValues();
+      for (OptionsList optionListWidget : this.options) {
+         optionListWidget.applyUnsavedChanges();
       }
 
       return true;
    }
 
    public boolean isHovered(double d, double d2, int n, double d3, double d4) {
-      if (this.captured instanceof TextFieldWidget textField) {
+      if (this.captured instanceof EditBox textField) {
          this.fields.get(textField).performAction(textField, d, true);
          return true;
       } else {
@@ -424,15 +423,15 @@ public final class MenuScreenLayout {
       return this.maxScroll > 0.0F;
    }
 
-   private static void performAction(List<ParentElement> list, Element element) {
+   private static void performAction(List<ContainerEventHandler> list, GuiEventListener element) {
       for (int i = 0; i < list.size(); i++) {
-         ((ParentElement)list.get(i)).setFocused(i + 1 < list.size() ? (Element)list.get(i + 1) : element);
+         ((ContainerEventHandler)list.get(i)).setFocused(i + 1 < list.size() ? (GuiEventListener)list.get(i + 1) : element);
       }
 
       element.setFocused(true);
    }
 
-   private static List<ParentElement> collectItems(List<ParentElement> list, ParentElement parentElement) {
+   private static List<ContainerEventHandler> collectItems(List<ContainerEventHandler> list, ContainerEventHandler parentElement) {
       ArrayList list2 = new ArrayList(list);
       list2.add(parentElement);
       return list2;
@@ -444,7 +443,7 @@ public final class MenuScreenLayout {
       }
 
       if (entry4.control != null) {
-         if (entry4.control.widget instanceof TextFieldWidget) {
+         if (entry4.control.widget instanceof EditBox) {
             return 60;
          } else {
             return flag ? 42 : 38;
@@ -462,7 +461,7 @@ public final class MenuScreenLayout {
    }
 
    private int computeInt(int n) {
-      long l = Util.getMeasuringTimeMs() - this.shownAt;
+      long l = Util.getMillis() - this.shownAt;
       float f = Math.max(0.0F, Math.min(1.0F, (float)(l - Math.min(n, 10) * 55) / 320.0F));
       return -Math.round((this.screen.width + 32) * (float)Math.pow(1.0F - f, 4.0));
    }
@@ -501,18 +500,18 @@ public final class MenuScreenLayout {
       }
    }
 
-   private record Entry3(ClickableWidget widget, List<ParentElement> path) {
+   private record Entry3(AbstractWidget widget, List<ContainerEventHandler> path) {
 
-      public ClickableWidget getWidget() {
+      public AbstractWidget getWidget() {
          return this.widget;
       }
 
-      public List<ParentElement> getPath() {
+      public List<ContainerEventHandler> getPath() {
          return this.path;
       }
    }
 
-   private record Entry4(MenuScreenLayout.Entry3 control, EntryListWidget<?> list, Element entry, String label) {
+   private record Entry4(MenuScreenLayout.Entry3 control, AbstractSelectionList<?> list, GuiEventListener entry, String label) {
 
       public static MenuScreenLayout.Entry4 getEntry4(String text) {
          return new MenuScreenLayout.Entry4(null, null, null, text);
@@ -522,11 +521,11 @@ public final class MenuScreenLayout {
          return this.control;
       }
 
-      public EntryListWidget<?> getList() {
+      public AbstractSelectionList<?> getList() {
          return this.list;
       }
 
-      public Element getEntry() {
+      public GuiEventListener getEntry() {
          return this.entry;
       }
 

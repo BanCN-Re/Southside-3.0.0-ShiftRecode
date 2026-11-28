@@ -10,12 +10,12 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Arrays;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.command.CommandSource;
-import net.minecraft.text.Text;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
 
 public class EnumArgumentType<T extends Enum<T>> implements ArgumentType<T> {
    private static final DynamicCommandExceptionType dynamicCommandExceptionType = new DynamicCommandExceptionType(
-      obj -> Text.literal(obj + " is not a valid argument.")
+      obj -> Component.literal(obj + " is not a valid argument.")
    );
    @SerializedName("enumConstants")
    public T[] enumConstants;
@@ -45,6 +45,6 @@ public class EnumArgumentType<T extends Enum<T>> implements ArgumentType<T> {
    }
 
    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> ctx, SuggestionsBuilder builder) {
-      return CommandSource.suggestMatching(Arrays.<Enum>stream(this.enumConstants).map(Enum::toString), builder);
+      return SharedSuggestionProvider.suggest(Arrays.<Enum>stream(this.enumConstants).map(Enum::toString), builder);
    }
 }

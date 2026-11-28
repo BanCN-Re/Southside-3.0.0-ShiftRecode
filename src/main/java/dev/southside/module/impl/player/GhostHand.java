@@ -5,17 +5,17 @@ import dev.southside.event.events.RightClickEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.utils.PacketUtils;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.EnderChestBlock;
+import net.minecraft.world.level.block.ShulkerBoxBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
 import dev.southside.utils.BlockLookUtils;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.block.EnderChestBlock;
-import net.minecraft.block.ShulkerBoxBlock;
-import net.minecraft.network.packet.c2s.play.PlayerInteractBlockC2SPacket;
-import net.minecraft.util.Hand;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
 
 public class GhostHand extends Module {
    private static final double DEFAULT_DOUBLE = 4.5;
@@ -26,7 +26,7 @@ public class GhostHand extends Module {
       super(Category.Player, "GhostHand");
    }
 
-   public boolean hasChestCollision(BlockPos pos, Vec3d vec) {
+   public boolean hasChestCollision(BlockPos pos, Vec3 vec) {
       return pos != null
          && vec != null
          && vec.x >= pos.getX() + 0.1
@@ -38,16 +38,16 @@ public class GhostHand extends Module {
    }
 
    public BlockHitResult raycastForChest() {
-      if (mc2.player != null && mc2.world != null) {
-         float tickDelta = mc2.getRenderTickCounter().getTickDelta(false);
-         Vec3d cameraPosVec = mc2.player.getCameraPosVec(tickDelta);
-         Vec3d vec = mc2.player.getRotationVec(tickDelta).multiply(0.1);
+      if (mc2.player != null && mc2.level != null) {
+         float tickDelta = mc2.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+         Vec3 cameraPosVec = mc2.player.getEyePosition(tickDelta);
+         Vec3 vec = mc2.player.getViewVector(tickDelta).scale(0.1);
          int n = (int)DEFAULT_LONG_VALUE;
 
          for (int i = 0; i <= n; i++) {
             BlockPos pos = new BlockPos((int)Math.floor(cameraPosVec.x), (int)Math.floor(cameraPosVec.y), (int)Math.floor(cameraPosVec.z));
-            if (this.isValidBlock(mc2.world.getBlockState(pos)) && this.hasChestCollision(pos, cameraPosVec)) {
-               return BlockLookUtils.raycast(mc2.player.getYaw(), mc2.player.getPitch());
+            if (this.isValidBlock(mc2.level.getBlockState(pos)) && this.hasChestCollision(pos, cameraPosVec)) {
+               return BlockLookUtils.raycast(mc2.player.getYRot(), mc2.player.getXRot());
             }
 
             cameraPosVec = cameraPosVec.add(vec);
@@ -61,11 +61,11 @@ public class GhostHand extends Module {
 
    @EventTarget
    public void onCustomEvent2(RightClickEvent rightClickEvent) {
-      if (mc2.player != null && mc2.world != null) {
+      if (mc2.player != null && mc2.level != null) {
          if (!(
-            mc2.crosshairTarget instanceof BlockHitResult hitResult
+            mc2.hitResult instanceof BlockHitResult hitResult
                && hitResult.getType() == Type.BLOCK
-               && this.isValidBlock(mc2.world.getBlockState(hitResult.getBlockPos()))
+               && this.isValidBlock(mc2.level.getBlockState(hitResult.getBlockPos()))
          )) {
             BlockHitResult hitResult2 = this.raycastForChest();
             if (hitResult2 != null) {
@@ -76,8 +76,8 @@ public class GhostHand extends Module {
       }
    }
 
-   public static PlayerInteractBlockC2SPacket getPlayerInteractBlockC2SPacket(BlockHitResult hitResult, int n) {
-      return new PlayerInteractBlockC2SPacket(Hand.MAIN_HAND, hitResult, n);
+   public static ServerboundUseItemOnPacket getPlayerInteractBlockC2SPacket(BlockHitResult hitResult, int n) {
+      return new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, hitResult, n);
    }
 
    public boolean isValidBlock(BlockState state) {

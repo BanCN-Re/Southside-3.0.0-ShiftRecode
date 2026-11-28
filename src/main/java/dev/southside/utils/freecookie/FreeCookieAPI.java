@@ -21,8 +21,8 @@ import dev.southside.utils.OneConfigGui;
 import dev.southside.utils.BasicElement;
 import dev.southside.utils.ScissorRect;
 import java.util.ArrayList;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 
 public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
    @SerializedName("defaultText")
@@ -293,7 +293,7 @@ public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
          }
 
          float globalAlpha = nvg.getGlobalAlpha();
-         if (super.toggled && !super.disabled && MinecraftClient.getInstance().currentScreen instanceof OneConfigGui) {
+         if (super.toggled && !super.disabled && Minecraft.getInstance().screen instanceof OneConfigGui) {
             float f5 = this.centered && !this.multiLine ? f + super.width / 2.0F - f4 + f3 : f + f3 + 12.0F;
             float f6 = this.multiLine ? f2 + 20.0F + this.computeInt(this.caretPos) * 24 : f2 + super.height / 2.0F;
             ImeOverlayManager.INSTANCE.performAction(this, l, f5, f6 - 10.0F, f5 + 1.0F, f6 + 10.0F, this.password);
@@ -418,7 +418,7 @@ public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
          if (super.toggled) {
             if (Screen.isCopy(n)) {
                if (this.selectedText != null && this.start != 0.0F && this.end != 0.0F) {
-                  MinecraftClient.getInstance().keyboard.setClipboard(this.selectedText);
+                  Minecraft.getInstance().keyboardHandler.setClipboard(this.selectedText);
                }
 
                return;
@@ -426,7 +426,7 @@ public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
 
             if (Screen.isPaste(n)) {
                try {
-                  String clipboard = MinecraftClient.getInstance().keyboard.getClipboard();
+                  String clipboard = Minecraft.getInstance().keyboardHandler.getClipboard();
                   this.commitText(clipboard);
                   return;
                } catch (Exception e) {
@@ -474,7 +474,7 @@ public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
                      return;
                   }
 
-                  MinecraftClient.getInstance().keyboard.setClipboard(this.selectedText);
+                  Minecraft.getInstance().keyboardHandler.setClipboard(this.selectedText);
                   n = 259;
                }
 

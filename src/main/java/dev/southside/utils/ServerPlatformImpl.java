@@ -1,11 +1,11 @@
 package dev.southside.utils;
 
-import net.minecraft.client.network.ClientPlayerEntity;
+import net.minecraft.client.player.LocalPlayer;
 
 public class ServerPlatformImpl implements IServerPlatform {
    @Override
    public boolean isValid() {
-      return MinecraftAccess.getClientWorld() != null && !MinecraftAccess.getMc().isInSingleplayer();
+      return MinecraftAccess.getClientWorld() != null && !MinecraftAccess.getMc().isLocalServer();
    }
 
    @Override
@@ -15,7 +15,7 @@ public class ServerPlatformImpl implements IServerPlatform {
 
    @Override
    public String getDisplayText() {
-      ClientPlayerEntity player = MinecraftAccess.getMc().player;
-      return player == null ? null : player.networkHandler.getBrand();
+      LocalPlayer player = MinecraftAccess.getMc().player;
+      return player == null ? null : player.connection.serverBrand();
    }
 }

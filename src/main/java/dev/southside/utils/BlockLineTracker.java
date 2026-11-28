@@ -5,9 +5,9 @@ import dev.southside.module.impl.world.sca.Line;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 public class BlockLineTracker {
    public static final int DEFAULT_INT;
@@ -33,21 +33,21 @@ public class BlockLineTracker {
 
       BlockPos pos = (BlockPos)list.get(size - 2);
       BlockPos pos2 = (BlockPos)list.get(size - 1);
-      Vec3d vec = new Vec3d((pos.getX() + pos2.getX()) / 2.0, (pos.getY() + pos2.getY()) / 2.0, (pos.getZ() + pos2.getZ()) / 2.0);
-      Vec3d dir = new Vec3d(pos2.getX() - pos.getX(), pos2.getY() - pos.getY(), pos2.getZ() - pos.getZ()).normalize();
+      Vec3 vec = new Vec3((pos.getX() + pos2.getX()) / 2.0, (pos.getY() + pos2.getY()) / 2.0, (pos.getZ() + pos2.getZ()) / 2.0);
+      Vec3 dir = new Vec3(pos2.getX() - pos.getX(), pos2.getY() - pos.getY(), pos2.getZ() - pos.getZ()).normalize();
       return new Line(vec, dir);
    }
 
    public Line getLine(MovementInputState movementInputState) {
-      Vec3d vec = this.computePosition(MovementMathUtils.computeFloat(IMinecraft.mc.player.getYaw(), movementInputState));
+      Vec3 vec = this.computePosition(MovementMathUtils.computeFloat(IMinecraft.mc.player.getYRot(), movementInputState));
       BlockPos pos = this.findBlockPos();
       if (pos == null) {
          return null;
       }
 
       Line line = this.getLine();
-      Vec3d vec2 = line != null && !this.isValid(line, vec) ? line.origin : Vec3d.ofBottomCenter(pos);
-      return new Line(new Vec3d(vec2.x + 0.5, IMinecraft.mc.player.getY(), vec2.z + 0.5), vec);
+      Vec3 vec2 = line != null && !this.isValid(line, vec) ? line.origin : Vec3.atBottomCenterOf(pos);
+      return new Line(new Vec3(vec2.x + 0.5, IMinecraft.mc.player.getY(), vec2.z + 0.5), vec);
    }
 
    public void clear() {
@@ -66,7 +66,7 @@ public class BlockLineTracker {
                (int)Math.floor(IMinecraft.mc.player.getY() - 1.0),
                (int)Math.floor(IMinecraft.mc.player.getZ() + d2)
             );
-            if (!IMinecraft.mc.world.getBlockState(pos).getCollisionShape(IMinecraft.mc.world, pos).isEmpty()) {
+            if (!IMinecraft.mc.level.getBlockState(pos).getCollisionShape(IMinecraft.mc.level, pos).isEmpty()) {
                list.add(pos);
             }
          }
@@ -85,16 +85,16 @@ public class BlockLineTracker {
       }
    }
 
-   public Vec3d computePosition(float f) {
+   public Vec3 computePosition(float f) {
       double d = f / 180.0 * 4.0 + 4.0;
       double d2 = Math.round(d);
-      double d3 = Math.toRadians(MathHelper.wrapDegrees((d2 - 4.0) / 4.0 * 180.0 + 90.0));
-      return new Vec3d(Math.cos(d3), 0.0, Math.sin(d3));
+      double d3 = Math.toRadians(Mth.wrapDegrees((d2 - 4.0) / 4.0 * 180.0 + 90.0));
+      return new Vec3(Math.cos(d3), 0.0, Math.sin(d3));
    }
 
-   public boolean isValid(Line line, Vec3d vec) {
-      double d = line.direction.dotProduct(vec);
-      double d2 = Math.acos(MathHelper.clamp(d, -1.0, 1.0));
+   public boolean isValid(Line line, Vec3 vec) {
+      double d = line.direction.dot(vec);
+      double d2 = Math.acos(Mth.clamp(d, -1.0, 1.0));
       double d3 = Math.toDegrees(d2);
       return Math.abs(d3) > 50.0;
    }

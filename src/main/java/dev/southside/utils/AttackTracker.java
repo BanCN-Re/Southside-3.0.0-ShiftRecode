@@ -13,7 +13,7 @@ public class AttackTracker implements IMinecraft {
    private static final long a = 8681266886865846292L;
 
    public static boolean isValid(Integer integer) {
-      return mc.player.age < integer || mc.player.age - integer > (int)a;
+      return mc.player.tickCount < integer || mc.player.tickCount - integer > (int)a;
    }
 
    @EventTarget
@@ -25,7 +25,7 @@ public class AttackTracker implements IMinecraft {
       if (mc.player == null) {
          this.attackTicks.clear();
       } else {
-         this.attackTicks.add(mc.player.age);
+         this.attackTicks.add(mc.player.tickCount);
       }
    }
 

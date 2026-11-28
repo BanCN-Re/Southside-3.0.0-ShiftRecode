@@ -6,11 +6,11 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.utils.ModeValue;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.MobEntity;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.player.Player;
 
 public class EntityEditor extends Module {
    @SerializedName("model")
@@ -49,7 +49,7 @@ public class EntityEditor extends Module {
       }
    }
 
-   public static EntityType<? extends MobEntity> getEntityType() {
+   public static EntityType<? extends Mob> getEntityType() {
       EntityEditor entityEditor = getEntityEditor();
       if (entityEditor == null) {
          return EntityType.PIG;
@@ -82,7 +82,7 @@ public class EntityEditor extends Module {
          } else {
             return entityEditor.allEntities.getValue()
                ? entity instanceof LivingEntity
-               : (Boolean)entityEditor.players.getValue() && entity instanceof PlayerEntity || (Boolean)entityEditor.mobs.getValue() && entity instanceof MobEntity;
+               : (Boolean)entityEditor.players.getValue() && entity instanceof Player || (Boolean)entityEditor.mobs.getValue() && entity instanceof Mob;
          }
       } else {
          return false;

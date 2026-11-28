@@ -42,12 +42,12 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.Items;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Box;
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.AABB;
 
 public class KillAura extends Module {
    private static final int DEFAULT_INT = 20;
@@ -145,7 +145,7 @@ public class KillAura extends Module {
 
    private boolean isValidImpl() {
       return Module.mc.player != null
-         && (Module.mc.player.getMainHandStack().isOf(Items.END_CRYSTAL) || Module.mc.player.getOffHandStack().isOf(Items.END_CRYSTAL));
+         && (Module.mc.player.getMainHandItem().is(Items.END_CRYSTAL) || Module.mc.player.getOffhandItem().is(Items.END_CRYSTAL));
    }
 
    @Override
@@ -174,13 +174,13 @@ public class KillAura extends Module {
 
    @EventTarget(priority = -200)
    public void onMinecraftClient(MinecraftClientEvent minecraftClientEvent) {
-      if (MinecraftClient.getInstance() != null
-         && MinecraftClient.getInstance().player != null
-         && MinecraftClient.getInstance().world != null
+      if (Minecraft.getInstance() != null
+         && Minecraft.getInstance().player != null
+         && Minecraft.getInstance().level != null
          && !this.isValidImpl()
          && target != null
          && target.isAlive()
-         && Module.mc.player.canSee(target)) {
+         && Module.mc.player.hasLineOfSight(target)) {
          if (!(Boolean)this.raycast.getValue() || this.isValidTarget(target) || this.isValidAlt()) {
             if (!Module.mc.player.isUsingItem() && !Southside.INSTANCE.getModuleManager().getModule(KBController.class).isValidEx()) {
                if (this.attackReady) {
@@ -196,9 +196,9 @@ public class KillAura extends Module {
       if (Module.mc.player != null
          && !Module.mc.player.isUsingItem()
          && !this.isValidImpl()
-         && Module.mc.player.getMainHandStack().getItem() != Items.ENDER_PEARL) {
+         && Module.mc.player.getMainHandItem().getItem() != Items.ENDER_PEARL) {
          if (!(Boolean)this.waitForRod.getValue() || !Southside.INSTANCE.getModuleManager().getModule(AutoRod.class).rodThrown) {
-            if ((!(Boolean)this.useAttackCooldown.getValue() || !(Module.mc.player.getAttackCooldownProgress(0.0F) < 1.0F))
+            if ((!(Boolean)this.useAttackCooldown.getValue() || !(Module.mc.player.getAttackStrengthScale(0.0F) < 1.0F))
                && target != null
                && target.isAlive()) {
                AutoTool autoTool = Southside.INSTANCE.getModuleManager().getModule(AutoTool.class);
@@ -219,21 +219,21 @@ public class KillAura extends Module {
                      && Module.mc.player.isSprinting()
                      && Velocity.count <= 0
                      && !Velocity.activeValue
-                     && (!Module.mc.player.isOnGround() || !Module.mc.options.jumpKey.isPressed())) {
+                     && (!Module.mc.player.onGround() || !Module.mc.options.keyJump.isDown())) {
                      this.performActionImpl();
                      return;
                   }
 
                   this.updateEntity(target);
                   lastTimeUtil.reset();
-                  activeValue = Module.mc.player.lastSprinting;
+                  activeValue = Module.mc.player.wasSprinting;
                }
 
                if (Criticals.mode.getDisplayTextEx().equalsIgnoreCase("Packet")
                   && Velocity.count <= 0
-                  && Module.mc.player.getVelocity().y < 0.0
+                  && Module.mc.player.getDeltaMovement().y < 0.0
                   && Southside.INSTANCE.getModuleManager().getModule(Criticals.class).isEnabled()
-                  && !Module.mc.player.isOnGround()) {
+                  && !Module.mc.player.onGround()) {
                   this.performActionImpl();
                }
             }
@@ -249,13 +249,13 @@ public class KillAura extends Module {
 
    private void performActionImpl() {
       MovementUtils.mc.player.setSprinting(false);
-      MovementUtils.mc.options.sprintKey.setPressed(false);
+      MovementUtils.mc.options.keySprint.setDown(false);
    }
 
    private void updateEntity(Entity entity) {
       if (AttackTracker.INSTANCE.getHeight() < 20) {
-         Module.mc.interactionManager.attackEntity(Module.mc.player, entity);
-         Module.mc.player.swingHand(Hand.MAIN_HAND);
+         Module.mc.gameMode.attack(Module.mc.player, entity);
+         Module.mc.player.swing(InteractionHand.MAIN_HAND);
          AttackTracker.INSTANCE.performAction();
       }
 
@@ -271,14 +271,14 @@ public class KillAura extends Module {
    public void onDisableRotation(DisableRotationEvent disableRotationEvent) {
       MarkDrawer.performActionEx();
       this.hasTarget = target != null;
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
+      if (Minecraft.getInstance() != null && Minecraft.getInstance().player != null && Minecraft.getInstance().level != null) {
          if (this.isValidImpl()) {
             this.clear();
          } else {
             this.performActionSafe();
             if (!targets.isEmpty()) {
                this.performActionCustom();
-               if (target != null && target.isAlive() && Module.mc.player.canSee(target)) {
+               if (target != null && target.isAlive() && Module.mc.player.hasLineOfSight(target)) {
                   this.performActionDirect();
                   this.attackReady = true;
                }
@@ -298,15 +298,15 @@ public class KillAura extends Module {
       } else {
          Rotation rotation = switch (this.rotationMode.getDisplayTextEx()) {
             case "Normal" -> RotationManager.computeRotation(
-               Module.mc.player.getEyePos(), BoxRaytraceUtils.computePosition(Module.mc.player.getEyePos(), target.getBoundingBox()), (Boolean)this.rotationNoise.getValue()
+               Module.mc.player.getEyePosition(), BoxRaytraceUtils.computePosition(Module.mc.player.getEyePosition(), target.getBoundingBox()), (Boolean)this.rotationNoise.getValue()
             );
             case "Legit" -> RotationManager.raycast(target, ((Number)this.range.getValue()).doubleValue(), 0.0, 1.0F);
             case "Better" -> RotationManager.raycast(RotationManager.mc.player, target, ((Number)this.range.getValue()).doubleValue());
-            case "Smart" -> AimPointUtils.computeRotation(AimPointUtils.getInner(Module.mc.player, target, Module.mc.getRenderTickCounter().getTickDelta(false)));
+            case "Smart" -> AimPointUtils.computeRotation(AimPointUtils.getInner(Module.mc.player, target, Module.mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)));
             default -> null;
          };
          if ((Boolean)this.quantizeRotation.getValue() && rotation != null) {
-            float f = ((Double)Module.mc.options.getMouseSensitivity().getValue()).floatValue();
+            float f = ((Double)Module.mc.options.sensitivity().get()).floatValue();
             float f2 = f * 0.6F + 0.2F;
             float f3 = f2 * f2 * f2 * 1.2F;
             rotation.yaw = rotation.yaw - rotation.yaw % f3;
@@ -327,12 +327,12 @@ public class KillAura extends Module {
       targets.clear();
       attackableTargets.clear();
       if (!Southside.INSTANCE.getModuleManager().getModule(Scaffold.class).isEnabled() && !NoSlow.activeValue) {
-         for (Entity entity : Module.mc.world.getEntities()) {
+         for (Entity entity : Module.mc.level.entitiesForRendering()) {
             if (EntityTargetUtils.isLivingEntity(entity)
                && this.computeDistance(entity) <= ((Number)this.range.getValue()).doubleValue() + ((Number)this.searchRangeOffset.getValue()).doubleValue()) {
                targets.add(entity);
                if (this.isValidAlt()) {
-                  Rotation rotation = AimPointUtils.computeRotation(AimPointUtils.getInner(Module.mc.player, entity, Module.mc.getRenderTickCounter().getTickDelta(false)));
+                  Rotation rotation = AimPointUtils.computeRotation(AimPointUtils.getInner(Module.mc.player, entity, Module.mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)));
                   if (BlockLookUtils.isHovered(rotation.yaw, rotation.pitch, ((Number)this.range.getValue()).doubleValue(), entity.getBoundingBox())) {
                      attackableTargets.put(entity, rotation);
                   }
@@ -351,14 +351,14 @@ public class KillAura extends Module {
    }
 
    private double computeDistance(Entity entity) {
-      return BoxRaytraceUtils.computePosition(Module.mc.player.getEyePos(), entity.getBoundingBox()).distanceTo(Module.mc.player.getEyePos());
+      return BoxRaytraceUtils.computePosition(Module.mc.player.getEyePosition(), entity.getBoundingBox()).distanceTo(Module.mc.player.getEyePosition());
    }
 
    private double computeDistanceEx(Entity entity) {
       if (Module.mc.player != null && entity instanceof LivingEntity living) {
          return switch (this.targetPriority.getDisplayTextEx()) {
             case "Lowest Health" -> living.getHealth();
-            case "Lowest Armor" -> living.getArmor();
+            case "Lowest Armor" -> living.getArmorValue();
             default -> Module.mc.player.distanceTo(entity);
          };
       } else {
@@ -399,7 +399,7 @@ public class KillAura extends Module {
       }
 
       Rotation activeRotation = RotationManager.getActiveRotation();
-      return BlockLookUtils.isHovered(activeRotation.yaw, activeRotation.pitch, this.range.getCurrentValue(), entity.getBoundingBox()) && Module.mc.currentScreen == null;
+      return BlockLookUtils.isHovered(activeRotation.yaw, activeRotation.pitch, this.range.getCurrentValue(), entity.getBoundingBox()) && Module.mc.screen == null;
    }
 
    @EventTarget
@@ -409,18 +409,18 @@ public class KillAura extends Module {
 
    @EventTarget
    public void onState(StateEvent stateEvent) {
-      if (Module.mc.player != null && Module.mc.world != null) {
+      if (Module.mc.player != null && Module.mc.level != null) {
          if (this.isValidImpl()) {
             this.clear();
          }
 
-         if ((Boolean)this.autoDisable.getValue() && Module.mc.world != null) {
+         if ((Boolean)this.autoDisable.getValue() && Module.mc.level != null) {
             if (!Module.mc.player.isAlive()) {
                this.setEnabled(false);
                return;
             }
 
-            if (Module.mc.player.age <= 1) {
+            if (Module.mc.player.tickCount <= 1) {
                this.setEnabled(false);
             }
          }
@@ -443,9 +443,9 @@ public class KillAura extends Module {
       Entity entity = target;
       if (entity instanceof LivingEntity living) {
          Color color = HealthColorUtils.blendColor(living.getHealth(), 20.0F);
-         double d = entity.getX() - entity.prevX;
-         double d2 = entity.getY() - entity.prevY;
-         double d3 = entity.getZ() - entity.prevZ;
+         double d = entity.getX() - entity.xo;
+         double d2 = entity.getY() - entity.yo;
+         double d3 = entity.getZ() - entity.zo;
          float tickDelta = cameraEvent.tickDelta;
          switch (this.targetMarker.getDisplayTextEx()) {
             case "NurikZapen":
@@ -459,7 +459,7 @@ public class KillAura extends Module {
                WorldBoxRenderer.render(cameraEvent.getMatrixStack());
                break;
             case "Box":
-               Box box = entity.getBoundingBox().expand(0.1, 0.2, 0.1).offset(-d + d * tickDelta, -d2 + d2 * tickDelta, -d3 + d3 * tickDelta);
+               AABB box = entity.getBoundingBox().inflate(0.1, 0.2, 0.1).move(-d + d * tickDelta, -d2 + d2 * tickDelta, -d3 + d3 * tickDelta);
                Color color2 = this.healthColor.getValue()
                   ? new Color(color.getRed(), color.getGreen(), color.getBlue(), 50)
                   : ((OneColor)this.sideColor.getValue()).blendColor();

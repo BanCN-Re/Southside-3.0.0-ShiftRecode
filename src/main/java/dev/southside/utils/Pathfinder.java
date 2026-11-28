@@ -15,16 +15,16 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicBoolean;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.fluid.Fluid;
-import net.minecraft.fluid.Fluids;
-import net.minecraft.registry.tag.FluidTags;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.ChunkPos;
-import net.minecraft.world.World;
-import net.minecraft.world.chunk.Chunk;
-import net.minecraft.world.chunk.ChunkStatus;
+import net.minecraft.core.BlockPos;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
+import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.Fluids;
 
 public class Pathfinder {
    public static final int[][] INT_ARRAY_ARRAY = new int[][]{
@@ -65,18 +65,18 @@ public class Pathfinder {
       return Math.sqrt(dx * dx + dy * dy + dz * dz);
    }
 
-   public static BlockPos findBlockPos(World world, BlockPos pos, Pathfinder.Inner2 inner2, Pathfinder.Inner inner, int n) {
+   public static BlockPos findBlockPos(Level world, BlockPos pos, Pathfinder.Inner2 inner2, Pathfinder.Inner inner, int n) {
       if (isValid(world, pos, inner2, inner)) {
          return pos;
       }
 
       for (int i = 1; i <= n; i++) {
-         BlockPos pos2 = pos.up(i);
+         BlockPos pos2 = pos.above(i);
          if (isValid(world, pos2, inner2, inner)) {
             return pos2;
          }
 
-         BlockPos pos3 = pos.down(i);
+         BlockPos pos3 = pos.below(i);
          if (isValid(world, pos3, inner2, inner)) {
             return pos3;
          }
@@ -85,31 +85,31 @@ public class Pathfinder {
       return null;
    }
 
-   private static boolean isValid(World world, BlockPos pos, Pathfinder.Inner2 inner2, Pathfinder.Inner inner) {
+   private static boolean isValid(Level world, BlockPos pos, Pathfinder.Inner2 inner2, Pathfinder.Inner inner) {
       return (!inner2.requireLoadedChunks || inner.isValid(new ChunkPos(pos)) || inner2.allowUnloadedChunks)
          && isValid(world, pos, inner2)
          && isValidEx(world, pos)
          && (!inner2.avoidHazards || !isValid(world, pos));
    }
 
-   public static boolean isValid(World world, BlockPos pos) {
+   public static boolean isValid(Level world, BlockPos pos) {
       BlockState blockState = world.getBlockState(pos);
-      Fluid fluid = blockState.getFluidState().getFluid();
+      Fluid fluid = blockState.getFluidState().getType();
       return fluid == Fluids.LAVA
-         || blockState.isOf(Blocks.FIRE)
-         || blockState.isOf(Blocks.SOUL_FIRE)
-         || blockState.isOf(Blocks.CACTUS)
-         || blockState.isOf(Blocks.SWEET_BERRY_BUSH)
-         || blockState.isOf(Blocks.MAGMA_BLOCK);
+         || blockState.is(Blocks.FIRE)
+         || blockState.is(Blocks.SOUL_FIRE)
+         || blockState.is(Blocks.CACTUS)
+         || blockState.is(Blocks.SWEET_BERRY_BUSH)
+         || blockState.is(Blocks.MAGMA_BLOCK);
    }
 
-   public static boolean isValid(World world, BlockPos pos, int[] values, Pathfinder.Inner2 inner2, Pathfinder.Inner inner) {
+   public static boolean isValid(Level world, BlockPos pos, int[] values, Pathfinder.Inner2 inner2, Pathfinder.Inner inner) {
       int n = values[0];
       int n2 = values[1];
       int n3 = values[2];
       if (Math.abs(n) + Math.abs(n3) >= 2) {
-         BlockPos pos2 = pos.add(n, 0, 0);
-         BlockPos pos3 = pos.add(0, 0, n3);
+         BlockPos pos2 = pos.offset(n, 0, 0);
+         BlockPos pos3 = pos.offset(0, 0, n3);
          ChunkPos chunkPos = new ChunkPos(pos2);
          ChunkPos chunkPos2 = new ChunkPos(pos3);
          if (!inner2.requireLoadedChunks || inner.isValid(chunkPos) && inner.isValid(chunkPos2)) {
@@ -126,9 +126,9 @@ public class Pathfinder {
       }
 
       if (Math.abs(n) + Math.abs(n2) + Math.abs(n3) >= 3) {
-         BlockPos pos4 = pos.add(n, n2, 0);
-         BlockPos pos5 = pos.add(0, n2, n3);
-         BlockPos pos6 = pos.add(n, 0, n3);
+         BlockPos pos4 = pos.offset(n, n2, 0);
+         BlockPos pos5 = pos.offset(0, n2, n3);
+         BlockPos pos6 = pos.offset(n, 0, n3);
          if (inner2.requireLoadedChunks
             && (!inner.isValid(new ChunkPos(pos4)) || !inner.isValid(new ChunkPos(pos5)) || !inner.isValid(new ChunkPos(pos6)))
             && !inner2.allowUnloadedChunks) {
@@ -143,7 +143,7 @@ public class Pathfinder {
       return true;
    }
 
-   public static Pathfinder.Mode getMode(World world, BlockPos pos, BlockPos pos2, Pathfinder.Inner2 inner2, Pathfinder.Inner inner) {
+   public static Pathfinder.Mode getMode(Level world, BlockPos pos, BlockPos pos2, Pathfinder.Inner2 inner2, Pathfinder.Inner inner) {
       ChunkPos chunkPos = new ChunkPos(pos2);
       if (!inner.isValid(chunkPos) && !inner2.allowUnloadedChunks) {
          return Pathfinder.Mode.INVALID;
@@ -161,8 +161,8 @@ public class Pathfinder {
          }
       }
 
-      BlockState state = flag ? Blocks.AIR.getDefaultState() : world.getBlockState(pos2);
-      boolean flag2 = state.getFluidState().isIn(FluidTags.WATER) || state.getFluidState().isStill();
+      BlockState state = flag ? Blocks.AIR.defaultBlockState() : world.getBlockState(pos2);
+      boolean flag2 = state.getFluidState().is(FluidTags.WATER) || state.getFluidState().isSource();
       boolean flag3 = inner2.allowLadder && !flag && isValidAlt(world, pos2);
       if (flag2) {
          if (!inner2.allowSwim) {
@@ -216,12 +216,12 @@ public class Pathfinder {
       }
    }
 
-   public static boolean isValidEx(World world, BlockPos pos) {
-      BlockState blockState = world.getBlockState(pos.down());
-      return blockState.isSolidBlock(world, pos.down()) || blockState.getFluidState().isIn(FluidTags.WATER) || isValidAlt(world, pos.down());
+   public static boolean isValidEx(Level world, BlockPos pos) {
+      BlockState blockState = world.getBlockState(pos.below());
+      return blockState.isRedstoneConductor(world, pos.below()) || blockState.getFluidState().is(FluidTags.WATER) || isValidAlt(world, pos.below());
    }
 
-   public static Pathfinder.Inner5 getInner5(World world, BlockPos pos, BlockPos pos2, Pathfinder.Inner2 inner2, Pathfinder.Inner inner, AtomicBoolean atomicBoolean) {
+   public static Pathfinder.Inner5 getInner5(Level world, BlockPos pos, BlockPos pos2, Pathfinder.Inner2 inner2, Pathfinder.Inner inner, AtomicBoolean atomicBoolean) {
       PriorityQueue<Pathfinder.Inner3> priorityQueue = new PriorityQueue<>(Comparator.comparingDouble(inner3 -> inner3.fCost));
       HashMap map = new HashMap();
       HashSet set = new HashSet();
@@ -254,7 +254,7 @@ public class Pathfinder {
          ChunkPos chunkPos = new ChunkPos(inner34.blockPos);
          if (!inner2.requireLoadedChunks || inner.isValid(chunkPos) || inner2.allowUnloadedChunks) {
             for (int[] values : INT_ARRAY_ARRAY) {
-               BlockPos pos3 = inner34.blockPos.add(values[0], values[1], values[2]);
+               BlockPos pos3 = inner34.blockPos.offset(values[0], values[1], values[2]);
                if (!set.contains(pos3)) {
                   ChunkPos chunkPos2 = new ChunkPos(pos3);
                   if (!inner2.requireLoadedChunks || inner.isValid(chunkPos2) || inner2.allowUnloadedChunks) {
@@ -301,7 +301,7 @@ public class Pathfinder {
       return new Pathfinder.Inner5(collectItems(inner33), false, inner33.blockPos, n);
    }
 
-   public static BlockPos findBlockPosEx(World world, BlockPos pos, Pathfinder.Inner2 inner2, Pathfinder.Inner inner, int n) {
+   public static BlockPos findBlockPosEx(Level world, BlockPos pos, Pathfinder.Inner2 inner2, Pathfinder.Inner inner, int n) {
       ArrayDeque arrayDeque = new ArrayDeque();
       HashSet set = new HashSet();
       arrayDeque.add(pos);
@@ -318,7 +318,7 @@ public class Pathfinder {
             for (int j = -1; j <= 1; j++) {
                for (int k = -1; k <= 1; k++) {
                   if (i != 0 || j != 0 || k != 0) {
-                     BlockPos pos3 = pos2.add(i, j, k);
+                     BlockPos pos3 = pos2.offset(i, j, k);
                      if (set.add(pos3)) {
                         arrayDeque.add(pos3);
                      }
@@ -331,13 +331,13 @@ public class Pathfinder {
       return pos;
    }
 
-   public static boolean isValid(World world, BlockPos pos, Pathfinder.Inner2 inner2) {
+   public static boolean isValid(Level world, BlockPos pos, Pathfinder.Inner2 inner2) {
       int n = (int)Math.ceil(inner2.entityHeight);
 
       for (int i = 0; i < n; i++) {
-         BlockPos pos2 = pos.up(i);
+         BlockPos pos2 = pos.above(i);
          BlockState blockState = world.getBlockState(pos2);
-         if (!blockState.isAir() && !blockState.getFluidState().isStill() && !blockState.getCollisionShape(world, pos2).isEmpty()) {
+         if (!blockState.isAir() && !blockState.getFluidState().isSource() && !blockState.getCollisionShape(world, pos2).isEmpty()) {
             return false;
          }
       }
@@ -345,26 +345,26 @@ public class Pathfinder {
       return true;
    }
 
-   public static int computeInt(World world, BlockPos pos, int n) {
+   public static int computeInt(Level world, BlockPos pos, int n) {
       int n2 = 0;
       BlockPos pos2 = pos;
 
       for (int i = 0; i < n; i++) {
          BlockState blockState = world.getBlockState(pos2);
-         if (!blockState.getFluidState().isIn(FluidTags.WATER) && !blockState.getFluidState().isStill()) {
+         if (!blockState.getFluidState().is(FluidTags.WATER) && !blockState.getFluidState().isSource()) {
             break;
          }
 
          n2++;
-         pos2 = pos2.down();
+         pos2 = pos2.below();
       }
 
       return n2;
    }
 
-   public static boolean isValidAlt(World world, BlockPos pos) {
+   public static boolean isValidAlt(Level world, BlockPos pos) {
       BlockState blockState = world.getBlockState(pos);
-      return blockState.isOf(Blocks.LADDER) || blockState.isOf(Blocks.VINE) || blockState.isOf(Blocks.SCAFFOLDING);
+      return blockState.is(Blocks.LADDER) || blockState.is(Blocks.VINE) || blockState.is(Blocks.SCAFFOLDING);
    }
 
    public static List<BlockPos> collectItems(Pathfinder.Inner3 inner3) {
@@ -378,7 +378,7 @@ public class Pathfinder {
       return list;
    }
 
-   public static Pathfinder.Inner5 getInner5(World world, BlockPos pos, BlockPos pos2, Pathfinder.Inner2 inner2) {
+   public static Pathfinder.Inner5 getInner5(Level world, BlockPos pos, BlockPos pos2, Pathfinder.Inner2 inner2) {
       Pathfinder.Inner2 inner22 = inner2 == null ? new Pathfinder.Inner2() : inner2;
       Pathfinder.Inner inner = new Pathfinder.Inner(world);
       AtomicBoolean atomicBoolean = new AtomicBoolean(false);
@@ -404,7 +404,7 @@ public class Pathfinder {
 
    public static class Inner {
       @SerializedName("world")
-      public final World world;
+      public final Level world;
       @SerializedName("loadedChunks")
       public final Map<ChunkPos, Boolean> loadedChunks = new ConcurrentHashMap<>();
 
@@ -413,11 +413,11 @@ public class Pathfinder {
       }
 
       public Boolean getBoolean_(ChunkPos chunkPos) {
-         Chunk chunk = this.world.getChunk(chunkPos.x, chunkPos.z, ChunkStatus.FULL, false);
+         ChunkAccess chunk = this.world.getChunk(chunkPos.x, chunkPos.z, ChunkStatus.FULL, false);
          return chunk != null;
       }
 
-      public Inner(World world2) {
+      public Inner(Level world2) {
          this.world = world2;
       }
    }
@@ -509,7 +509,7 @@ public class Pathfinder {
       public Pathfinder.Inner5 result;
       private static final long DEFAULT_LONG = -3064269920847003642L;
 
-      public void performAction(Pathfinder.Inner2 inner2, World world, BlockPos pos, BlockPos pos2, Pathfinder.Inner4 inner4) {
+      public void performAction(Pathfinder.Inner2 inner2, Level world, BlockPos pos, BlockPos pos2, Pathfinder.Inner4 inner4) {
          try {
             Pathfinder.Inner2 inner22 = inner2 == null ? new Pathfinder.Inner2() : inner2;
             Pathfinder.Inner inner = new Pathfinder.Inner(world);
@@ -557,7 +557,7 @@ public class Pathfinder {
          return this.result;
       }
 
-      public void performAction(World world, BlockPos pos, BlockPos pos2, Pathfinder.Inner2 inner2, Pathfinder.Inner4 inner4) {
+      public void performAction(Level world, BlockPos pos, BlockPos pos2, Pathfinder.Inner2 inner2, Pathfinder.Inner4 inner4) {
          this.cancelled.set(false);
          this.future = this.executorService.submit(() -> this.performAction(inner2, world, pos, pos2, inner4));
       }

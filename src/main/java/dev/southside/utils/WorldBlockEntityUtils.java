@@ -1,7 +1,7 @@
 package dev.southside.utils;
 
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 public class WorldBlockEntityUtils {
    public static Iterable<BlockEntity> getIterable() {
@@ -9,6 +9,6 @@ public class WorldBlockEntityUtils {
    }
 
    public static boolean isValidBlock(BlockPos pos) {
-      return IMinecraft.mc.player != null && IMinecraft.mc.world != null ? IMinecraft.mc.world.getBlockState(pos).isAir() : false;
+      return IMinecraft.mc.player != null && IMinecraft.mc.level != null ? IMinecraft.mc.level.getBlockState(pos).isAir() : false;
    }
 }

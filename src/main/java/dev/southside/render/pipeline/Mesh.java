@@ -2,16 +2,16 @@ package dev.southside.render.pipeline;
 
 import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat.Mode;
 import dev.southside.render.GlStateTracker;
 import dev.southside.render.ShaderProgram;
 import dev.southside.utils.IMinecraft;
 import java.awt.Color;
 import java.nio.ByteBuffer;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormat.DrawMode;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4fStack;
 import org.lwjgl.system.MemoryUtil;
 
@@ -19,11 +19,11 @@ public class Mesh {
    @SerializedName("renderer")
    public final RenderPass renderer;
    @SerializedName("matrixStack")
-   public MatrixStack matrixStack;
+   public PoseStack matrixStack;
    @SerializedName("vertexFormat")
    public final VertexFormat vertexFormat;
    @SerializedName("drawMode")
-   public final DrawMode drawMode;
+   public final Mode drawMode;
    @SerializedName("vertexStride")
    public final int vertexStride;
    @SerializedName("firstVertexCount")
@@ -47,7 +47,7 @@ public class Mesh {
    @SerializedName("worldSpace")
    public boolean worldSpace;
 
-   public Mesh(ShaderProgram program, VertexFormat vertexFormat2, DrawMode drawMode2) {
+   public Mesh(ShaderProgram program, VertexFormat vertexFormat2, Mode drawMode2) {
       this.renderer = new RenderPass(vertexFormat2, drawMode2);
       this.renderer.setShader(program);
       this.vertexFormat = vertexFormat2;
@@ -56,8 +56,8 @@ public class Mesh {
       this.indexDataAddress = MemoryUtil.memAddress0(this.indexData);
       this.vertexData = MemoryUtil.memAlloc(1024);
       this.vertexWritePointer = this.vertexDataAddress = MemoryUtil.memAddress0(this.vertexData);
-      this.vertexStride = vertexFormat2.getVertexSizeByte();
-      this.firstVertexCount = drawMode2.firstVertexCount;
+      this.vertexStride = vertexFormat2.getVertexSize();
+      this.firstVertexCount = drawMode2.primitiveLength;
    }
 
    public Mesh(RenderPass renderPass) {
@@ -68,8 +68,8 @@ public class Mesh {
       this.indexDataAddress = MemoryUtil.memAddress0(this.indexData);
       this.vertexData = MemoryUtil.memAlloc(1024);
       this.vertexWritePointer = this.vertexDataAddress = MemoryUtil.memAddress0(this.vertexData);
-      this.vertexStride = this.vertexFormat.getVertexSizeByte();
-      this.firstVertexCount = this.drawMode.firstVertexCount;
+      this.vertexStride = this.vertexFormat.getVertexSize();
+      this.firstVertexCount = this.drawMode.primitiveLength;
    }
 
    public void performAction() {
@@ -80,7 +80,7 @@ public class Mesh {
       this.worldSpace = false;
    }
 
-   public Mesh getMesh(MatrixStack matrices) {
+   public Mesh getMesh(PoseStack matrices) {
       this.matrixStack = matrices;
       return this;
    }
@@ -103,8 +103,8 @@ public class Mesh {
    public Mesh getMesh(float x, float y, float z) {
       long vertexWritePointer2 = this.vertexWritePointer;
       if (this.worldSpace) {
-         float f = (float)(x - IMinecraft.mc.getEntityRenderDispatcher().camera.getPos().getX());
-         float f2 = (float)(z - IMinecraft.mc.getEntityRenderDispatcher().camera.getPos().getZ());
+         float f = (float)(x - IMinecraft.mc.gameRenderer.getMainCamera().position().x());
+         float f2 = (float)(z - IMinecraft.mc.gameRenderer.getMainCamera().position().z());
          MemoryUtil.memPutFloat(vertexWritePointer2, f);
          MemoryUtil.memPutFloat(vertexWritePointer2 + 4L, y);
          MemoryUtil.memPutFloat(vertexWritePointer2 + 8L, f2);
@@ -186,7 +186,7 @@ public class Mesh {
       this.indexCount += 6;
    }
 
-   public void renderBox(Box box, Color color) {
+   public void renderBox(AABB box, Color color) {
       int height = this.getMesh(box.minX, box.minY, box.minZ).getMesh(color).getHeight();
       int height2 = this.getMesh(box.minX, box.minY, box.maxZ).getMesh(color).getHeight();
       int height3 = this.getMesh(box.maxX, box.minY, box.minZ).getMesh(color).getHeight();
@@ -203,7 +203,7 @@ public class Mesh {
       this.performAction(height5, height6, height8, height7);
    }
 
-   public void renderBoxEx(Box box, Color color) {
+   public void renderBoxEx(AABB box, Color color) {
       int height = this.getMesh(box.minX, box.minY, box.minZ).getMesh(color).getHeight();
       int height2 = this.getMesh(box.minX, box.minY, box.maxZ).getMesh(color).getHeight();
       int height3 = this.getMesh(box.maxX, box.minY, box.minZ).getMesh(color).getHeight();
@@ -240,11 +240,11 @@ public class Mesh {
       Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
       modelViewStack.pushMatrix();
       if (this.matrixStack != null) {
-         modelViewStack.mul(this.matrixStack.peek().getPositionMatrix());
+         modelViewStack.mul(this.matrixStack.last().pose());
       }
 
       if (this.worldSpace) {
-         Vec3d pos = IMinecraft.mc.gameRenderer.getCamera().getPos();
+         Vec3 pos = IMinecraft.mc.gameRenderer.getMainCamera().position();
          modelViewStack.translate(0.0F, (float)(-pos.y), 0.0F);
       }
 

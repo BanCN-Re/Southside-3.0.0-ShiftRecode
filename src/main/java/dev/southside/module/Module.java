@@ -14,23 +14,23 @@ import dev.southside.utils.OneKeyBind;
 import dev.southside.utils.NumberValue;
 import dev.southside.utils.ModData;
 import java.util.Map;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.math.random.Random;
+import net.minecraft.client.Minecraft;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
 import org.jetbrains.annotations.NotNull;
 
 public abstract class Module extends Config implements IChatFeedback, ISerializable<Module>, Comparable<Module> {
    @SerializedName("bind")
    public KeyBindValue bind;
-   public static MinecraftClient mc = MinecraftClient.getInstance();
-   protected static final MinecraftClient mc2 = mc;
+   public static Minecraft mc = Minecraft.getInstance();
+   protected static final Minecraft mc2 = mc;
    @SerializedName("initPostRunnable")
    public Runnable initPostRunnable;
    @SerializedName("initialized")
    public boolean initialized = true;
    @SerializedName("random")
-   public Random random = Random.create();
+   public RandomSource random = RandomSource.create();
    @SerializedName("category")
    public Category category;
    @SerializedName("enabledByDefault")
@@ -108,7 +108,7 @@ public abstract class Module extends Config implements IChatFeedback, ISerializa
    }
 
    public void toggleFromKeybind() {
-      if (mc.currentScreen == null) {
+      if (mc.screen == null) {
          this.setEnabled(!super.enabled.getValue());
       }
    }
@@ -148,7 +148,7 @@ public abstract class Module extends Config implements IChatFeedback, ISerializa
    }
 
    private void playToggleSound(boolean flag, float f) {
-      if (MinecraftClient.getInstance() != null && MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().world != null) {
+      if (Minecraft.getInstance() != null && Minecraft.getInstance().player != null && Minecraft.getInstance().level != null) {
          SoundEvent soundEvent = switch (ClientSettings.soundStyle.getDisplayTextEx()) {
             case "Sigma" -> flag ? SouthsideSounds.SIGMA_ACTIVATE : SouthsideSounds.SIGMA_DEACTIVATE;
             case "Piano" -> flag ? SouthsideSounds.PIANO_ON : SouthsideSounds.PIANO_OFF;
@@ -156,7 +156,7 @@ public abstract class Module extends Config implements IChatFeedback, ISerializa
             default -> null;
          };
          if (soundEvent != null) {
-            mc.world.playSound(mc.player, mc.player.getBlockPos(), soundEvent, SoundCategory.BLOCKS, f, 1.0F);
+            mc.level.playSound(mc.player, mc.player.blockPosition(), soundEvent, SoundSource.BLOCKS, f, 1.0F);
          }
       }
    }
@@ -251,7 +251,7 @@ public abstract class Module extends Config implements IChatFeedback, ISerializa
       return this.description;
    }
 
-   public Random getRandom() {
+   public RandomSource getRandom() {
       return this.random;
    }
 

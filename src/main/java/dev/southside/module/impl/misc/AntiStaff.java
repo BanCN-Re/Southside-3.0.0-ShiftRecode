@@ -10,9 +10,9 @@ import dev.southside.module.values.BooleanValue;
 import dev.southside.utils.IText;
 import dev.southside.utils.StringValue;
 import java.util.Set;
-import net.minecraft.client.network.ClientPlayNetworkHandler;
-import net.minecraft.network.packet.s2c.play.TeamS2CPacket;
-import net.minecraft.text.Text;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 
 public class AntiStaff extends Module {
    private static final Set<String> stringsSet;
@@ -27,7 +27,7 @@ public class AntiStaff extends Module {
 
    @EventTarget
    public void onEntityEvent3(EntityAddEvent entityAddEvent) {
-      Text displayName = entityAddEvent.entity.getDisplayName();
+      Component displayName = entityAddEvent.entity.getDisplayName();
       if (displayName != null && stringsSet.contains(displayName.getString())) {
          this.performActionAlt();
       }
@@ -35,8 +35,8 @@ public class AntiStaff extends Module {
 
    @EventTarget
    public void onDirection(DirectionEvent directionEvent) {
-      if (directionEvent.getPacket() instanceof TeamS2CPacket teamS2CPacket) {
-         for (String text : teamS2CPacket.getPlayerNames()) {
+      if (directionEvent.getPacket() instanceof ClientboundSetPlayerTeamPacket teamS2CPacket) {
+         for (String text : teamS2CPacket.getPlayers()) {
             if (text != null && stringsSet.contains(text)) {
                this.performActionAlt();
             }
@@ -46,19 +46,19 @@ public class AntiStaff extends Module {
 
    private void performActionAlt() {
       for (int i = 0; i < 3; i++) {
-         IText.performActionEx(Text.literal("Staff Detected!"));
+         IText.performActionEx(Component.literal("Staff Detected!"));
       }
 
       if ((Boolean)this.autoHub.getValue() && mc2.player != null) {
-         ClientPlayNetworkHandler networkHandler = mc2.getNetworkHandler();
+         ClientPacketListener networkHandler = mc2.getConnection();
          if (networkHandler != null) {
             String text = ((String)this.hubCommand.getValue()).trim();
             if (!text.isEmpty()) {
-               IText.performActionEx(Text.literal("Auto Hub → " + text));
+               IText.performActionEx(Component.literal("Auto Hub → " + text));
                if (text.startsWith("/")) {
-                  networkHandler.sendCommand(text.substring(1));
+                  networkHandler.sendUnsignedCommand(text.substring(1));
                } else {
-                  networkHandler.sendChatMessage(text);
+                  networkHandler.sendChat(text);
                }
             }
          }

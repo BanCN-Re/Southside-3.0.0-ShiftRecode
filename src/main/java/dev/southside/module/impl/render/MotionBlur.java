@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.annotations.SerializedName;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
+import dev.southside.render.GlHelper;
 import dev.southside.render.MotionBlurRenderer;
 import dev.southside.utils.NumberValue;
 import java.util.Map;
@@ -24,17 +25,17 @@ public final class MotionBlur extends Module {
    }
 
    public void render() {
-      if (this.isEnabled() && mc2.world != null) {
-         if (mc2.currentScreen == null && mc2.getOverlay() == null && mc2.isWindowFocused()) {
+      if (this.isEnabled() && mc2.level != null) {
+         if (mc2.screen == null && mc2.getOverlay() == null && mc2.isWindowActive()) {
             this.renderer
                .performAction(
-                  mc2.getFramebuffer(), mc2.world, mc2.getCameraEntity(), mc2.options.getPerspective(), ((Number)this.persistence.getValue()).doubleValue()
+                  mc2.getMainRenderTarget(), mc2.level, mc2.getCameraEntity(), mc2.options.getCameraType(), ((Number)this.persistence.getValue()).doubleValue()
                );
          } else {
             this.renderer.performAction();
          }
       } else if (this.renderer.isValid()) {
-         mc2.getFramebuffer().beginWrite(true);
+         GlHelper.bindWrite(mc2.getMainRenderTarget(), true);
       }
    }
 

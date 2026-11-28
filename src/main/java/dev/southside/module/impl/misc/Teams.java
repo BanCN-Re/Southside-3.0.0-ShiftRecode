@@ -5,10 +5,10 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.utils.ModeValue;
 import java.util.Objects;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.scoreboard.Team;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.scores.PlayerTeam;
 import org.jetbrains.annotations.Nullable;
 
 public class Teams extends Module {
@@ -20,13 +20,13 @@ public class Teams extends Module {
 
    @Nullable
    public static String formatText(Entity entity) {
-      if (entity instanceof PlayerEntity && Module.mc.getNetworkHandler() != null) {
-         PlayerListEntry playerListEntry = Module.mc.getNetworkHandler().getPlayerListEntry(entity.getUuid());
+      if (entity instanceof Player && Module.mc.getConnection() != null) {
+         PlayerInfo playerListEntry = Module.mc.getConnection().getPlayerInfo(entity.getUUID());
          if (playerListEntry == null) {
             return null;
          }
 
-         Team scoreboardTeam = playerListEntry.getScoreboardTeam();
+         PlayerTeam scoreboardTeam = playerListEntry.getTeam();
          return scoreboardTeam != null ? scoreboardTeam.getName() : null;
       } else {
          return null;
@@ -34,12 +34,12 @@ public class Teams extends Module {
    }
 
    public static boolean isValidTarget(Entity entity) {
-      if (entity instanceof PlayerEntity && Module.mc.player != null) {
+      if (entity instanceof Player && Module.mc.player != null) {
          if (!Southside.INSTANCE.getModuleManager().getModule(Teams.class).isEnabled()) {
             return false;
          } else {
             return getMode() == Teams.Mode.COLOR
-               ? entity.getTeamColorValue() == Module.mc.player.getTeamColorValue()
+               ? entity.getTeamColor() == Module.mc.player.getTeamColor()
                : Objects.equals(formatText(entity), formatText(Module.mc.player));
          }
       } else {

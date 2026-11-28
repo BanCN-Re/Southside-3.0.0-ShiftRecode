@@ -4,7 +4,8 @@
     },
     "passes": [
         {
-            "program": "southside:post/box_blur",
+            "vertex_shader": "minecraft:core/screenquad",
+            "fragment_shader": "southside:post/box_blur",
             "inputs": [
                 {
                     "sampler_name": "In",
@@ -13,15 +14,34 @@
                 }
             ],
             "output": "swap",
-            "uniforms": [
-                {
-                    "name": "BlurDir",
-                    "values": [ 1.0, 0.0 ]
-                }
-            ]
+            "uniforms": {
+                "BlurConfig": [
+                    {
+                        "name": "BlurDir",
+                        "type": "vec2",
+                        "value": [ 1.0, 0.0 ]
+                    },
+                    {
+                        "name": "Radius",
+                        "type": "float",
+                        "value": 5.0
+                    },
+                    {
+                        "name": "RadiusMultiplier",
+                        "type": "float",
+                        "value": 1.0
+                    },
+                    {
+                        "name": "SampleRate",
+                        "type": "float",
+                        "value": 1.0
+                    }
+                ]
+            }
         },
         {
-            "program": "southside:post/box_blur",
+            "vertex_shader": "minecraft:core/screenquad",
+            "fragment_shader": "southside:post/box_blur",
             "inputs": [
                 {
                     "sampler_name": "In",
@@ -30,12 +50,30 @@
                 }
             ],
             "output": "minecraft:main",
-            "uniforms": [
-                {
-                    "name": "BlurDir",
-                    "values": [ 0.0, 1.0 ]
-                }
-            ]
+            "uniforms": {
+                "BlurConfig": [
+                    {
+                        "name": "BlurDir",
+                        "type": "vec2",
+                        "value": [ 0.0, 1.0 ]
+                    },
+                    {
+                        "name": "Radius",
+                        "type": "float",
+                        "value": 5.0
+                    },
+                    {
+                        "name": "RadiusMultiplier",
+                        "type": "float",
+                        "value": 1.0
+                    },
+                    {
+                        "name": "SampleRate",
+                        "type": "float",
+                        "value": 1.0
+                    }
+                ]
+            }
         }
     ]
 }

@@ -21,7 +21,7 @@ import dev.southside.utils.NanoVGHelper;
 import dev.southside.utils.ModeValue;
 import java.awt.Color;
 import java.util.concurrent.atomic.AtomicBoolean;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 import org.lwjgl.nanovg.NVGColor;
 import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
@@ -98,12 +98,12 @@ public class WatermarkHud extends Hud {
    }
 
    @Override
-   public void draw(DrawContext context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
+   public void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
       if (this.watermarkModule == null) {
          this.watermarkModule = Southside.INSTANCE.getModuleManager().getModule(Watermark.class);
       }
 
-      if (mc.getNetworkHandler() != null) {
+      if (mc.getConnection() != null) {
          NanoVGHelper nvg = NanoVGHelper.INSTANCE;
          nvg.performAction(true, l -> this.draw(nvg, l, f, f2, f3, flag));
       }
@@ -331,13 +331,13 @@ public class WatermarkHud extends Hud {
 
    private String formatText(int n) {
       return switch (n) {
-         case 1 -> mc.getCurrentFps() + " FPS";
+         case 1 -> mc.getFps() + " FPS";
          case 2 -> mc.player != null ? mc.player.getName().getString() : "Player";
          case 3 -> {
             long l = (System.currentTimeMillis() - this.startTime) / 1000L;
             yield String.format("%02d:%02d:%02d", l / 3600L, l % 3600L / 60L, l % 60L);
          }
-         case 4 -> mc.player != null ? mc.player.getPlayerListEntry().getLatency() + " ms" : "Ping";
+         case 4 -> mc.player != null ? mc.player.getPlayerInfo().getLatency() + " ms" : "Ping";
          case 5, 6 -> this.getDisplayTextAlt();
          default -> "";
       };

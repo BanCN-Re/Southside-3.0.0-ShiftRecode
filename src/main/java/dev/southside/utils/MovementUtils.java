@@ -7,28 +7,27 @@ import dev.southside.event.TransferOrigin;
 import dev.southside.event.events.DirectionEvent;
 import dev.southside.event.events.SprintingEvent;
 import dev.southside.event.events.StateEvent;
-import net.minecraft.block.AirBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.FluidBlock;
-import net.minecraft.block.LadderBlock;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.input.Input;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.registry.tag.BlockTags;
-import net.minecraft.util.hit.HitResult.Type;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.RaycastContext;
-import net.minecraft.world.RaycastContext.FluidHandling;
-import net.minecraft.world.RaycastContext.ShapeType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.ClientInput;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.ClipContext.Fluid;
+import net.minecraft.world.level.block.AirBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult.Type;
+import net.minecraft.world.phys.Vec3;
 
 public class MovementUtils implements IMinecraft {
    public static int count = 0;
@@ -40,28 +39,28 @@ public class MovementUtils implements IMinecraft {
    public static double value = Double.MIN_VALUE;
    public static double valueValue = Double.MIN_VALUE;
    public static boolean active = false;
-   public static Vec3d vector = new Vec3d(0.0, 0.0, 0.0);
+   public static Vec3 vector = new Vec3(0.0, 0.0, 0.0);
    public static boolean activeValue = false;
    private static int[] values;
 
    public static boolean isValid() {
-      return mc.player != null && (mc.player.sidewaysSpeed != 0.0F || mc.player.forwardSpeed != 0.0F);
+      return mc.player != null && (mc.player.xxa != 0.0F || mc.player.zza != 0.0F);
    }
 
    public static int computeInt() {
-      return mc.player != null && mc.player.hasStatusEffect(StatusEffects.SPEED) ? mc.player.getStatusEffect(StatusEffects.SPEED).getAmplifier() + 1 : 0;
+      return mc.player != null && mc.player.hasEffect(MobEffects.MOVEMENT_SPEED) ? mc.player.getEffect(MobEffects.MOVEMENT_SPEED).getAmplifier() + 1 : 0;
    }
 
    public static Block getBlock(double x, double y, double z) {
-      return mc.world.getBlockState(mc.player.getBlockPos().add((int)x, (int)y, (int)z)).getBlock();
+      return mc.level.getBlockState(mc.player.blockPosition().offset((int)x, (int)y, (int)z)).getBlock();
    }
 
    public static boolean isValidEx() {
-      return mc.options.forwardKey.isPressed() && !mc.options.backKey.isPressed();
+      return mc.options.keyUp.isDown() && !mc.options.keyDown.isDown();
    }
 
    public static float computeFloat(float x, float y) {
-      float yaw = MinecraftClient.getInstance().player.getYaw();
+      float yaw = Minecraft.getInstance().player.getYRot();
       boolean flag = x > 0.0F;
       boolean flag2 = x < 0.0F;
       boolean flag3 = y > 0.0F;
@@ -118,10 +117,10 @@ public class MovementUtils implements IMinecraft {
       PlayerMoveSimulator playerMoveSimulator = new PlayerMoveSimulator(mc.player);
       playerMoveSimulator.onKeyTyped(1);
       BlockPos pos = new BlockPos((int)playerMoveSimulator.getX(), (int)(mc.player.getY() - 0.1), (int)playerMoveSimulator.getZ());
-      return mc.world.getBlockState(pos).getBlock() instanceof AirBlock && playerMoveSimulator.getMotion().y < 0.0;
+      return mc.level.getBlockState(pos).getBlock() instanceof AirBlock && playerMoveSimulator.getMotion().y < 0.0;
    }
 
-   public static Vec3d getVector() {
+   public static Vec3 getVector() {
       return vector;
    }
 
@@ -139,9 +138,9 @@ public class MovementUtils implements IMinecraft {
    }
 
    public static double[] getDoubleList(double d) {
-      float movementForward = mc.player.input.movementForward;
-      float movementSideways = mc.player.input.movementSideways;
-      float yaw = mc.player.getYaw();
+      float movementForward = mc.player.input.forwardImpulse;
+      float movementSideways = mc.player.input.leftImpulse;
+      float yaw = mc.player.getYRot();
       if (movementForward != 0.0F) {
          if (movementSideways > 0.0F) {
             yaw += movementForward > 0.0F ? -45.0F : 45.0F;
@@ -169,23 +168,23 @@ public class MovementUtils implements IMinecraft {
          return true;
       }
 
-      Vec3d cameraPosVec = mc.player.getCameraPosVec(1.0F);
-      Vec3d center = entity.getBoundingBox().getCenter();
-      Vec3d delta = center.subtract(cameraPosVec);
-      double horizDist = MathHelper.hypot(delta.x, delta.z);
-      float f = (float)(MathHelper.atan2(delta.z, delta.x) * (180.0 / Math.PI)) - 90.0F;
-      float f2 = (float)(-(MathHelper.atan2(delta.y, horizDist) * (180.0 / Math.PI)));
+      Vec3 cameraPosVec = mc.player.getEyePosition(1.0F);
+      Vec3 center = entity.getBoundingBox().getCenter();
+      Vec3 delta = center.subtract(cameraPosVec);
+      double horizDist = Mth.length(delta.x, delta.z);
+      float f = (float)(Mth.atan2(delta.z, delta.x) * (180.0 / Math.PI)) - 90.0F;
+      float f2 = (float)(-(Mth.atan2(delta.y, horizDist) * (180.0 / Math.PI)));
       Rotation rotation = new Rotation(f, f2);
-      double d2 = MathHelper.angleBetween(rotation.yaw, mc.player.getYaw());
-      double d3 = MathHelper.angleBetween(rotation.pitch, mc.player.getPitch());
+      double d2 = Mth.degreesDifferenceAbs(rotation.yaw, mc.player.getYRot());
+      double d3 = Mth.degreesDifferenceAbs(rotation.pitch, mc.player.getXRot());
       double horizDist2 = Math.hypot(d2, d3);
       return horizDist2 <= d;
    }
 
    public static boolean isValid(double d) {
       for (byte i = 0; i < d; i += 2) {
-         Box box = mc.player.getBoundingBox().offset(0.0, -i, 0.0);
-         if (!mc.world.canCollide(mc.player, box)) {
+         AABB box = mc.player.getBoundingBox().move(0.0, -i, 0.0);
+         if (!mc.level.collidesWithSuffocatingBlock(mc.player, box)) {
             return true;
          }
       }
@@ -194,20 +193,20 @@ public class MovementUtils implements IMinecraft {
    }
 
    public static void performAction(double d) {
-      ClientPlayerEntity player = mc.player;
+      LocalPlayer player = mc.player;
       if (player != null && isValid()) {
-         float movementSideways = mc.player.input.movementSideways;
-         float movementForward = mc.player.input.movementForward;
+         float movementSideways = mc.player.input.leftImpulse;
+         float movementForward = mc.player.input.forwardImpulse;
          double d2 = Math.toRadians(computeFloat(movementForward, movementSideways));
-         double d3 = -MathHelper.sin((float)d2) * d;
-         double d4 = MathHelper.cos((float)d2) * d;
-         player.addVelocity(d3, 0.0, d4);
+         double d3 = -Mth.sin((float)d2) * d;
+         double d4 = Mth.cos((float)d2) * d;
+         player.push(d3, 0.0, d4);
       }
    }
 
-   public static float computeFloat(PlayerEntity player) {
-      return player != null && mc.world != null
-         ? (float)Math.sqrt(player.getVelocity().x * player.getVelocity().x + player.getVelocity().z * player.getVelocity().z)
+   public static float computeFloat(Player player) {
+      return player != null && mc.level != null
+         ? (float)Math.sqrt(player.getDeltaMovement().x * player.getDeltaMovement().x + player.getDeltaMovement().z * player.getDeltaMovement().z)
          : 0.0F;
    }
 
@@ -221,12 +220,12 @@ public class MovementUtils implements IMinecraft {
       }
 
       for (int i = (int)(mc.player.getY() - 1.0); i >= 1; i--) {
-         if (!mc.world.getBlockState(BlockPos.ofFloored(mc.player.getX(), i, mc.player.getZ())).isAir()) {
+         if (!mc.level.getBlockState(BlockPos.containing(mc.player.getX(), i, mc.player.getZ())).isAir()) {
             return false;
          }
       }
 
-      return !mc.player.isOnGround();
+      return !mc.player.onGround();
    }
 
    public static void setCount(int n) {
@@ -238,22 +237,22 @@ public class MovementUtils implements IMinecraft {
          return 0.0F;
       }
 
-      float yaw = mc.player.getYaw();
+      float yaw = mc.player.getYRot();
       float f = 45.0F;
-      Input input = mc.player.input;
-      if (input.movementForward < 0.0F) {
+      ClientInput input = mc.player.input;
+      if (input.forwardImpulse < 0.0F) {
          f = -45.0F;
          yaw += 180.0F;
       }
 
-      if (input.playerInput.left()) {
+      if (input.keyPresses.left()) {
          yaw -= f;
-         if (input.movementForward == 0.0F) {
+         if (input.forwardImpulse == 0.0F) {
             yaw -= 45.0F;
          }
-      } else if (input.playerInput.right()) {
+      } else if (input.keyPresses.right()) {
          yaw += f;
-         if (input.movementForward == 0.0F) {
+         if (input.forwardImpulse == 0.0F) {
             yaw += 45.0F;
          }
       }
@@ -263,9 +262,9 @@ public class MovementUtils implements IMinecraft {
 
    public static void performAction() {
       if (mc.player != null) {
-         mc.player.setVelocity(0.0, mc.player.getVelocity().y, 0.0);
-         mc.player.input.movementForward = 0.0F;
-         mc.player.input.movementSideways = 0.0F;
+         mc.player.setDeltaMovement(0.0, mc.player.getDeltaMovement().y, 0.0);
+         mc.player.input.forwardImpulse = 0.0F;
+         mc.player.input.leftImpulse = 0.0F;
       }
    }
 
@@ -274,9 +273,9 @@ public class MovementUtils implements IMinecraft {
    }
 
    public static void performActionAlt() {
-      if (mc.world != null) {
-         for (Entity entity : mc.world.getEntities()) {
-            entity.setPosition(entity.getPos());
+      if (mc.level != null) {
+         for (Entity entity : mc.level.entitiesForRendering()) {
+            entity.setPos(entity.position());
          }
       }
    }
@@ -286,13 +285,13 @@ public class MovementUtils implements IMinecraft {
    }
 
    public static boolean isValidDirect() {
-      BlockState blockState = mc.world.getBlockState(mc.player.getBlockPos());
-      return blockState.isIn(BlockTags.CLIMBABLE) || !mc.player.isOnGround() && mc.player.getVelocity().y < 0.0 && blockState.getBlock() instanceof LadderBlock;
+      BlockState blockState = mc.level.getBlockState(mc.player.blockPosition());
+      return blockState.is(BlockTags.CLIMBABLE) || !mc.player.onGround() && mc.player.getDeltaMovement().y < 0.0 && blockState.getBlock() instanceof LadderBlock;
    }
 
    @EventTarget
    public void onDirection(DirectionEvent directionEvent) {
-      if (directionEvent.getDirection().equals(TransferOrigin.RECEIVE) && directionEvent.getPacket() instanceof PlayerPositionLookS2CPacket) {
+      if (directionEvent.getDirection().equals(TransferOrigin.RECEIVE) && directionEvent.getPacket() instanceof ClientboundPlayerPositionPacket) {
          countPrimary = 0;
       }
    }
@@ -300,36 +299,36 @@ public class MovementUtils implements IMinecraft {
    @EventTarget
    public void onState(StateEvent stateEvent) {
       if (stateEvent.getState().equals(Stage.POST) && mc.player != null) {
-         vector = mc.player.getVelocity();
+         vector = mc.player.getDeltaMovement();
       }
    }
 
    public static boolean isBlockVisible(Entity entity) {
-      Vec3d vec = new Vec3d(0.0, 0.0, 0.0);
-      Vec3d vec2 = new Vec3d(0.0, 0.0, 0.0);
-      ((IMutableVec3d)vec).set(mc.player.getX(), mc.player.getY() + mc.player.getStandingEyeHeight(), mc.player.getZ());
+      Vec3 vec = new Vec3(0.0, 0.0, 0.0);
+      Vec3 vec2 = new Vec3(0.0, 0.0, 0.0);
+      ((IMutableVec3d)vec).set(mc.player.getX(), mc.player.getY() + mc.player.getEyeHeight(), mc.player.getZ());
       ((IMutableVec3d)vec2).set(entity.getX(), entity.getY(), entity.getZ());
-      boolean flag = mc.world.raycast(new RaycastContext(vec, vec2, ShapeType.COLLIDER, FluidHandling.NONE, mc.player)).getType() == Type.MISS;
-      ((IMutableVec3d)vec2).set(entity.getX(), entity.getY() + entity.getStandingEyeHeight(), entity.getZ());
-      boolean flag2 = mc.world.raycast(new RaycastContext(vec, vec2, ShapeType.COLLIDER, FluidHandling.NONE, mc.player)).getType() == Type.MISS;
+      boolean flag = mc.level.clip(new ClipContext(vec, vec2, net.minecraft.world.level.ClipContext.Block.COLLIDER, Fluid.NONE, mc.player)).getType() == Type.MISS;
+      ((IMutableVec3d)vec2).set(entity.getX(), entity.getY() + entity.getEyeHeight(), entity.getZ());
+      boolean flag2 = mc.level.clip(new ClipContext(vec, vec2, net.minecraft.world.level.ClipContext.Block.COLLIDER, Fluid.NONE, mc.player)).getType() == Type.MISS;
       return flag || flag2;
    }
 
    public static boolean isValidSafe() {
-      if (mc.player.isSubmergedInWater()) {
+      if (mc.player.isUnderWater()) {
          return true;
       }
 
       boolean flag = false;
       int minY = (int)mc.player.getBoundingBox().minY;
 
-      for (int i = MathHelper.floor(mc.player.getBoundingBox().minX); i < MathHelper.floor(mc.player.getBoundingBox().maxX) + 1; i++) {
-         for (int j = MathHelper.floor(mc.player.getBoundingBox().minZ); j < MathHelper.floor(mc.player.getBoundingBox().maxZ) + 1; j++) {
+      for (int i = Mth.floor(mc.player.getBoundingBox().minX); i < Mth.floor(mc.player.getBoundingBox().maxX) + 1; i++) {
+         for (int j = Mth.floor(mc.player.getBoundingBox().minZ); j < Mth.floor(mc.player.getBoundingBox().maxZ) + 1; j++) {
             BlockPos pos = new BlockPos(i, minY, j);
-            BlockState blockState = mc.world.getBlockState(pos);
+            BlockState blockState = mc.level.getBlockState(pos);
             Block block = blockState.getBlock();
             if (block != Blocks.AIR) {
-               if (!(block instanceof FluidBlock)) {
+               if (!(block instanceof LiquidBlock)) {
                   return false;
                }
 

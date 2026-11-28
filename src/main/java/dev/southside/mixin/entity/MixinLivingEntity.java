@@ -6,15 +6,15 @@ import dev.southside.event.events.YawEvent;
 import dev.southside.module.impl.render.OldHitting;
 import dev.southside.utils.IEntityInterpolation;
 import dev.southside.utils.ServerPacketManager;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.network.protocol.game.VecDeltaCodec;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.phys.Vec3;
 import dev.southside.utils.RotationManager;
 import dev.southside.utils.Rotation;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.OtherClientPlayerEntity;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.TrackedPosition;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -29,45 +29,45 @@ public abstract class MixinLivingEntity extends Entity {
    @Unique
    public boolean wasDesyncing = false;
    @Unique
-   private TrackedPosition trackedPositionSnapshot;
+   private VecDeltaCodec trackedPositionSnapshot;
    @Unique
    public int remainingInterpolationTicks = 0;
    @Shadow
-   protected double serverX;
+   protected double lerpX;
    @Shadow
-   protected double serverY;
+   protected double lerpY;
    @Shadow
-   protected double serverZ;
+   protected double lerpZ;
    @Shadow
-   protected double serverYaw;
+   protected double lerpYRot;
    @Shadow
-   protected double serverPitch;
+   protected double lerpXRot;
    @Shadow
-   protected int bodyTrackingIncrements;
+   protected int lerpSteps;
    @Unique
    private YawEvent jumpEvent;
 
-   @Inject(method = "Lnet/minecraft/entity/LivingEntity;updateTrackedPositionAndAngles(DDDFFI)V", at = @At("TAIL"))
+   @Inject(method = "lerpTo(DDDFFI)V", at = @At("TAIL"))
    public void onUpdateTrackedPositionAndAnglesTail(double d, double d2, double d3, float f, float f2, int n, CallbackInfo ci) {
-      if ((Object)this instanceof OtherClientPlayerEntity otherClientPlayerEntity) {
+      if ((Object)this instanceof RemotePlayer otherClientPlayerEntity) {
          IEntityInterpolation ientityinterpolation = (IEntityInterpolation)otherClientPlayerEntity;
          if (ServerPacketManager.active) {
             synchronized (ServerPacketManager.linkedBlockingQueue) {
                ServerPacketManager.linkedBlockingQueue.add((Runnable)() -> {
-                  ientityinterpolation.setTargetPosition(new Vec3d(d, d2, d3));
+                  ientityinterpolation.setTargetPosition(new Vec3(d, d2, d3));
                   ientityinterpolation.setInterpolationTicks(n);
                });
             }
          } else {
-            ientityinterpolation.setTargetPosition(new Vec3d(d, d2, d3));
+            ientityinterpolation.setTargetPosition(new Vec3(d, d2, d3));
             ientityinterpolation.setInterpolationTicks(n);
          }
       }
    }
 
-   @Inject(method = "Lnet/minecraft/entity/LivingEntity;getHandSwingDuration()I", at = @At("RETURN"), cancellable = true)
+   @Inject(method = "getCurrentSwingDuration()I", at = @At("RETURN"), cancellable = true)
    private void onGetHandSwingDurationReturn(CallbackInfoReturnable<Integer> cir) {
-      if ((Object)this == MinecraftClient.getInstance().player) {
+      if ((Object)this == Minecraft.getInstance().player) {
          OldHitting oldHitting = Southside.INSTANCE.getModuleManager().getModule(OldHitting.class);
          if (oldHitting.isEnabled()) {
             double currentValue = oldHitting.speed.getCurrentValue();
@@ -78,28 +78,28 @@ public abstract class MixinLivingEntity extends Entity {
       }
    }
 
-   @Inject(method = "Lnet/minecraft/entity/LivingEntity;jump()V", at = @At("HEAD"))
+   @Inject(method = "jumpFromGround()V", at = @At("HEAD"))
    private void onJumpHead(CallbackInfo ci) {
-      if (MinecraftClient.getInstance().player != null && (LivingEntity)(Object)this == MinecraftClient.getInstance().player) {
-         this.jumpEvent = new YawEvent(this.getYaw());
+      if (Minecraft.getInstance().player != null && (LivingEntity)(Object)this == Minecraft.getInstance().player) {
+         this.jumpEvent = new YawEvent(this.getYRot());
          Southside.INSTANCE.getEventBus().postEvent(this.jumpEvent);
       }
    }
 
    @ModifyExpressionValue(
-      method = "Lnet/minecraft/entity/LivingEntity;jump()V",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;getYaw()F")
+      method = "jumpFromGround()V",
+      at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getYRot()F")
    )
    private float modifyJumpYaw(float f) {
       return this.jumpEvent == null ? f : this.jumpEvent.getYaw();
    }
 
    @ModifyExpressionValue(
-      method = "Lnet/minecraft/entity/LivingEntity;calcGlidingVelocity(Lnet/minecraft/util/math/Vec3d;)Lnet/minecraft/util/math/Vec3d;",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;getPitch()F")
+      method = "updateFallFlyingMovement(Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;",
+      at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getXRot()F")
    )
    private float modifyGlidingPitch(float f) {
-      if ((Object)this == MinecraftClient.getInstance().player && RotationManager.isValid()) {
+      if ((Object)this == Minecraft.getInstance().player && RotationManager.isValid()) {
          Rotation currentRotation = RotationManager.getCurrentRotation();
          return currentRotation == null ? f : currentRotation.pitch;
       } else {
@@ -107,9 +107,9 @@ public abstract class MixinLivingEntity extends Entity {
       }
    }
 
-   @Inject(method = "Lnet/minecraft/entity/LivingEntity;resetLerp()V", at = @At("HEAD"))
+   @Inject(method = "cancelLerp()V", at = @At("HEAD"))
    private void onResetLerpHead(CallbackInfo ci) {
-      if ((Object)this instanceof OtherClientPlayerEntity otherClientPlayerEntity) {
+      if ((Object)this instanceof RemotePlayer otherClientPlayerEntity) {
          IEntityInterpolation ientityinterpolation = (IEntityInterpolation)otherClientPlayerEntity;
          if (ServerPacketManager.active) {
             synchronized (ServerPacketManager.linkedBlockingQueue) {
@@ -125,15 +125,15 @@ public abstract class MixinLivingEntity extends Entity {
       super(null, null);
    }
 
-   @Inject(method = "Lnet/minecraft/entity/LivingEntity;tickMovement()V", at = @At("HEAD"))
+   @Inject(method = "aiStep()V", at = @At("HEAD"))
    public void onTickMovementHead(CallbackInfo ci) {
       if (this.trackedPositionSnapshot == null) {
-         this.trackedPositionSnapshot = new TrackedPosition();
+         this.trackedPositionSnapshot = new VecDeltaCodec();
       }
 
-      this.trackedPositionSnapshot.setPos(this.getTrackedPosition().getPos());
+      this.trackedPositionSnapshot.setBase(this.getPositionCodec().getBase());
       if (ServerPacketManager.active && !this.wasDesyncing) {
-         this.remainingInterpolationTicks = this.bodyTrackingIncrements;
+         this.remainingInterpolationTicks = this.lerpSteps;
       }
 
       if (ServerPacketManager.active && this.remainingInterpolationTicks > 0) {
@@ -144,12 +144,12 @@ public abstract class MixinLivingEntity extends Entity {
    }
 
    @ModifyExpressionValue(
-      method = "Lnet/minecraft/entity/LivingEntity;tick()V",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;getYaw()F"),
-      slice = @Slice(to = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;getYaw()F", ordinal = 1))
+      method = "tick()V",
+      at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getYRot()F"),
+      slice = @Slice(to = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getYRot()F", ordinal = 1))
    )
    private float modifyTickYaw(float f) {
-      if ((Object)this != MinecraftClient.getInstance().player) {
+      if ((Object)this != Minecraft.getInstance().player) {
          return f;
       }
 
@@ -158,14 +158,14 @@ public abstract class MixinLivingEntity extends Entity {
    }
 
    @Shadow
-   public abstract float getYaw(float f);
+   public abstract float getViewYRot(float f);
 
    @ModifyExpressionValue(
-      method = "Lnet/minecraft/entity/LivingEntity;turnHead(FF)F",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;getYaw()F")
+      method = "tickHeadTurn(FF)F",
+      at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getYRot()F")
    )
    private float modifyHeadYaw(float f) {
-      if ((Object)this != MinecraftClient.getInstance().player) {
+      if ((Object)this != Minecraft.getInstance().player) {
          return f;
       }
 
@@ -174,21 +174,21 @@ public abstract class MixinLivingEntity extends Entity {
    }
 
    @ModifyExpressionValue(
-      method = "Lnet/minecraft/entity/LivingEntity;calcGlidingVelocity(Lnet/minecraft/util/math/Vec3d;)Lnet/minecraft/util/math/Vec3d;",
-      at = @At(value = "INVOKE", target = "Lnet/minecraft/entity/LivingEntity;getRotationVector()Lnet/minecraft/util/math/Vec3d;")
+      method = "updateFallFlyingMovement(Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;",
+      at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;getLookAngle()Lnet/minecraft/world/phys/Vec3;")
    )
-   private Vec3d modifyGlidingDirection(Vec3d vec) {
-      if ((Object)this == MinecraftClient.getInstance().player && RotationManager.isValid()) {
+   private Vec3 modifyGlidingDirection(Vec3 vec) {
+      if ((Object)this == Minecraft.getInstance().player && RotationManager.isValid()) {
          Rotation currentRotation = RotationManager.getCurrentRotation();
          if (currentRotation == null) {
             return vec;
          }
 
-         float f = MathHelper.cos(-currentRotation.yaw * (float) (Math.PI / 180.0));
-         float f2 = MathHelper.sin(-currentRotation.yaw * (float) (Math.PI / 180.0));
-         float f3 = MathHelper.cos(currentRotation.pitch * (float) (Math.PI / 180.0));
-         float f4 = MathHelper.sin(currentRotation.pitch * (float) (Math.PI / 180.0));
-         return new Vec3d(f2 * f3, -f4, f * f3);
+         float f = Mth.cos(-currentRotation.yaw * (float) (Math.PI / 180.0));
+         float f2 = Mth.sin(-currentRotation.yaw * (float) (Math.PI / 180.0));
+         float f3 = Mth.cos(currentRotation.pitch * (float) (Math.PI / 180.0));
+         float f4 = Mth.sin(currentRotation.pitch * (float) (Math.PI / 180.0));
+         return new Vec3(f2 * f3, -f4, f * f3);
       } else {
          return vec;
       }

@@ -5,15 +5,15 @@ import dev.southside.module.impl.client.Theme;
 import java.awt.Color;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.player.AbstractClientPlayer;
 
 public class TargetHudPill {
    @SerializedName("offsetAnimation")
    public final SmoothFloat offsetAnimation = new SmoothFloat(3.0F, 0.0F);
    @SerializedName("player")
-   public AbstractClientPlayerEntity player;
+   public AbstractClientPlayer player;
 
-   public TargetHudPill(AbstractClientPlayerEntity player2) {
+   public TargetHudPill(AbstractClientPlayer player2) {
       this.player = player2;
    }
 

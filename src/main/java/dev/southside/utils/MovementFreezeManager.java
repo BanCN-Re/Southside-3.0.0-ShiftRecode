@@ -5,39 +5,39 @@ import dev.southside.event.Stage;
 import dev.southside.event.events.ClientPlayerEntityEvent;
 import dev.southside.event.events.PlayerPreMoveEvent;
 import dev.southside.event.events.StateEvent;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.EntityVelocityUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.ExplosionS2CPacket;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundExplodePacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
+import net.minecraft.world.phys.Vec3;
 
 public final class MovementFreezeManager {
    public static final MovementFreezeManager INSTANCE = new MovementFreezeManager();
    public static int count = 0;
    public static boolean active = false;
-   public static Vec3d vector;
+   public static Vec3 vector;
    public static float factor = 0.0F;
    public static int countValue = 0;
-   public static MinecraftClient mc = MinecraftClient.getInstance();
+   public static Minecraft mc = Minecraft.getInstance();
    public static boolean activeValue;
 
    private static boolean isValid() {
-      return MinecraftClient.getInstance() == null || MinecraftClient.getInstance().player == null || MinecraftClient.getInstance().world == null;
+      return Minecraft.getInstance() == null || Minecraft.getInstance().player == null || Minecraft.getInstance().level == null;
    }
 
    public static void performAction() {
-      if (mc.player != null && mc.world != null && !active) {
-         vector = mc.player.getVelocity();
+      if (mc.player != null && mc.level != null && !active) {
+         vector = mc.player.getDeltaMovement();
          factor = mc.player.fallDistance;
          active = true;
       }
    }
 
    public static void performActionEx() {
-      if (!isValid() && mc.player.getVelocity() != null && vector != null) {
+      if (!isValid() && mc.player.getDeltaMovement() != null && vector != null) {
          active = false;
          count = 0;
-         mc.player.setVelocity(vector);
+         mc.player.setDeltaMovement(vector);
          vector = null;
          mc.player.fallDistance = factor;
       }
@@ -45,12 +45,12 @@ public final class MovementFreezeManager {
 
    @EventTarget
    public void onClientPlayerEntity(ClientPlayerEntityEvent clientPlayerEntityEvent) {
-      if (!isValid() && mc.player.getVelocity() != null) {
+      if (!isValid() && mc.player.getDeltaMovement() != null) {
          if (countValue > 0) {
             countValue--;
-            if (!isValid() && mc.player.getVelocity() != null && !activeValue && mc.player != null && !active) {
+            if (!isValid() && mc.player.getDeltaMovement() != null && !activeValue && mc.player != null && !active) {
                active = true;
-               vector = mc.player.getVelocity();
+               vector = mc.player.getDeltaMovement();
                factor = mc.player.fallDistance;
             }
          }
@@ -63,7 +63,7 @@ public final class MovementFreezeManager {
 
    @EventTarget
    public void onState(StateEvent stateEvent) {
-      if (!isValid() && mc.player.getVelocity() != null) {
+      if (!isValid() && mc.player.getDeltaMovement() != null) {
          if (stateEvent.getState() == Stage.PRE) {
             activeValue = false;
             performActionEx();
@@ -75,23 +75,23 @@ public final class MovementFreezeManager {
 
    @EventTarget
    public void onEntityGlowEvent2(PlayerPreMoveEvent playerPreMoveEvent) {
-      if (!isValid() && mc.player.getVelocity() != null && active) {
+      if (!isValid() && mc.player.getDeltaMovement() != null && active) {
          playerPreMoveEvent.setCancelled(true);
       }
    }
 
    private static void performActionAlt() {
-      mc.player.setVelocity(vector);
+      mc.player.setDeltaMovement(vector);
       mc.player.fallDistance = factor;
    }
 
    public static void handlePacket(Packet<?> packet) {
-      if (!isValid() && mc.player.getVelocity() != null) {
-         if (packet instanceof EntityVelocityUpdateS2CPacket entityVelocityUpdateS2CPacket && active && mc.player.getId() == entityVelocityUpdateS2CPacket.getEntityId()) {
-            vector = new Vec3d(entityVelocityUpdateS2CPacket.getVelocityX() / 8000.0, entityVelocityUpdateS2CPacket.getVelocityY() / 8000.0, entityVelocityUpdateS2CPacket.getVelocityZ() / 8000.0);
+      if (!isValid() && mc.player.getDeltaMovement() != null) {
+         if (packet instanceof ClientboundSetEntityMotionPacket entityVelocityUpdateS2CPacket && active && mc.player.getId() == entityVelocityUpdateS2CPacket.getId()) {
+            vector = new Vec3(entityVelocityUpdateS2CPacket.getXa() / 8000.0, entityVelocityUpdateS2CPacket.getYa() / 8000.0, entityVelocityUpdateS2CPacket.getZa() / 8000.0);
          }
 
-         if (packet instanceof ExplosionS2CPacket explosionS2CPacket && active) {
+         if (packet instanceof ClientboundExplodePacket explosionS2CPacket && active) {
             explosionS2CPacket.playerKnockback().ifPresent(MovementFreezeManager::performAction);
          }
       }
@@ -103,7 +103,7 @@ public final class MovementFreezeManager {
       }
    }
 
-   public static void performAction(Vec3d vec) {
+   public static void performAction(Vec3 vec) {
       vector.add(vec.x, vec.y, vec.z);
    }
 }

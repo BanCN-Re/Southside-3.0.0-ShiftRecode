@@ -2,12 +2,12 @@ package dev.southside.mixin.misc;
 
 import dev.southside.render.ImeOverlayManager;
 import dev.southside.utils.IImeTextTarget;
-import net.minecraft.block.entity.SignBlockEntity;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.ingame.AbstractSignEditScreen;
-import net.minecraft.client.util.SelectionManager;
-import net.minecraft.text.Text;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.font.TextFieldHelper;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.level.block.entity.SignBlockEntity;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -19,34 +19,34 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class MixinAbstractSignEditScreen extends Screen implements IImeTextTarget {
    @Shadow
    @Final
-   protected SignBlockEntity blockEntity;
+   protected SignBlockEntity sign;
    @Shadow
    @Final
    private String[] messages;
    @Shadow
-   private int currentRow;
+   private int line;
    @Shadow
-   private SelectionManager selectionManager;
+   private TextFieldHelper signField;
 
-   protected MixinAbstractSignEditScreen(Text text) {
+   protected MixinAbstractSignEditScreen(Component text) {
       super(text);
    }
 
    @Override
    public void commitText(String text) {
-      if (this.selectionManager != null) {
-         this.selectionManager.insert(text);
+      if (this.signField != null) {
+         this.signField.insertText(text);
       }
    }
 
    @Inject(method = "renderSignText", at = @At("TAIL"))
-   private void updateInputArea(DrawContext context, CallbackInfo ci) {
-      if (this.selectionManager != null) {
-         String text = this.messages[this.currentRow];
-         int n = Math.max(0, Math.min(text.length(), this.selectionManager.getSelectionStart()));
-         int n2 = this.textRenderer.getWidth(text.substring(0, n)) - this.textRenderer.getWidth(text) / 2;
-         int n3 = (this.currentRow - 2) * this.blockEntity.getTextLineHeight();
-         ImeOverlayManager.INSTANCE.performAction(this, context, n2, n3, n2 + 1, n3 + this.blockEntity.getTextLineHeight());
+   private void updateInputArea(GuiGraphics context, CallbackInfo ci) {
+      if (this.signField != null) {
+         String text = this.messages[this.line];
+         int n = Math.max(0, Math.min(text.length(), this.signField.getCursorPos()));
+         int n2 = this.font.width(text.substring(0, n)) - this.font.width(text) / 2;
+         int n3 = (this.line - 2) * this.sign.getTextLineHeight();
+         ImeOverlayManager.INSTANCE.performAction(this, context, n2, n3, n2 + 1, n3 + this.sign.getTextLineHeight());
       }
    }
 }

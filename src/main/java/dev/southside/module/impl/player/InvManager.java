@@ -32,41 +32,41 @@ import java.util.function.Function;
 import java.util.function.Predicate;
 import java.util.function.ToIntFunction;
 import java.util.stream.Stream;
-import net.minecraft.block.FlowerBlock;
-import net.minecraft.block.PressurePlateBlock;
-import net.minecraft.block.SlabBlock;
-import net.minecraft.block.StairsBlock;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.gui.screen.ingame.InventoryScreen;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.AttributeModifiersComponent;
-import net.minecraft.component.type.EquippableComponent;
-import net.minecraft.enchantment.Enchantments;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.item.ArmorItem;
-import net.minecraft.item.AxeItem;
-import net.minecraft.item.BlockItem;
-import net.minecraft.item.BowItem;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.ExperienceBottleItem;
-import net.minecraft.item.FireworkRocketItem;
-import net.minecraft.item.FishingRodItem;
-import net.minecraft.item.HoeItem;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.PickaxeItem;
-import net.minecraft.item.PlayerHeadItem;
-import net.minecraft.item.ShovelItem;
-import net.minecraft.item.SwordItem;
-import net.minecraft.item.WritableBookItem;
-import net.minecraft.item.WrittenBookItem;
-import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.EmptyBlockView;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.BowItem;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ExperienceBottleItem;
+import net.minecraft.world.item.FireworkRocketItem;
+import net.minecraft.world.item.FishingRodItem;
+import net.minecraft.world.item.HoeItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.PickaxeItem;
+import net.minecraft.world.item.PlayerHeadItem;
+import net.minecraft.world.item.ShovelItem;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.WritableBookItem;
+import net.minecraft.world.item.WrittenBookItem;
+import net.minecraft.world.item.component.ItemAttributeModifiers;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.item.equipment.Equippable;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.FlowerBlock;
+import net.minecraft.world.level.block.PressurePlateBlock;
+import net.minecraft.world.level.block.SlabBlock;
+import net.minecraft.world.level.block.StairBlock;
 
 public class InvManager extends Module {
    public static final MillisTimer lastTimeUtil = new MillisTimer();
@@ -214,11 +214,11 @@ public class InvManager extends Module {
    @EventTarget
    public void onForward(ForwardEvent forwardEvent) {
       if (this.blockSprintWhileManaging && mc2.player != null) {
-         if (mc2.options.jumpKey.isPressed() && mc2.player.isOnGround()) {
+         if (mc2.options.keyJump.isDown() && mc2.player.onGround()) {
             return;
          }
 
-         mc2.options.sprintKey.setPressed(false);
+         mc2.options.keySprint.setDown(false);
          mc2.player.setSprinting(false);
          forwardEvent.setSprint(false);
       }
@@ -233,13 +233,13 @@ public class InvManager extends Module {
 
    @EventTarget(priority = 1)
    public void onX(XEvent xevent) {
-      if (xevent.getPhase() == Stage.PRE && (Boolean)this.autoDisable.getValue() && mc2.world != null && mc2.player != null) {
+      if (xevent.getPhase() == Stage.PRE && (Boolean)this.autoDisable.getValue() && mc2.level != null && mc2.player != null) {
          if (!mc2.player.isAlive()) {
             this.setEnabled(false);
             return;
          }
 
-         if (mc2.player.age <= 1) {
+         if (mc2.player.tickCount <= 1) {
             this.setEnabled(false);
          }
       }
@@ -247,8 +247,8 @@ public class InvManager extends Module {
 
    @EventTarget
    public void onDisableRotation(DisableRotationEvent disableRotationEvent) {
-      if (mc2.player != null && mc2.world != null) {
-         if (!(mc2.currentScreen instanceof OneConfigGui) && !this.isValidEx()) {
+      if (mc2.player != null && mc2.level != null) {
+         if (!(mc2.screen instanceof OneConfigGui) && !this.isValidEx()) {
             this.applyTextDirect("[Inv]配置错误请检查");
             this.toggle();
          } else {
@@ -264,13 +264,13 @@ public class InvManager extends Module {
 
                boolean flag = mc2.player.isUsingItem()
                   || this.usedItemRecently
-                  || KillAura.target != null && this.delay.getCurrentValueEx() != 0.0 && mc2.currentScreen == null;
+                  || KillAura.target != null && this.delay.getCurrentValueEx() != 0.0 && mc2.screen == null;
                boolean flag2 = !Stealer.isValidAlt()
                   && !Southside.INSTANCE.getModuleManager().getModule(Scaffold.class).isEnabled()
-                  && (this.inventoryOnly.getValue() ? mc2.currentScreen instanceof InventoryScreen : !flag);
+                  && (this.inventoryOnly.getValue() ? mc2.screen instanceof InventoryScreen : !flag);
                if (!flag2) {
                   this.goldenAppleMergePending = false;
-               } else if (!(mc2.currentScreen instanceof HandledScreen handledScreen && handledScreen.getScreenHandler().syncId != mc2.player.playerScreenHandler.syncId)) {
+               } else if (!(mc2.screen instanceof AbstractContainerScreen handledScreen && handledScreen.getMenu().containerId != mc2.player.inventoryMenu.containerId)) {
                   if ((Boolean)this.autoArmor.getValue()) {
                      this.performActionAlt();
                   }
@@ -309,17 +309,17 @@ public class InvManager extends Module {
       return !flag || set.add(computeInt(numberValue));
    }
 
-   private void sendPacket(int n2, int n3, SlotActionType slotActionType) {
+   private void sendPacket(int n2, int n3, ClickType slotActionType) {
       if (!Southside.INSTANCE.getModuleManager().getModule(Scaffold.class).isEnabled() && !(Boolean)this.noMove.getValue()) {
          this.blockSprintWhileManaging = true;
       }
 
       if (lastTimeUtil.hasTimeElapsed(((Number)this.delay.getValue()).longValue()) || this.delay.getCurrentValueEx() == 0.0) {
-         if ((Boolean)this.inventoryOnly.getValue() || !mc2.player.lastSprinting) {
-            mc2.interactionManager.clickSlot(mc2.player.playerScreenHandler.syncId, n2, n3, slotActionType, mc2.player);
+         if ((Boolean)this.inventoryOnly.getValue() || !mc2.player.wasSprinting) {
+            mc2.gameMode.handleInventoryMouseClick(mc2.player.inventoryMenu.containerId, n2, n3, slotActionType, mc2.player);
             lastTimeUtil.reset();
             if (!(Boolean)this.inventoryOnly.getValue()) {
-               mc2.player.networkHandler.sendPacket(new CloseHandledScreenC2SPacket(mc2.player.playerScreenHandler.syncId));
+               mc2.player.connection.send(new ServerboundContainerClosePacket(mc2.player.inventoryMenu.containerId));
             }
          }
       }
@@ -329,20 +329,20 @@ public class InvManager extends Module {
       for (int i = 0; i < mc2.player.getInventory().armor.size(); i++) {
          ItemStack stack = (ItemStack)mc2.player.getInventory().armor.get(i);
          if (!stack.isEmpty() && stack.getItem() instanceof ArmorItem) {
-            EquipmentSlot equipmentSlot = ((EquippableComponent)Objects.requireNonNull((EquippableComponent)stack.get(DataComponentTypes.EQUIPPABLE))).slot();
+            EquipmentSlot equipmentSlot = ((Equippable)Objects.requireNonNull((Equippable)stack.get(DataComponents.EQUIPPABLE))).slot();
             if (computeFloat(equipmentSlot) > InventoryUtils.computeFloat(stack)) {
-               this.sendPacket(8 - i, 1, SlotActionType.THROW);
+               this.sendPacket(8 - i, 1, ClickType.THROW);
             }
          }
       }
 
-      for (int j = 0; j < mc2.player.getInventory().main.size(); j++) {
-         ItemStack stack2 = (ItemStack)mc2.player.getInventory().main.get(j);
+      for (int j = 0; j < mc2.player.getInventory().items.size(); j++) {
+         ItemStack stack2 = (ItemStack)mc2.player.getInventory().items.get(j);
          if (!stack2.isEmpty() && stack2.getItem() instanceof ArmorItem) {
-            EquipmentSlot equipmentSlot2 = ((EquippableComponent)Objects.requireNonNull((EquippableComponent)stack2.get(DataComponentTypes.EQUIPPABLE))).slot();
+            EquipmentSlot equipmentSlot2 = ((Equippable)Objects.requireNonNull((Equippable)stack2.get(DataComponents.EQUIPPABLE))).slot();
             float f = InventoryUtils.computeFloat(stack2);
             if (computeFloat(equipmentSlot2) == f && InventorySlotClassifier.computeFloat(equipmentSlot2) < f) {
-               this.sendPacket(computeInt(j), 0, SlotActionType.QUICK_MOVE);
+               this.sendPacket(computeInt(j), 0, ClickType.QUICK_MOVE);
             }
          }
       }
@@ -350,17 +350,17 @@ public class InvManager extends Module {
 
    private void performActionImpl() {
       if (this.goldenAppleMergePending) {
-         this.sendPacket(45, 0, SlotActionType.PICKUP);
+         this.sendPacket(45, 0, ClickType.PICKUP);
          this.goldenAppleMergePending = false;
       }
 
-      ItemStack offHandStack = mc2.player.getOffHandStack();
+      ItemStack offHandStack = mc2.player.getOffhandItem();
       if (this.offhandItems.matches("Golden Apple")) {
          int n2 = computeIntEx(Items.GOLDEN_APPLE);
          if (n2 != -1) {
-            if (offHandStack.isOf(Items.GOLDEN_APPLE)) {
-               if (offHandStack.getCount() + ((ItemStack)mc2.player.getInventory().main.get(n2)).getCount() <= 64) {
-                  this.sendPacket(computeInt(n2), 0, SlotActionType.PICKUP);
+            if (offHandStack.is(Items.GOLDEN_APPLE)) {
+               if (offHandStack.getCount() + ((ItemStack)mc2.player.getInventory().items.get(n2)).getCount() <= 64) {
+                  this.sendPacket(computeInt(n2), 0, ClickType.PICKUP);
                   this.goldenAppleMergePending = true;
                }
             } else {
@@ -369,12 +369,12 @@ public class InvManager extends Module {
          }
       } else if (this.offhandItems.matches("Projectile")) {
          ItemStack itemStack = getItemStack(InventoryUtils::isValidItemAlt, ItemStack::getCount);
-         if (itemStack != null && (!offHandStack.isOf(Items.EGG) && !offHandStack.isOf(Items.SNOWBALL) || offHandStack.getCount() < itemStack.getCount())) {
+         if (itemStack != null && (!offHandStack.is(Items.EGG) && !offHandStack.is(Items.SNOWBALL) || offHandStack.getCount() < itemStack.getCount())) {
             this.onKeyTyped(computeInt(itemStack));
          }
       } else if (this.offhandItems.matches("Fishing Rod")) {
          int n3 = computeIntEx(Items.FISHING_ROD);
-         if (n3 != -1 && !offHandStack.isOf(Items.FISHING_ROD)) {
+         if (n3 != -1 && !offHandStack.is(Items.FISHING_ROD)) {
             this.onKeyTyped(n3);
          }
       } else if (this.offhandItems.matches("Block")) {
@@ -392,7 +392,7 @@ public class InvManager extends Module {
 
       if ((Boolean)this.switchBlock.getValue()) {
          int n2 = computeInt(this.blockSlot);
-         ItemStack stack = (ItemStack)mc2.player.getInventory().main.get(n2);
+         ItemStack stack = (ItemStack)mc2.player.getInventory().items.get(n2);
          ItemStack itemStack = getItemStack(InventoryUtils::isEmptyHelper, ItemStack::getCount);
          if (itemStack != null && (itemStack.getCount() > stack.getCount() || isValidItemImpl(stack)) && !this.offhandItems.matches("Block")) {
             this.performAction(n2, itemStack);
@@ -418,7 +418,7 @@ public class InvManager extends Module {
       if ((Boolean)this.switchRod.getValue() && !this.offhandItems.matches("Fishing Rod")) {
          int n3 = computeInt(this.rodSlot);
          ItemStack stack2 = getStream().filter(InventoryUtils::isEmptyByIndex).findAny().orElse(null);
-         if (!(((ItemStack)mc2.player.getInventory().main.get(n3)).getItem() instanceof FishingRodItem)) {
+         if (!(((ItemStack)mc2.player.getInventory().items.get(n3)).getItem() instanceof FishingRodItem)) {
             this.performAction(n3, stack2);
          }
       }
@@ -460,7 +460,7 @@ public class InvManager extends Module {
 
    private void performActionSafe() {
       int n2 = computeInt(this.swordSlot);
-      ItemStack stack = (ItemStack)mc2.player.getInventory().main.get(n2);
+      ItemStack stack = (ItemStack)mc2.player.getInventory().items.get(n2);
       ItemStack itemStack = getItemStack(InventoryUtils::isEmptyEx, InventoryUtils::computeIntEx);
       ItemStack itemStack2 = getItemStack(InventoryUtils::isEmptyWithOffset, InventoryUtils::computeIntAlt);
       if (computeFloat(itemStack2) > computeFloat(itemStack)) {
@@ -475,7 +475,7 @@ public class InvManager extends Module {
    private void performAction(NumberValue numberValue, Predicate<ItemStack> predicate, ToIntFunction<ItemStack> toIntFunction, Predicate<Item> predicate2) {
       int n2 = computeInt(numberValue);
       ItemStack itemStack = getItemStack(predicate, toIntFunction);
-      ItemStack stack = (ItemStack)mc2.player.getInventory().main.get(n2);
+      ItemStack stack = (ItemStack)mc2.player.getInventory().items.get(n2);
       if (itemStack != null
          && predicate2.test(itemStack.getItem())
          && (InventoryUtils.computeFloatEx(itemStack) > InventoryUtils.computeFloatEx(stack) || !predicate2.test(stack.getItem()))) {
@@ -506,7 +506,7 @@ public class InvManager extends Module {
       }
 
       int n2 = computeInt(this.bowSlot);
-      ItemStack stack = (ItemStack)mc2.player.getInventory().main.get(n2);
+      ItemStack stack = (ItemStack)mc2.player.getInventory().items.get(n2);
       if (entry.stack != null && entry.score.apply(entry.stack) > entry.score.apply(stack)) {
          this.performAction(n2, entry.stack);
       }
@@ -527,7 +527,7 @@ public class InvManager extends Module {
    private void performActionWithOffset() {
       ArrayList list = new ArrayList();
 
-      for (int i = 0; i < mc2.player.getInventory().main.size(); i++) {
+      for (int i = 0; i < mc2.player.getInventory().items.size(); i++) {
          list.add(i);
       }
 
@@ -535,7 +535,7 @@ public class InvManager extends Module {
 
       for (Object obj : list) {
          int n2 = (int)obj;
-         ItemStack stack = (ItemStack)mc2.player.getInventory().main.get(n2);
+         ItemStack stack = (ItemStack)mc2.player.getInventory().items.get(n2);
          if (!stack.isEmpty() && !isValidItem(stack)) {
             this.performAction(stack);
          }
@@ -544,29 +544,29 @@ public class InvManager extends Module {
 
    private void onKeyTyped(int n2) {
       if (n2 != -1) {
-         this.sendPacket(computeInt(n2), 40, SlotActionType.SWAP);
+         this.sendPacket(computeInt(n2), 40, ClickType.SWAP);
       }
    }
 
    private void performAction(int n2, Item item) {
-      ItemStack stack = (ItemStack)mc2.player.getInventory().main.get(n2);
+      ItemStack stack = (ItemStack)mc2.player.getInventory().items.get(n2);
       if (isValidItemAlt(stack)) {
          int n3 = computeIntEx(item);
          if (n3 != -1) {
-            ItemStack stack2 = (ItemStack)mc2.player.getInventory().main.get(n3);
+            ItemStack stack2 = (ItemStack)mc2.player.getInventory().items.get(n3);
             if (stack.getItem() != item || stack.getCount() < stack2.getCount()) {
-               this.sendPacket(computeInt(n3), n2, SlotActionType.SWAP);
+               this.sendPacket(computeInt(n3), n2, ClickType.SWAP);
             }
          }
       }
    }
 
    private void performAction(int n2, ItemStack stack) {
-      ItemStack stack2 = (ItemStack)mc2.player.getInventory().main.get(n2);
+      ItemStack stack2 = (ItemStack)mc2.player.getInventory().items.get(n2);
       if (isValidItemAlt(stack2) && stack != stack2) {
          int n3 = computeInt(stack);
          if (n3 != -1) {
-            this.sendPacket(computeInt(n3), n2, SlotActionType.SWAP);
+            this.sendPacket(computeInt(n3), n2, ClickType.SWAP);
          }
       }
    }
@@ -575,7 +575,7 @@ public class InvManager extends Module {
       if (stack != null && isValidItemAlt(stack)) {
          int n2 = computeInt(stack);
          if (n2 != -1) {
-            this.sendPacket(computeInt(n2), 1, SlotActionType.THROW);
+            this.sendPacket(computeInt(n2), 1, ClickType.THROW);
          }
       }
    }
@@ -590,12 +590,12 @@ public class InvManager extends Module {
          return true;
       }
 
-      if (stack.getName().getString().contains("点击使用")) {
+      if (stack.getHoverName().getString().contains("点击使用")) {
          return false;
       }
 
       if (item instanceof ArmorItem) {
-         EquipmentSlot equipmentSlot = ((EquippableComponent)Objects.requireNonNull((EquippableComponent)stack.get(DataComponentTypes.EQUIPPABLE))).slot();
+         EquipmentSlot equipmentSlot = ((Equippable)Objects.requireNonNull((Equippable)stack.get(DataComponents.EQUIPPABLE))).slot();
          float f = InventoryUtils.computeFloat(stack);
          return InventorySlotClassifier.computeFloat(equipmentSlot) >= f ? false : !(f < computeFloat(equipmentSlot));
       }
@@ -643,7 +643,7 @@ public class InvManager extends Module {
                         blockItem.getBlock() instanceof SlabBlock
                            || blockItem.getBlock() instanceof FlowerBlock
                            || blockItem.getBlock() instanceof PressurePlateBlock
-                           || blockItem.getBlock() instanceof StairsBlock
+                           || blockItem.getBlock() instanceof StairBlock
                      )
                )
                ? item != Items.PRISMARINE_SHARD
@@ -689,7 +689,7 @@ public class InvManager extends Module {
    }
 
    private static Stream<ItemStack> getStream() {
-      return Stream.concat(mc2.player.getInventory().main.stream(), mc2.player.getInventory().armor.stream());
+      return Stream.concat(mc2.player.getInventory().items.stream(), mc2.player.getInventory().armor.stream());
    }
 
    private static ItemStack getItemStack(Predicate<ItemStack> predicate, ToIntFunction<ItemStack> toIntFunction) {
@@ -717,7 +717,7 @@ public class InvManager extends Module {
          return false;
       }
 
-      String string = stack.getName().getString();
+      String string = stack.getHoverName().getString();
       return !string.contains("Click")
          && !string.contains("Right")
          && !string.contains("点击")
@@ -732,7 +732,7 @@ public class InvManager extends Module {
          && !stack.isEmpty()
          && stack.getItem() instanceof BlockItem blockItem
          && (
-            !blockItem.getBlock().getDefaultState().isFullCube((BlockView)(mc2.world != null ? mc2.world : EmptyBlockView.INSTANCE), BlockPos.ORIGIN)
+            !blockItem.getBlock().defaultBlockState().isCollisionShapeFullBlock((BlockGetter)(mc2.level != null ? mc2.level : EmptyBlockGetter.INSTANCE), BlockPos.ZERO)
                || Scaffold.invalidBlocks.contains(blockItem.getBlock())
          );
    }
@@ -741,11 +741,11 @@ public class InvManager extends Module {
       if (stack != null && !stack.isEmpty()) {
          float f = 0.0F;
          if (stack.getItem() instanceof SwordItem || InventoryUtils.isEmptyV3(stack)) {
-            double d = mc2.player.getAttributes().hasAttribute(EntityAttributes.ATTACK_DAMAGE)
-               ? mc2.player.getAttributeBaseValue(EntityAttributes.ATTACK_DAMAGE)
+            double d = mc2.player.getAttributes().hasAttribute(Attributes.ATTACK_DAMAGE)
+               ? mc2.player.getAttributeBaseValue(Attributes.ATTACK_DAMAGE)
                : 0.0;
-            f += (float)((AttributeModifiersComponent)stack.getOrDefault(DataComponentTypes.ATTRIBUTE_MODIFIERS, AttributeModifiersComponent.DEFAULT))
-               .applyOperations(d, EquipmentSlot.MAINHAND);
+            f += (float)((ItemAttributeModifiers)stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY))
+               .compute(d, EquipmentSlot.MAINHAND);
          }
 
          int n2 = EnchantmentUtils.computeInt(Enchantments.SHARPNESS, stack);
@@ -768,13 +768,13 @@ public class InvManager extends Module {
    }
 
    private static int computeIntEx(Item item) {
-      return HotbarItemFinder.computeInt(0, mc2.player.getInventory().main.size(), item);
+      return HotbarItemFinder.computeInt(0, mc2.player.getInventory().items.size(), item);
    }
 
    private static int computeInt(ItemStack stack) {
       if (stack != null) {
-         for (int i = 0; i < mc2.player.getInventory().main.size(); i++) {
-            if (mc2.player.getInventory().main.get(i) == stack) {
+         for (int i = 0; i < mc2.player.getInventory().items.size(); i++) {
+            if (mc2.player.getInventory().items.get(i) == stack) {
                return i;
             }
          }

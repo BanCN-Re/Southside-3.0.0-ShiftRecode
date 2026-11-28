@@ -1,7 +1,7 @@
 package dev.southside.mixin.render;
 
 import dev.southside.utils.IBakedQuadVertices;
-import net.minecraft.client.render.model.BakedQuad;
+import net.minecraft.client.renderer.block.model.BakedQuad;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -10,20 +10,20 @@ import org.spongepowered.asm.mixin.Shadow;
 public abstract class MixinBakedQuad implements IBakedQuadVertices {
    @Shadow
    @Final
-   protected int[] vertexData;
+   protected int[] vertices;
 
    @Override
    public float vertexY(int n) {
-      return Float.intBitsToFloat(this.vertexData[n * 8 + 1]);
+      return Float.intBitsToFloat(this.vertices[n * 8 + 1]);
    }
 
    @Override
    public float vertexX(int n) {
-      return Float.intBitsToFloat(this.vertexData[n * 8]);
+      return Float.intBitsToFloat(this.vertices[n * 8]);
    }
 
    @Override
    public float vertexZ(int n) {
-      return Float.intBitsToFloat(this.vertexData[n * 8 + 2]);
+      return Float.intBitsToFloat(this.vertices[n * 8 + 2]);
    }
 }

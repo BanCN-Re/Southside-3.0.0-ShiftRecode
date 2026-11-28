@@ -15,14 +15,14 @@ import dev.southside.utils.PacketUtils;
 import dev.southside.utils.KeyBindHandler;
 import dev.southside.utils.NanoTimer;
 import java.util.concurrent.LinkedBlockingQueue;
-import net.minecraft.client.gui.screen.ChatScreen;
-import net.minecraft.client.gui.screen.ingame.HandledScreen;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInputC2SPacket;
-import net.minecraft.util.PlayerInput;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
+import net.minecraft.world.entity.player.Input;
 
 public class InventoryMove extends Module {
    @SerializedName("clickQueue")
@@ -66,22 +66,22 @@ public class InventoryMove extends Module {
 
    @EventTarget
    public void onState(StateEvent stateEvent) {
-      if (mc2.player != null && mc2.currentScreen instanceof HandledScreen) {
-         this.setPressed(mc2.options.forwardKey);
-         this.setPressed(mc2.options.backKey);
-         this.setPressed(mc2.options.leftKey);
-         this.setPressed(mc2.options.rightKey);
-         this.setPressed(mc2.options.jumpKey);
-         this.setPressed(mc2.options.sprintKey);
-         this.setPressed(mc2.options.useKey);
+      if (mc2.player != null && mc2.screen instanceof AbstractContainerScreen) {
+         this.setPressed(mc2.options.keyUp);
+         this.setPressed(mc2.options.keyDown);
+         this.setPressed(mc2.options.keyLeft);
+         this.setPressed(mc2.options.keyRight);
+         this.setPressed(mc2.options.keyJump);
+         this.setPressed(mc2.options.keySprint);
+         this.setPressed(mc2.options.keyUse);
       }
    }
 
    @EventTarget(priority = 200)
    public void onX(XEvent xevent) {
-      if (mc2.currentScreen != null && !(mc2.currentScreen instanceof ChatScreen)) {
+      if (mc2.screen != null && !(mc2.screen instanceof ChatScreen)) {
          if (xevent.getPhase() == Stage.PRE) {
-            boolean flag = mc2.currentScreen instanceof HandledScreen;
+            boolean flag = mc2.screen instanceof AbstractContainerScreen;
             if (this.inHandledScreen && !flag) {
                this.inHandledScreen = false;
                this.interceptInputPackets = false;
@@ -105,12 +105,12 @@ public class InventoryMove extends Module {
 
    @EventTarget
    public void onScreen(ScreenEvent screenEvent) {
-      if (mc2.player != null && mc2.currentScreen instanceof HandledScreen && this.closeIntercepted && screenEvent.screen == null) {
-         this.sprintKeyHeldOnClose = KeyBindHandler.isValid(mc2.options.sprintKey);
+      if (mc2.player != null && mc2.screen instanceof AbstractContainerScreen && this.closeIntercepted && screenEvent.screen == null) {
+         this.sprintKeyHeldOnClose = KeyBindHandler.isValid(mc2.options.keySprint);
          this.wasSprintingOnClose = mc2.player.isSprinting() || this.sprintKeyHeldOnClose;
          mc2.player.setSprinting(false);
-         mc2.options.sprintKey.setPressed(false);
-         mc2.options.useKey.setPressed(false);
+         mc2.options.keySprint.setDown(false);
+         mc2.options.keyUse.setDown(false);
          screenEvent.setCancelled(true);
          this.screenCloseTimer.reset();
          this.closePending = true;
@@ -121,11 +121,11 @@ public class InventoryMove extends Module {
    public void onDirection(DirectionEvent directionEvent) {
       if (directionEvent.getDirection() == TransferOrigin.SEND) {
          Packet packet = directionEvent.getPacket();
-         if (!this.inHandledScreen || !(packet instanceof ClickSlotC2SPacket) && !(packet instanceof CloseHandledScreenC2SPacket)) {
-            if (this.interceptInputPackets && packet instanceof PlayerInputC2SPacket playerInputC2SPacket) {
-               PlayerInput playerInput = playerInputC2SPacket.input();
+         if (!this.inHandledScreen || !(packet instanceof ServerboundContainerClickPacket) && !(packet instanceof ServerboundContainerClosePacket)) {
+            if (this.interceptInputPackets && packet instanceof ServerboundPlayerInputPacket playerInputC2SPacket) {
+               Input playerInput = playerInputC2SPacket.input();
                directionEvent.setCancelled(true);
-               PacketUtils.sendPacketDirect(new PlayerInputC2SPacket(new PlayerInput(false, false, false, false, playerInput.jump(), playerInput.sneak(), playerInput.sprint())));
+               PacketUtils.sendPacketDirect(new ServerboundPlayerInputPacket(new Input(false, false, false, false, playerInput.jump(), playerInput.shift(), playerInput.sprint())));
             }
          } else {
             directionEvent.setCancelled(true);
@@ -140,7 +140,7 @@ public class InventoryMove extends Module {
 
       Packet packet;
       while ((packet = this.clickQueue.poll()) != null) {
-         if (packet instanceof CloseHandledScreenC2SPacket) {
+         if (packet instanceof ServerboundContainerClosePacket) {
             this.performActionImpl();
             flag = true;
          }
@@ -155,29 +155,29 @@ public class InventoryMove extends Module {
          }
 
          if (this.sprintKeyHeldOnClose) {
-            mc2.options.sprintKey.setPressed(true);
+            mc2.options.keySprint.setDown(true);
          }
       }
 
       this.interceptInputPackets = false;
-      this.setPressed(mc2.options.useKey);
+      this.setPressed(mc2.options.keyUse);
    }
 
    private boolean isValidEx() {
       return mc2.player != null
-         && !mc2.player.isSneaking()
+         && !mc2.player.isShiftKeyDown()
          && !mc2.player.isUsingItem()
          && !mc2.player.horizontalCollision
-         && mc2.player.input.movementForward > 0.0F
-         && KeyBindHandler.isValid(mc2.options.forwardKey);
+         && mc2.player.input.forwardImpulse > 0.0F
+         && KeyBindHandler.isValid(mc2.options.keyUp);
    }
 
    private void performActionImpl() {
-      PacketUtils.sendPacketDirect(new PlayerInputC2SPacket(new PlayerInput(false, false, false, false, false, false, false)));
+      PacketUtils.sendPacketDirect(new ServerboundPlayerInputPacket(new Input(false, false, false, false, false, false, false)));
    }
 
-   private void setPressed(KeyBinding keyBinding) {
-      keyBinding.setPressed(KeyBindHandler.isValid(keyBinding));
+   private void setPressed(KeyMapping keyBinding) {
+      keyBinding.setDown(KeyBindHandler.isValid(keyBinding));
    }
 
    private void performActionDirect() {

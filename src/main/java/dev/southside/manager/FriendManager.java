@@ -49,7 +49,7 @@ public class FriendManager {
    }
 
    private boolean getFriends() {
-      return Module.mc.world != null || Module.mc.currentScreen instanceof OneConfigScreen;
+      return Module.mc.level != null || Module.mc.screen instanceof OneConfigScreen;
    }
 
 }

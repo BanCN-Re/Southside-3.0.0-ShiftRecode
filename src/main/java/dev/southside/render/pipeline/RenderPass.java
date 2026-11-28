@@ -1,8 +1,13 @@
 package dev.southside.render.pipeline;
 
 import com.google.gson.annotations.SerializedName;
-import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormat.Mode;
+import dev.southside.render.GlHelper;
+import dev.southside.render.ProjectionUtils;
 import dev.southside.render.ShaderUniform;
 import dev.southside.render.ShaderProgram;
 import dev.southside.render.UniformBufferObject;
@@ -10,11 +15,7 @@ import dev.southside.render.shader.ShaderFactory;
 import dev.southside.utils.IMinecraft;
 import java.nio.ByteBuffer;
 import java.nio.FloatBuffer;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormat.DrawMode;
+import net.minecraft.client.Camera;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.lwjgl.opengl.GL45C;
@@ -34,13 +35,13 @@ public class RenderPass {
    @SerializedName("vertexFormat")
    public final VertexFormat vertexFormat;
    @SerializedName("drawMode")
-   public final DrawMode drawMode;
+   public final Mode drawMode;
    @SerializedName("shader")
    public ShaderProgram shader;
    @SerializedName("modelViewMatrix")
    public Matrix4f modelViewMatrix;
    @SerializedName("framebuffer")
-   public Framebuffer framebuffer;
+   public RenderTarget framebuffer;
    @SerializedName("projectionMatrix")
    public Matrix4f projectionMatrix;
    @SerializedName("skipUniformSetup")
@@ -51,7 +52,7 @@ public class RenderPass {
    public static FloatBuffer proj;
    public static long timestamp;
 
-   public RenderPass(VertexFormat vertexFormat2, DrawMode drawMode2) {
+   public RenderPass(VertexFormat vertexFormat2, Mode drawMode2) {
       super();
       short s = 12715;
       long l = 2041317627712068703L;
@@ -67,7 +68,7 @@ public class RenderPass {
       GlStateManager._glBindBuffer(34962, this.vertexBufferId);
       GlStateManager._glBindBuffer(34963, this.indexBufferId);
       s = 17386;
-      vertexFormat2.setupState();
+      GlHelper.setupVertexAttributes(vertexFormat2);
       l = 7404790562159734294L;
       GlStateManager._glBindBuffer(34962, 0);
       GlStateManager._glBindBuffer(34963, n);
@@ -90,12 +91,12 @@ public class RenderPass {
       this.modelViewMatrix = matrix;
    }
 
-   public void setFramebuffer(Framebuffer framebuffer2) {
+   public void setFramebuffer(RenderTarget framebuffer2) {
       this.framebuffer = framebuffer2;
    }
 
-   public int computeInt(Framebuffer framebuffer2) {
-      return framebuffer2.fbo;
+   public int computeInt(RenderTarget framebuffer2) {
+      return GlHelper.getFboId(framebuffer2);
    }
 
    public void performAction() {
@@ -120,15 +121,15 @@ public class RenderPass {
          if (!this.skipUniformSetup) {
             if (!this.shader.isValid()) {
                ShaderUniform uniform = this.shader.getUniform("ProjMat");
-               Matrix4f matrix = this.projectionMatrix != null ? this.projectionMatrix : RenderSystem.getProjectionMatrix();
+               Matrix4f matrix = this.projectionMatrix != null ? this.projectionMatrix : ProjectionUtils.getProjectionMatrix();
                uniform.performAction(matrix);
-               Camera camera = IMinecraft.mc.gameRenderer.getCamera();
-               Matrix4f matrix2 = new Matrix4f().rotation(camera.getRotation().conjugate(new Quaternionf()));
+               Camera camera = IMinecraft.mc.gameRenderer.getMainCamera();
+               Matrix4f matrix2 = new Matrix4f().rotation(camera.rotation().conjugate(new Quaternionf()));
                matrix2.mul(RenderSystem.getModelViewStack());
                this.shader.getUniform("ModelMat").performAction(matrix2);
                this.shader
                   .getUniform("ScreenSize")
-                  .performAction((float)IMinecraft.mc.getFramebuffer().textureWidth, (float)IMinecraft.mc.getFramebuffer().textureHeight);
+                  .performAction((float)IMinecraft.mc.getMainRenderTarget().width, (float)IMinecraft.mc.getMainRenderTarget().height);
             } else {
                UniformBufferObject uniformBufferObject = ShaderFactory.getUniformBufferObject("matrix");
                uniformBufferObject.bindBufferBase();
@@ -136,8 +137,8 @@ public class RenderPass {
                   this.modelViewBuffer = MemoryUtil.memAllocFloat(64);
                }
 
-               Camera camera2 = IMinecraft.mc.gameRenderer.getCamera();
-               Matrix4f matrix3 = new Matrix4f().rotation(camera2.getRotation().conjugate(new Quaternionf()));
+               Camera camera2 = IMinecraft.mc.gameRenderer.getMainCamera();
+               Matrix4f matrix3 = new Matrix4f().rotation(camera2.rotation().conjugate(new Quaternionf()));
                matrix3.mul(RenderSystem.getModelViewStack());
                matrix3.get(this.modelViewBuffer);
                uniformBufferObject.upload(64L, 64L, MemoryUtil.memAddress0(this.modelViewBuffer));
@@ -150,8 +151,7 @@ public class RenderPass {
          long l = 5294072642323560401L;
          GlStateManager._glBindBuffer(34962, this.vertexBufferId);
          GlStateManager._glBindBuffer(34963, this.indexBufferId);
-         BufferRenderer.resetCurrentVertexBuffer();
-         GlStateManager._drawElements(this.drawMode.glMode, n, 5125, 0L);
+         GlStateManager._drawElements(this.drawMode.asGLMode, n, 5125, 0L);
          s = 7125;
          GlStateManager._glBindVertexArray(n2);
          l = 3940495518191023655L;
@@ -185,8 +185,8 @@ public class RenderPass {
       }
 
       matrix.get(modelView);
-      MemoryUtil.memPutFloat(timestamp, IMinecraft.mc.getFramebuffer().textureWidth);
-      MemoryUtil.memPutFloat(timestamp + 4L, IMinecraft.mc.getFramebuffer().textureHeight);
+      MemoryUtil.memPutFloat(timestamp, IMinecraft.mc.getMainRenderTarget().width);
+      MemoryUtil.memPutFloat(timestamp + 4L, IMinecraft.mc.getMainRenderTarget().height);
       uniformBufferObject.upload(0L, 64L, MemoryUtil.memAddress0(modelView));
       uniformBufferObject.upload(128L, 8L, timestamp);
    }

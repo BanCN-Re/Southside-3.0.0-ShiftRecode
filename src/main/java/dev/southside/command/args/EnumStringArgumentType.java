@@ -10,11 +10,11 @@ import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.command.CommandSource;
-import net.minecraft.text.Text;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
 
 public class EnumStringArgumentType implements ArgumentType<String> {
-   private static final DynamicCommandExceptionType INVALID_OPTION = new DynamicCommandExceptionType(obj -> Text.literal(obj + " is not a valid option."));
+   private static final DynamicCommandExceptionType INVALID_OPTION = new DynamicCommandExceptionType(obj -> Component.literal(obj + " is not a valid option."));
    @SerializedName("allowedValues")
    private final Collection<String> allowedValues;
 
@@ -40,7 +40,7 @@ public class EnumStringArgumentType implements ArgumentType<String> {
    }
 
    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> ctx, SuggestionsBuilder builder) {
-      return CommandSource.suggestMatching(this.allowedValues, builder);
+      return SharedSuggestionProvider.suggest(this.allowedValues, builder);
    }
 
    @Override

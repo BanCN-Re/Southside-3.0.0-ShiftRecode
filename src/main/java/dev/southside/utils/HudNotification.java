@@ -83,13 +83,13 @@ public final class HudNotification {
          ScissorHelper scissor = ScissorHelper.INSTANCE;
          float f4 = MathClampUtils.clamp01(this.progressBar.call());
          ScissorRect clip = scissor.scissor(l, f + 314.0F * f4, f2 + f3 - 5.0F, 314.0F * (1.0F - f4), 5.0F);
-         int n = IMinecraft.mc.world != null ? OneConfigColors.GRAY_400 : OneConfigColors.PRIMARY_700;
+         int n = IMinecraft.mc.level != null ? OneConfigColors.GRAY_400 : OneConfigColors.PRIMARY_700;
          nvg.drawRoundedRect(l, f, f2, 314.0F, f3, n, 8.0F);
          scissor.resetScissor(l, clip);
          float f5 = 314.0F * f4;
          float f6 = !(f5 < 2.5F) && !(311.5F * f4 > 2.5F) ? 2.5F : 0.0F;
          ScissorRect clip2 = scissor.scissor(l, f, f2 + f3 - 5.0F, f5 - f6, 5.0F);
-         int n2 = IMinecraft.mc.world != null ? OneConfigColors.WHITE : OneConfigColors.PRIMARY_400;
+         int n2 = IMinecraft.mc.level != null ? OneConfigColors.WHITE : OneConfigColors.PRIMARY_400;
          nvg.drawRoundedRect(l, f, f2, 314.0F, f3, n2, 8.0F);
          scissor.resetScissor(l, clip2);
          if (f5 >= 2.5F && 311.5F * f4 - 2.5F <= 0.0F) {

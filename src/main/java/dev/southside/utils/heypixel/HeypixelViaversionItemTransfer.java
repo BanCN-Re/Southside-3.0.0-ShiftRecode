@@ -3,66 +3,66 @@ package dev.southside.utils.heypixel;
 import com.mojang.datafixers.util.Pair;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.component.ComponentType;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.NbtComponent;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.data.DataTracker.SerializedEntry;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.s2c.play.EntityEquipmentUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.EntityTrackerUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.InventoryS2CPacket;
-import net.minecraft.network.packet.s2c.play.ScreenHandlerSlotUpdateS2CPacket;
-import net.minecraft.network.packet.s2c.play.SetCursorItemS2CPacket;
-import net.minecraft.network.packet.s2c.play.SetPlayerInventoryS2CPacket;
-import net.minecraft.text.Text;
-import net.minecraft.util.collection.DefaultedList;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundContainerSetContentPacket;
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.network.protocol.game.ClientboundSetCursorItemPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
+import net.minecraft.network.protocol.game.ClientboundSetEquipmentPacket;
+import net.minecraft.network.protocol.game.ClientboundSetPlayerInventoryPacket;
+import net.minecraft.network.syncher.SynchedEntityData.DataValue;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomData;
 
 public final class HeypixelViaversionItemTransfer {
    private HeypixelViaversionItemTransfer() {
    }
 
    public static Packet<?> transferStack(Packet<?> packet) {
-      if (packet instanceof InventoryS2CPacket inventoryS2CPacket) {
+      if (packet instanceof ClientboundContainerSetContentPacket inventoryS2CPacket) {
          return transferStack(inventoryS2CPacket);
       } else {
-         if (packet instanceof ScreenHandlerSlotUpdateS2CPacket screenHandlerSlotUpdateS2CPacket) {
-            ItemStack stack = transferStack(screenHandlerSlotUpdateS2CPacket.getStack());
-            if (stack != screenHandlerSlotUpdateS2CPacket.getStack()) {
-               return new ScreenHandlerSlotUpdateS2CPacket(screenHandlerSlotUpdateS2CPacket.getSyncId(), screenHandlerSlotUpdateS2CPacket.getRevision(), screenHandlerSlotUpdateS2CPacket.getSlot(), stack);
+         if (packet instanceof ClientboundContainerSetSlotPacket screenHandlerSlotUpdateS2CPacket) {
+            ItemStack stack = transferStack(screenHandlerSlotUpdateS2CPacket.getItem());
+            if (stack != screenHandlerSlotUpdateS2CPacket.getItem()) {
+               return new ClientboundContainerSetSlotPacket(screenHandlerSlotUpdateS2CPacket.getContainerId(), screenHandlerSlotUpdateS2CPacket.getStateId(), screenHandlerSlotUpdateS2CPacket.getSlot(), stack);
             }
          }
 
-         if (packet instanceof SetPlayerInventoryS2CPacket setPlayerInventoryS2CPacket) {
+         if (packet instanceof ClientboundSetPlayerInventoryPacket setPlayerInventoryS2CPacket) {
             ItemStack stack2 = transferStack(setPlayerInventoryS2CPacket.contents());
             if (stack2 != setPlayerInventoryS2CPacket.contents()) {
-               return new SetPlayerInventoryS2CPacket(setPlayerInventoryS2CPacket.slot(), stack2);
+               return new ClientboundSetPlayerInventoryPacket(setPlayerInventoryS2CPacket.slot(), stack2);
             }
          }
 
-         if (packet instanceof SetCursorItemS2CPacket setCursorItemS2CPacket) {
+         if (packet instanceof ClientboundSetCursorItemPacket setCursorItemS2CPacket) {
             ItemStack stack3 = transferStack(setCursorItemS2CPacket.contents());
             if (stack3 != setCursorItemS2CPacket.contents()) {
-               return new SetCursorItemS2CPacket(stack3);
+               return new ClientboundSetCursorItemPacket(stack3);
             }
          }
 
-         if (packet instanceof EntityEquipmentUpdateS2CPacket entityEquipmentUpdateS2CPacket) {
+         if (packet instanceof ClientboundSetEquipmentPacket entityEquipmentUpdateS2CPacket) {
             return transferStack(entityEquipmentUpdateS2CPacket);
          } else {
-            return packet instanceof EntityTrackerUpdateS2CPacket entityTrackerUpdateS2CPacket ? transferStack(entityTrackerUpdateS2CPacket) : packet;
+            return packet instanceof ClientboundSetEntityDataPacket entityTrackerUpdateS2CPacket ? transferStack(entityTrackerUpdateS2CPacket) : packet;
          }
       }
    }
 
-   public static Packet<?> transferStack(EntityTrackerUpdateS2CPacket entityTrackerUpdateS2CPacket) {
+   public static Packet<?> transferStack(ClientboundSetEntityDataPacket entityTrackerUpdateS2CPacket) {
       boolean flag = false;
-      ArrayList list = new ArrayList(entityTrackerUpdateS2CPacket.trackedValues().size());
+      ArrayList list = new ArrayList(entityTrackerUpdateS2CPacket.packedItems().size());
 
-      for (SerializedEntry serializedEntry : entityTrackerUpdateS2CPacket.trackedValues()) {
+      for (DataValue serializedEntry : entityTrackerUpdateS2CPacket.packedItems()) {
          if (serializedEntry.value() instanceof ItemStack stack) {
             ItemStack stack2 = transferStack(stack);
             if (stack2 != stack) {
@@ -75,32 +75,32 @@ public final class HeypixelViaversionItemTransfer {
          list.add(serializedEntry);
       }
 
-      return flag ? new EntityTrackerUpdateS2CPacket(entityTrackerUpdateS2CPacket.id(), list) : entityTrackerUpdateS2CPacket;
+      return flag ? new ClientboundSetEntityDataPacket(entityTrackerUpdateS2CPacket.id(), list) : entityTrackerUpdateS2CPacket;
    }
 
-   public static SerializedEntry<ItemStack> getSerializedEntry(SerializedEntry<?> serializedEntry, ItemStack stack) {
-      SerializedEntry serializedEntry2 = serializedEntry;
-      return new SerializedEntry(serializedEntry2.id(), serializedEntry2.handler(), stack);
+   public static DataValue<ItemStack> getSerializedEntry(DataValue<?> serializedEntry, ItemStack stack) {
+      DataValue serializedEntry2 = serializedEntry;
+      return new DataValue(serializedEntry2.id(), serializedEntry2.serializer(), stack);
    }
 
-   public static Packet<?> transferStack(EntityEquipmentUpdateS2CPacket entityEquipmentUpdateS2CPacket) {
+   public static Packet<?> transferStack(ClientboundSetEquipmentPacket entityEquipmentUpdateS2CPacket) {
       boolean flag = false;
-      ArrayList list = new ArrayList(entityEquipmentUpdateS2CPacket.getEquipmentList().size());
+      ArrayList list = new ArrayList(entityEquipmentUpdateS2CPacket.getSlots().size());
 
-      for (Pair pair : entityEquipmentUpdateS2CPacket.getEquipmentList()) {
+      for (Pair pair : entityEquipmentUpdateS2CPacket.getSlots()) {
          ItemStack second = (ItemStack)pair.getSecond();
          ItemStack stack = transferStack(second);
          list.add(Pair.of((EquipmentSlot)pair.getFirst(), stack));
          flag |= stack != second;
       }
 
-      return flag ? new EntityEquipmentUpdateS2CPacket(entityEquipmentUpdateS2CPacket.getEntityId(), list) : entityEquipmentUpdateS2CPacket;
+      return flag ? new ClientboundSetEquipmentPacket(entityEquipmentUpdateS2CPacket.getEntity(), list) : entityEquipmentUpdateS2CPacket;
    }
 
-   public static Packet<?> transferStack(InventoryS2CPacket inventoryS2CPacket) {
+   public static Packet<?> transferStack(ClientboundContainerSetContentPacket inventoryS2CPacket) {
       boolean flag = false;
-      List contents = inventoryS2CPacket.getContents();
-      DefaultedList defaultedList = DefaultedList.ofSize(contents.size(), ItemStack.EMPTY);
+      List contents = inventoryS2CPacket.getItems();
+      NonNullList defaultedList = NonNullList.withSize(contents.size(), ItemStack.EMPTY);
 
       for (int i = 0; i < contents.size(); i++) {
          ItemStack stack = (ItemStack)contents.get(i);
@@ -109,10 +109,10 @@ public final class HeypixelViaversionItemTransfer {
          flag |= stack2 != stack;
       }
 
-      ItemStack cursorStack = inventoryS2CPacket.getCursorStack();
+      ItemStack cursorStack = inventoryS2CPacket.getCarriedItem();
       ItemStack stack3 = transferStack(cursorStack);
       flag |= stack3 != cursorStack;
-      return flag ? new InventoryS2CPacket(inventoryS2CPacket.getSyncId(), inventoryS2CPacket.getRevision(), defaultedList, stack3) : inventoryS2CPacket;
+      return flag ? new ClientboundContainerSetContentPacket(inventoryS2CPacket.getContainerId(), inventoryS2CPacket.getStateId(), defaultedList, stack3) : inventoryS2CPacket;
    }
 
    public static ItemStack transferStack(ItemStack stack) {
@@ -126,8 +126,8 @@ public final class HeypixelViaversionItemTransfer {
    }
 
    public static boolean isValid(ItemStack stack, String text) {
-      NbtComponent nbtComponent = (NbtComponent)stack.get(DataComponentTypes.CUSTOM_DATA);
-      return nbtComponent != null && !nbtComponent.isEmpty() && nbtComponent.copyNbt().toString().contains(text);
+      CustomData nbtComponent = (CustomData)stack.get(DataComponents.CUSTOM_DATA);
+      return nbtComponent != null && !nbtComponent.isEmpty() && nbtComponent.copyTag().toString().contains(text);
    }
 
    public static ItemStack getItemStack(ItemStack stack, Item item) {
@@ -137,16 +137,16 @@ public final class HeypixelViaversionItemTransfer {
    }
 
    public static void performAction(ItemStack stack, ItemStack stack2) {
-      copyComponent(stack, stack2, DataComponentTypes.CUSTOM_DATA);
-      copyComponent(stack, stack2, DataComponentTypes.LORE);
-      copyComponent(stack, stack2, DataComponentTypes.ENCHANTMENTS);
-      copyComponent(stack, stack2, DataComponentTypes.UNBREAKABLE);
-      copyComponent(stack, stack2, DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE);
-      copyComponent(stack, stack2, DataComponentTypes.REPAIR_COST);
+      copyComponent(stack, stack2, DataComponents.CUSTOM_DATA);
+      copyComponent(stack, stack2, DataComponents.LORE);
+      copyComponent(stack, stack2, DataComponents.ENCHANTMENTS);
+      copyComponent(stack, stack2, DataComponents.UNBREAKABLE);
+      copyComponent(stack, stack2, DataComponents.ENCHANTMENT_GLINT_OVERRIDE);
+      copyComponent(stack, stack2, DataComponents.REPAIR_COST);
       performActionEx(stack, stack2);
    }
 
-   public static <T> void copyComponent(ItemStack stack, ItemStack stack2, ComponentType<T> componentType) {
+   public static <T> void copyComponent(ItemStack stack, ItemStack stack2, DataComponentType<T> componentType) {
       T val = stack.get(componentType);
       if (val != null) {
          stack2.set(componentType, val);
@@ -154,11 +154,11 @@ public final class HeypixelViaversionItemTransfer {
    }
 
    public static void performActionEx(ItemStack stack, ItemStack stack2) {
-      Text customName = stack.getCustomName();
+      Component customName = stack.getCustomName();
       if (customName != null) {
          String string = customName.getString();
          if (!string.contains("1.21 Mace") && !string.contains("1.21 Wind Charge")) {
-            stack2.set(DataComponentTypes.CUSTOM_NAME, customName);
+            stack2.set(DataComponents.CUSTOM_NAME, customName);
          }
       }
    }

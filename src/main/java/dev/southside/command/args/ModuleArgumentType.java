@@ -14,8 +14,8 @@ import dev.southside.module.ModuleManager;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
-import net.minecraft.command.CommandSource;
-import net.minecraft.text.Text;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
 
 public class ModuleArgumentType implements ArgumentType<Module> {
    public static final ModuleArgumentType INSTANCE = new ModuleArgumentType();
@@ -46,11 +46,11 @@ public class ModuleArgumentType implements ArgumentType<Module> {
    }
 
    private static Message get(Object obj) {
-      return Text.literal("Module with name " + obj + " doesn't exist.");
+      return Component.literal("Module with name " + obj + " doesn't exist.");
    }
 
    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> ctx, SuggestionsBuilder builder) {
-      return CommandSource.suggestMatching(Southside.INSTANCE.getModuleManager().getModules().stream().map(Module::getConfigId), builder);
+      return SharedSuggestionProvider.suggest(Southside.INSTANCE.getModuleManager().getModules().stream().map(Module::getConfigId), builder);
    }
 
    public Collection<String> getExamples() {

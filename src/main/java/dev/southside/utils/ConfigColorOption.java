@@ -5,10 +5,10 @@ import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import cc.polyfrost.oneconfig.gui.elements.ColorSelector;
 import com.google.gson.annotations.SerializedName;
 import java.lang.reflect.Field;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.hud.ChatHud;
-import net.minecraft.text.MutableText;
-import net.minecraft.text.Text;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.components.ChatComponent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 
 public class ConfigColorOption extends BasicOption {
    @SerializedName("element")
@@ -78,10 +78,10 @@ public class ConfigColorOption extends BasicOption {
       try {
          super.performAction((Object)color);
       } catch (IllegalAccessException e) {
-         if (MinecraftClient.getInstance().inGameHud != null) {
-            ChatHud chatHud = MinecraftClient.getInstance().inGameHud.getChatHud();
-            MutableText text = Text.empty().append(IText.TEXT);
-            chatHud.addMessage(text.append(Text.literal("?")));
+         if (Minecraft.getInstance().gui != null) {
+            ChatComponent chatHud = Minecraft.getInstance().gui.getChat();
+            MutableComponent text = Component.empty().append(IText.TEXT);
+            chatHud.addMessage(text.append(Component.literal("?")));
          }
       }
    }

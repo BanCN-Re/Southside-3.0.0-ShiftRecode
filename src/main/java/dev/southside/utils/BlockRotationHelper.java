@@ -1,13 +1,13 @@
 package dev.southside.utils;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 public class BlockRotationHelper {
-   public static final MinecraftClient mc = MinecraftClient.getInstance();
+   public static final Minecraft mc = Minecraft.getInstance();
    public static final float DEFAULT_FLOAT = 0.15F;
    public static final float DEFAULT_FLOAT_VALUE = 0.1F;
    public static Rotation rotation = null;
@@ -19,10 +19,10 @@ public class BlockRotationHelper {
          return null;
       }
 
-      Vec3d vec = Vec3d.ofCenter(pos).add(direction.getOffsetX() * 0.5, direction.getOffsetY() * 0.5, direction.getOffsetZ() * 0.5);
-      Vec3d eyePos = mc.player.getEyePos();
-      Vec3d delta = vec.subtract(eyePos);
-      float yaw = mc.player.getYaw();
+      Vec3 vec = Vec3.atCenterOf(pos).add(direction.getStepX() * 0.5, direction.getStepY() * 0.5, direction.getStepZ() * 0.5);
+      Vec3 eyePos = mc.player.getEyePosition();
+      Vec3 delta = vec.subtract(eyePos);
+      float yaw = mc.player.getYRot();
       double d = Math.toRadians(yaw);
       double d2 = delta.x * -Math.sin(d) + delta.z * Math.cos(d);
       float f = (float)Math.toDegrees(-Math.atan2(delta.y, Math.abs(d2)));
@@ -66,20 +66,20 @@ public class BlockRotationHelper {
          return null;
       }
 
-      Rotation rotation3 = new Rotation(mc.player.getYaw(), mc.player.getPitch());
+      Rotation rotation3 = new Rotation(mc.player.getYRot(), mc.player.getXRot());
       float f3 = evaluate(rotation2.getYaw() - rotation3.getYaw());
       float f4 = rotation2.getPitch() - rotation3.getPitch();
-      f3 = MathHelper.clamp(f3, -f, f);
-      f4 = MathHelper.clamp(f4, -f2, f2);
+      f3 = Mth.clamp(f3, -f, f);
+      f4 = Mth.clamp(f4, -f2, f2);
       float f5 = rotation3.getYaw() + f3;
-      float clamped = MathHelper.clamp(rotation3.getPitch() + f4, -90.0F, 90.0F);
+      float clamped = Mth.clamp(rotation3.getPitch() + f4, -90.0F, 90.0F);
       return new Rotation(f5, clamped);
    }
 
    public static void updateBlock(BlockPos pos, Direction direction) {
       if (mc.player != null) {
          rotation = computeRotationAlt(pos, direction);
-         rotationValue = new Rotation(mc.player.getYaw(), mc.player.getPitch());
+         rotationValue = new Rotation(mc.player.getYRot(), mc.player.getXRot());
          active = true;
       }
    }
@@ -139,8 +139,8 @@ public class BlockRotationHelper {
          return null;
       }
 
-      Vec3d vec = Vec3d.ofCenter(pos).add(direction.getOffsetX() * 0.501, direction.getOffsetY() * 0.301, direction.getOffsetZ() * 0.501);
-      Vec3d eyePos = mc.player.getEyePos();
+      Vec3 vec = Vec3.atCenterOf(pos).add(direction.getStepX() * 0.501, direction.getStepY() * 0.301, direction.getStepZ() * 0.501);
+      Vec3 eyePos = mc.player.getEyePosition();
       double dx = vec.x - eyePos.x;
       double dy = vec.y - eyePos.y;
       double dz = vec.z - eyePos.z;
@@ -159,7 +159,7 @@ public class BlockRotationHelper {
 
       float f4 = rotation2.getYaw() + f2 * f;
       float f5 = rotation2.getPitch() + f3 * f;
-      f5 = MathHelper.clamp(f5, -90.0F, 90.0F);
+      f5 = Mth.clamp(f5, -90.0F, 90.0F);
       return new Rotation(f4, f5);
    }
 
@@ -168,8 +168,8 @@ public class BlockRotationHelper {
          return null;
       }
 
-      Vec3d vec = Vec3d.ofCenter(pos).add(direction.getOffsetX() * 0.501, direction.getOffsetY() * 0.501, direction.getOffsetZ() * 0.501);
-      Vec3d eyePos = mc.player.getEyePos();
+      Vec3 vec = Vec3.atCenterOf(pos).add(direction.getStepX() * 0.501, direction.getStepY() * 0.501, direction.getStepZ() * 0.501);
+      Vec3 eyePos = mc.player.getEyePosition();
       double dx = vec.x - eyePos.x;
       double dy = vec.y - eyePos.y;
       double dz = vec.z - eyePos.z;

@@ -8,14 +8,14 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.NoteBlock;
-import net.minecraft.block.enums.NoteBlockInstrument;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.NoteBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+import net.minecraft.world.phys.Vec3;
 
 public final class NoteBlockTuner {
    private static final int DEFAULT_INT = 256;
@@ -57,10 +57,10 @@ public final class NoteBlockTuner {
       this.neededKeys = List.copyOf(list);
       this.autoTune = flag;
       this.wallCheck = flag2;
-      this.scanCursor = new NoteBlockTuner.Inner(pos.toImmutable(), n);
+      this.scanCursor = new NoteBlockTuner.Inner(pos.immutable(), n);
    }
 
-   public NoteBlockTuner.Entry3 getEntry3(ClientPlayerEntity player, ClientWorld world) {
+   public NoteBlockTuner.Entry3 getEntry3(LocalPlayer player, ClientLevel world) {
       if (this.scanCursor != null) {
          this.performAction(player, world);
          return null;
@@ -69,19 +69,19 @@ public final class NoteBlockTuner {
       }
    }
 
-   private void performAction(ClientPlayerEntity player, ClientWorld world) {
+   private void performAction(LocalPlayer player, ClientLevel world) {
       int n = 0;
 
       while (n++ < 256 && this.scanCursor.isValid()) {
          BlockPos pos = this.scanCursor.findBlockPos();
          BlockState blockState = world.getBlockState(pos);
-         if (blockState.isOf(Blocks.NOTE_BLOCK)
-            && player.canInteractWithBlockAt(pos, 0.0)
-            && world.getBlockState(pos.up()).isAir()
+         if (blockState.is(Blocks.NOTE_BLOCK)
+            && player.canInteractWithBlock(pos, 0.0)
+            && world.getBlockState(pos.above()).isAir()
             && BlockRaycastHelper.raycastHit(player, world, pos, this.wallCheck) != null) {
-            NoteBlockInstrument noteBlockInstrument = (NoteBlockInstrument)blockState.get(NoteBlock.INSTRUMENT);
-            int n2 = (Integer)blockState.get(NoteBlock.NOTE);
-            double dist = player.getEyePos().squaredDistanceTo(Vec3d.ofCenter(pos));
+            NoteBlockInstrument noteBlockInstrument = (NoteBlockInstrument)blockState.getValue(NoteBlock.INSTRUMENT);
+            int n2 = (Integer)blockState.getValue(NoteBlock.NOTE);
+            double dist = player.getEyePosition().distanceToSqr(Vec3.atCenterOf(pos));
             this.scanCursor.availableBlocks.computeIfAbsent(noteBlockInstrument, noteBlockInstrument2 -> new ArrayList<>()).add(new NoteBlockTuner.Entry2(pos, n2, dist));
          }
       }
@@ -210,7 +210,7 @@ public final class NoteBlockTuner {
          int n2 = n % this.side - this.radius;
          int n3 = n / this.side % this.side - this.radius;
          int n4 = n / (this.side * this.side) - this.radius;
-         return this.center.add(n2, n3, n4);
+         return this.center.offset(n2, n3, n4);
       }
    }
 

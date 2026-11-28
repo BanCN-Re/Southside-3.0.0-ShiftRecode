@@ -4,8 +4,8 @@ import cc.polyfrost.oneconfig.hud.Hud;
 import dev.southside.Southside;
 import dev.southside.manager.StickerManager;
 import dev.southside.render.UIMatrixStack;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
 
 public class StickerHud extends Hud {
    private static final float DEFAULT_FLOAT = 64.0F;
@@ -29,7 +29,7 @@ public class StickerHud extends Hud {
    }
 
    @Override
-   public void draw(DrawContext context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
+   public void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
       StickerManager stickerManager = Southside.INSTANCE.getStickerManager();
       if (stickerManager != null) {
          StickerManager.Entry2 entry2 = stickerManager.getEntry2();
@@ -40,7 +40,7 @@ public class StickerHud extends Hud {
          } else {
             int n = (int)(entry2.getWidth() * f3);
             int n2 = (int)(entry2.getHeight() * f3);
-            context.drawTexture(RenderLayer::getGuiTextured, entry2.getIdentifier(), (int)f, (int)f2, 0.0F, 0.0F, n, n2, n, n2);
+            context.blit(RenderPipelines.GUI_TEXTURED, entry2.getIdentifier(), (int)f, (int)f2, 0.0F, 0.0F, n, n2, n, n2);
          }
       }
    }

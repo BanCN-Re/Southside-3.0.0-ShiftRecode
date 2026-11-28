@@ -20,24 +20,24 @@ import dev.southside.utils.ServerPacketManager;
 import dev.southside.utils.math.RandomUtils;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
-import net.minecraft.client.gui.screen.DeathScreen;
-import net.minecraft.client.gui.screen.DownloadingTerrainScreen;
-import net.minecraft.entity.player.PlayerPosition;
-import net.minecraft.network.packet.Packet;
-import net.minecraft.network.packet.c2s.play.ClickSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket;
-import net.minecraft.network.packet.c2s.play.CloseHandledScreenC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerInteractEntityC2SPacket;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket;
-import net.minecraft.network.packet.c2s.play.SlotChangedStateC2SPacket;
-import net.minecraft.network.packet.c2s.play.TeleportConfirmC2SPacket;
-import net.minecraft.network.packet.c2s.play.UpdateSelectedSlotC2SPacket;
-import net.minecraft.network.packet.c2s.play.ClientCommandC2SPacket.Mode;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.network.packet.s2c.play.UpdateSelectedSlotS2CPacket;
-import net.minecraft.screen.slot.SlotActionType;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.gui.screens.DeathScreen;
+import net.minecraft.client.gui.screens.LevelLoadingScreen;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ClientboundSetHeldSlotPacket;
+import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.network.protocol.game.ServerboundContainerSlotStateChangedPacket;
+import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
+import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action;
+import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.PositionMoveRotation;
+import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.phys.Vec3;
 
 public class Disabler extends Module {
    @SerializedName("badPacketsA")
@@ -178,7 +178,7 @@ public class Disabler extends Module {
    }
 
    public static boolean isValidAlt() {
-      return mc2.player != null && !(mc2.currentScreen instanceof DownloadingTerrainScreen) && !(mc2.currentScreen instanceof DeathScreen);
+      return mc2.player != null && !(mc2.screen instanceof LevelLoadingScreen) && !(mc2.screen instanceof DeathScreen);
    }
 
    public static void postDelayPackets(Packet<?> packet) {
@@ -187,8 +187,8 @@ public class Disabler extends Module {
 
    public static void performActionAlt() {
       for (Packet packet : storedPackets) {
-         if (mc2.getNetworkHandler() != null && !ServerPacketManager.shouldHandlePacket(packet)) {
-            DirectionEvent directionEvent = new DirectionEvent(TransferOrigin.RECEIVE, packet, mc2.getNetworkHandler().getConnection());
+         if (mc2.getConnection() != null && !ServerPacketManager.shouldHandlePacket(packet)) {
+            DirectionEvent directionEvent = new DirectionEvent(TransferOrigin.RECEIVE, packet, mc2.getConnection().getConnection());
             Southside.INSTANCE.getEventBus().postCancellable(directionEvent);
             if (!directionEvent.isCancelled()) {
                try {
@@ -216,16 +216,16 @@ public class Disabler extends Module {
       if (mc2.player != null) {
          Packet packet = directionEvent.getPacket();
          if (directionEvent.getDirection() != TransferOrigin.SEND) {
-            if (packet instanceof PlayerPositionLookS2CPacket playerPositionLookS2CPacket && (Boolean)this.loggingLag.getValue()) {
+            if (packet instanceof ClientboundPlayerPositionPacket playerPositionLookS2CPacket && (Boolean)this.loggingLag.getValue()) {
                postDelayPackets(playerPositionLookS2CPacket.change());
             }
          } else {
-            if (packet instanceof TeleportConfirmC2SPacket) {
+            if (packet instanceof ServerboundAcceptTeleportationPacket) {
                this.teleportRotationPending = true;
             }
 
-            if (packet instanceof PlayerMoveC2SPacket playerMoveC2SPacket && !activeData) {
-               if (!playerMoveC2SPacket.changesLook()) {
+            if (packet instanceof ServerboundMovePlayerPacket playerMoveC2SPacket && !activeData) {
+               if (!playerMoveC2SPacket.hasRotation()) {
                   return;
                }
 
@@ -233,23 +233,23 @@ public class Disabler extends Module {
                this.performAction(playerMoveC2SPacket, directionEvent);
             }
 
-            if (packet instanceof ClickSlotC2SPacket clickSlotC2SPacket && (Boolean)this.badPacketsP.getValue() && !normalizeYawDiff(clickSlotC2SPacket.getActionType(), clickSlotC2SPacket.getButton())) {
+            if (packet instanceof ServerboundContainerClickPacket clickSlotC2SPacket && (Boolean)this.badPacketsP.getValue() && !normalizeYawDiff(clickSlotC2SPacket.getClickType(), clickSlotC2SPacket.getButtonNum())) {
                this.performAction(directionEvent, "§7BadPacketP detected!");
             }
 
-            if (packet instanceof PlayerInteractEntityC2SPacket playerInteractEntityC2SPacket) {
+            if (packet instanceof ServerboundInteractPacket playerInteractEntityC2SPacket) {
                this.performAction(playerInteractEntityC2SPacket, directionEvent);
             }
 
-            if (packet instanceof SlotChangedStateC2SPacket slotChangedStateC2SPacket && (Boolean)this.badPacketsY.getValue() && (slotChangedStateC2SPacket.slotId() < 0 || slotChangedStateC2SPacket.slotId() > 8)) {
+            if (packet instanceof ServerboundContainerSlotStateChangedPacket slotChangedStateC2SPacket && (Boolean)this.badPacketsY.getValue() && (slotChangedStateC2SPacket.slotId() < 0 || slotChangedStateC2SPacket.slotId() > 8)) {
                this.performAction(directionEvent, "§7BadPacketsY detected!");
             }
 
-            if (packet instanceof UpdateSelectedSlotC2SPacket updateSelectedSlotC2SPacket) {
+            if (packet instanceof ServerboundSetCarriedItemPacket updateSelectedSlotC2SPacket) {
                this.performAction(updateSelectedSlotC2SPacket, directionEvent);
             }
 
-            if (packet instanceof UpdateSelectedSlotS2CPacket updateSelectedSlotS2CPacket && ((Boolean)this.badPacketsA.getValue() || (Boolean)this.fastSwitch.getValue())) {
+            if (packet instanceof ClientboundSetHeldSlotPacket updateSelectedSlotS2CPacket && ((Boolean)this.badPacketsA.getValue() || (Boolean)this.fastSwitch.getValue())) {
                this.lastSelectedSlot = updateSelectedSlotS2CPacket.slot();
             }
 
@@ -257,25 +257,25 @@ public class Disabler extends Module {
                this.handlePacket(packet, directionEvent);
             }
 
-            if (packet instanceof ClientCommandC2SPacket clientCommandC2SPacket) {
-               this.performAction(clientCommandC2SPacket.getMode(), directionEvent);
+            if (packet instanceof ServerboundPlayerCommandPacket clientCommandC2SPacket) {
+               this.performAction(clientCommandC2SPacket.getAction(), directionEvent);
             }
          }
       }
    }
 
-   private void performAction(PlayerMoveC2SPacket playerMoveC2SPacket, DirectionEvent directionEvent) {
-      if ((Boolean)this.badPacketsD.getValue() && (playerMoveC2SPacket.pitch > 90.0F || playerMoveC2SPacket.pitch < -90.0F)) {
+   private void performAction(ServerboundMovePlayerPacket playerMoveC2SPacket, DirectionEvent directionEvent) {
+      if ((Boolean)this.badPacketsD.getValue() && (playerMoveC2SPacket.xRot > 90.0F || playerMoveC2SPacket.xRot < -90.0F)) {
          this.applyText("§7BadPacketD detected!");
          directionEvent.cancel();
       }
 
       if ((Boolean)this.aimStep.getValue()) {
-         double d = (double)factor - playerMoveC2SPacket.yaw;
+         double d = (double)factor - playerMoveC2SPacket.yRot;
          double d2 = Math.abs(((d + 180.0) % 360.0 + 360.0) % 360.0 - 180.0);
-         double d3 = Math.abs(this.lastPitch - playerMoveC2SPacket.pitch);
+         double d3 = Math.abs(this.lastPitch - playerMoveC2SPacket.xRot);
          if (SpeedThresholdCheck.isValid(d2, d3)) {
-            playerMoveC2SPacket.yaw += 1.0E-4F;
+            playerMoveC2SPacket.yRot += 1.0E-4F;
             this.applyText("§7AimStep detected!");
          }
 
@@ -284,40 +284,40 @@ public class Disabler extends Module {
          }
       }
 
-      if ((Boolean)this.equalRotation.getValue() && this.lastYaw - playerMoveC2SPacket.yaw == 0.0F && this.lastPitch - playerMoveC2SPacket.pitch == 0.0F) {
-         playerMoveC2SPacket.yaw += 0.001F;
+      if ((Boolean)this.equalRotation.getValue() && this.lastYaw - playerMoveC2SPacket.yRot == 0.0F && this.lastPitch - playerMoveC2SPacket.xRot == 0.0F) {
+         playerMoveC2SPacket.yRot += 0.001F;
          postDelayPackets(playerMoveC2SPacket);
          this.applyText("§7equalRotation detected!");
       }
 
-      if ((Boolean)this.aimDuplicateLook.getValue() && playerMoveC2SPacket.yaw == this.lastYaw && playerMoveC2SPacket.pitch == this.lastPitch && playerMoveC2SPacket.yaw != 0.0F) {
-         playerMoveC2SPacket.yaw = playerMoveC2SPacket.yaw + RandomUtils.computeFloat(1.0E-4F, 0.001F);
+      if ((Boolean)this.aimDuplicateLook.getValue() && playerMoveC2SPacket.yRot == this.lastYaw && playerMoveC2SPacket.xRot == this.lastPitch && playerMoveC2SPacket.yRot != 0.0F) {
+         playerMoveC2SPacket.yRot = playerMoveC2SPacket.yRot + RandomUtils.computeFloat(1.0E-4F, 0.001F);
       }
 
-      if (playerMoveC2SPacket.changeLook) {
-         this.lastPitch = playerMoveC2SPacket.pitch;
-         factor = playerMoveC2SPacket.yaw;
+      if (playerMoveC2SPacket.hasRot) {
+         this.lastPitch = playerMoveC2SPacket.xRot;
+         factor = playerMoveC2SPacket.yRot;
       }
 
-      this.lastYaw = playerMoveC2SPacket.yaw;
+      this.lastYaw = playerMoveC2SPacket.yRot;
    }
 
-   private void performAction(PlayerMoveC2SPacket playerMoveC2SPacket) {
+   private void performAction(ServerboundMovePlayerPacket playerMoveC2SPacket) {
       boolean teleportRotationPending2 = this.teleportRotationPending;
       this.teleportRotationPending = false;
       if (!this.perfectRotationInitialized) {
          this.perfectRotationInitialized = true;
       } else if ((Boolean)this.perfectRotation.getValue()
          && !teleportRotationPending2
-         && Float.isFinite(playerMoveC2SPacket.yaw)
-         && Float.isFinite(playerMoveC2SPacket.pitch)
+         && Float.isFinite(playerMoveC2SPacket.yRot)
+         && Float.isFinite(playerMoveC2SPacket.xRot)
          && Float.isFinite(factor)
          && Float.isFinite(this.lastPitch)) {
-         float f = computeFloat(playerMoveC2SPacket.yaw, factor, true);
-         float f2 = computeFloat(playerMoveC2SPacket.pitch, this.lastPitch, false);
-         if (f != playerMoveC2SPacket.yaw || f2 != playerMoveC2SPacket.pitch) {
-            playerMoveC2SPacket.yaw = f;
-            playerMoveC2SPacket.pitch = f2;
+         float f = computeFloat(playerMoveC2SPacket.yRot, factor, true);
+         float f2 = computeFloat(playerMoveC2SPacket.xRot, this.lastPitch, false);
+         if (f != playerMoveC2SPacket.yRot || f2 != playerMoveC2SPacket.xRot) {
+            playerMoveC2SPacket.yRot = f;
+            playerMoveC2SPacket.xRot = f2;
             this.applyText("Adjusted ACA Perfect Rotation");
          }
       }
@@ -325,10 +325,10 @@ public class Disabler extends Module {
 
    private static float computeFloat(float f, float f2, boolean flag) {
       if (flag || !(f < -90.0F) && !(f > 90.0F)) {
-         float f3 = flag ? MathHelper.wrapDegrees(f) : f;
-         float f4 = flag ? MathHelper.wrapDegrees(f2) : f2;
+         float f3 = flag ? Mth.wrapDegrees(f) : f;
+         float f4 = flag ? Mth.wrapDegrees(f2) : f2;
          double d = (double)f3 - f4;
-         double d2 = Math.abs(flag ? MathHelper.wrapDegrees(d) : d);
+         double d2 = Math.abs(flag ? Mth.wrapDegrees(d) : d);
          if (!(d2 <= 1.0E-10) && (normalizeYawDiff(d2, 0.1) || normalizeYawDiff(d2, 0.25))) {
             float f5 = Math.max(1.0E-4F, Math.ulp(f));
             if (f5 >= 0.25F) {
@@ -354,11 +354,11 @@ public class Disabler extends Module {
       return Math.abs(d - Math.rint(d)) <= 1.0E-10;
    }
 
-   private static void postDelayPackets(PlayerMoveC2SPacket playerMoveC2SPacket) {
-      playerMoveC2SPacket.pitch = playerMoveC2SPacket.pitch + (playerMoveC2SPacket.pitch == 90.0F ? -1.0E-4F : 1.0E-4F);
+   private static void postDelayPackets(ServerboundMovePlayerPacket playerMoveC2SPacket) {
+      playerMoveC2SPacket.xRot = playerMoveC2SPacket.xRot + (playerMoveC2SPacket.xRot == 90.0F ? -1.0E-4F : 1.0E-4F);
    }
 
-   private static boolean normalizeYawDiff(SlotActionType slotActionType, int n) {
+   private static boolean normalizeYawDiff(ClickType slotActionType, int n) {
       return switch (slotActionType) {
          case PICKUP, QUICK_MOVE, CLONE -> n >= 0 && n <= 2;
          case SWAP -> n >= 0 && n <= 8 || n == 40;
@@ -369,18 +369,18 @@ public class Disabler extends Module {
       };
    }
 
-   private void performAction(PlayerInteractEntityC2SPacket playerInteractEntityC2SPacket, DirectionEvent directionEvent) {
+   private void performAction(ServerboundInteractPacket playerInteractEntityC2SPacket, DirectionEvent directionEvent) {
       if ((Boolean)this.badPacketsB.getValue() && playerInteractEntityC2SPacket.entityId == mc2.player.getId()) {
          this.performAction(directionEvent, "§7BadPacketB detected!");
       }
 
-      if ((Boolean)this.badPacketsW.getValue() && mc2.world != null && mc2.world.getEntityById(playerInteractEntityC2SPacket.entityId) == null) {
+      if ((Boolean)this.badPacketsW.getValue() && mc2.level != null && mc2.level.getEntity(playerInteractEntityC2SPacket.entityId) == null) {
          this.performAction(directionEvent, "§7BadPacketsW detected!");
       }
    }
 
-   private void performAction(UpdateSelectedSlotC2SPacket updateSelectedSlotC2SPacket, DirectionEvent directionEvent) {
-      int selectedSlot = updateSelectedSlotC2SPacket.getSelectedSlot();
+   private void performAction(ServerboundSetCarriedItemPacket updateSelectedSlotC2SPacket, DirectionEvent directionEvent) {
+      int selectedSlot = updateSelectedSlotC2SPacket.getSlot();
       if ((Boolean)this.badPacketsA.getValue() || (Boolean)this.fastSwitch.getValue()) {
          if (this.lastSelectedSlot == selectedSlot && !(Boolean)this.fastSwitch.getValue()) {
             directionEvent.cancel();
@@ -397,7 +397,7 @@ public class Disabler extends Module {
             int n = Integer.compare(selectedSlot, this.lastSelectedSlot);
 
             for (int i = this.lastSelectedSlot + n; i != selectedSlot; i += n) {
-               PacketUtils.sendPacketDirect(new UpdateSelectedSlotC2SPacket(i));
+               PacketUtils.sendPacketDirect(new ServerboundSetCarriedItemPacket(i));
             }
 
             PacketUtils.sendPacketDirect(updateSelectedSlotC2SPacket);
@@ -406,26 +406,26 @@ public class Disabler extends Module {
    }
 
    private boolean shouldHandlePacket(Packet<?> packet) {
-      int syncId = mc2.player.playerScreenHandler.syncId;
-      return packet instanceof ClickSlotC2SPacket clickSlotC2SPacket && clickSlotC2SPacket.getSyncId() == syncId
-         || packet instanceof CloseHandledScreenC2SPacket closeHandledScreenC2SPacket && closeHandledScreenC2SPacket.getSyncId() == syncId;
+      int syncId = mc2.player.inventoryMenu.containerId;
+      return packet instanceof ServerboundContainerClickPacket clickSlotC2SPacket && clickSlotC2SPacket.getContainerId() == syncId
+         || packet instanceof ServerboundContainerClosePacket closeHandledScreenC2SPacket && closeHandledScreenC2SPacket.getContainerId() == syncId;
    }
 
    private void handlePacket(Packet<?> packet, DirectionEvent directionEvent) {
       directionEvent.cancel();
-      if (mc2.player.lastSprinting) {
-         PacketUtils.sendPacket(new ClientCommandC2SPacket(mc2.player, Mode.STOP_SPRINTING));
+      if (mc2.player.wasSprinting) {
+         PacketUtils.sendPacket(new ServerboundPlayerCommandPacket(mc2.player, Action.STOP_SPRINTING));
       }
 
       PacketUtils.sendPacketDirect(packet);
-      if (mc2.player.lastSprinting && mc2.player.isSprinting()) {
-         PacketUtils.sendPacket(new ClientCommandC2SPacket(mc2.player, Mode.START_SPRINTING));
+      if (mc2.player.wasSprinting && mc2.player.isSprinting()) {
+         PacketUtils.sendPacket(new ServerboundPlayerCommandPacket(mc2.player, Action.START_SPRINTING));
       }
    }
 
-   private void performAction(Mode mode, DirectionEvent directionEvent) {
-      if (mode == Mode.START_SPRINTING || mode == Mode.STOP_SPRINTING) {
-         boolean flag = mode == Mode.START_SPRINTING;
+   private void performAction(Action mode, DirectionEvent directionEvent) {
+      if (mode == Action.START_SPRINTING || mode == Action.STOP_SPRINTING) {
+         boolean flag = mode == Action.START_SPRINTING;
          if ((Boolean)this.badPacketsF.getValue()) {
             if (activeRef == flag) {
                this.performAction(directionEvent, flag ? "§7BadPacketF(BadSprintingPacket) detected!" : "§7BadPacketF(BadStopSprintingPacket) detected!");
@@ -459,11 +459,11 @@ public class Disabler extends Module {
       }
    }
 
-   private static void postDelayPackets(PlayerPosition playerPosition) {
+   private static void postDelayPackets(PositionMoveRotation playerPosition) {
       short s = 26644;
-      Vec3d vec = playerPosition.position();
+      Vec3 vec = playerPosition.position();
       short s2 = -24446;
-      Vec3d vec2 = playerPosition.deltaMovement();
+      Vec3 vec2 = playerPosition.deltaMovement();
       IText.applyText(
          String.format(
             "§fPos §7%.1f %.1f %.1f §7| §fVel §7%.2f %.2f %.2f §7| §fYaw §7%.1f §fPitch §7%.1f",
@@ -473,8 +473,8 @@ public class Disabler extends Module {
             vec2.x,
             vec2.y,
             vec2.z,
-            playerPosition.yaw(),
-            playerPosition.pitch()
+            playerPosition.yRot(),
+            playerPosition.xRot()
          )
       );
    }

@@ -3,9 +3,9 @@ package dev.southside.utils;
 import com.google.gson.JsonObject;
 import com.google.gson.annotations.SerializedName;
 import dev.southside.auth.IrcMessage;
-import net.minecraft.text.HoverEvent;
-import net.minecraft.text.Text;
-import net.minecraft.text.HoverEvent.Action;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.HoverEvent.Action;
 
 public class IrcHoverEvent {
    @SerializedName("action")
@@ -38,7 +38,7 @@ public class IrcHoverEvent {
       @SerializedName("enabled")
       public final boolean enabled;
       @SerializedName("hoverEventAction")
-      public final Action<Text> hoverEventAction;
+      public final Action<Component> hoverEventAction;
 
       public static IrcHoverEvent.Mode getMode(int n) {
          for (IrcHoverEvent.Mode mode : values()) {
@@ -62,12 +62,12 @@ public class IrcHoverEvent {
          return this.enabled;
       }
 
-      Mode(boolean flag, Action<Text> action) {
+      Mode(boolean flag, Action<Component> action) {
          this.enabled = flag;
          this.hoverEventAction = action;
       }
 
-      public Action<Text> getHoverEventAction() {
+      public Action<Component> getHoverEventAction() {
          return this.hoverEventAction;
       }
 

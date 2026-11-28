@@ -23,12 +23,12 @@ import dev.southside.utils.BoxMeshRenderer;
 import dev.southside.utils.MillisTimer;
 import dev.southside.utils.NumberValue;
 import java.awt.Color;
-import net.minecraft.client.network.PlayerListEntry;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.projectile.ArrowEntity;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.multiplayer.PlayerInfo;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
 
 public class FakeLag extends Module {
    @SerializedName("startRange")
@@ -58,15 +58,15 @@ public class FakeLag extends Module {
    @SerializedName("blinkLagActive")
    private boolean blinkLagActive;
    @SerializedName("blinkPosition")
-   private Vec3d blinkPosition;
+   private Vec3 blinkPosition;
    @SerializedName("startHealth")
    private float startHealth = -1.0F;
    @SerializedName("lastArrowOwner")
    private Entity lastArrowOwner;
    @SerializedName("previousPathPoint")
-   private Vec3d previousPathPoint;
+   private Vec3 previousPathPoint;
    @SerializedName("currentPathPoint")
-   private Vec3d currentPathPoint;
+   private Vec3 currentPathPoint;
    @SerializedName("lastPathPointTime")
    private long lastPathPointTime;
    @SerializedName("progressBarHandle")
@@ -93,12 +93,12 @@ public class FakeLag extends Module {
       this.performActionInternal();
    }
 
-   private boolean isValidTarget(PlayerEntity player) {
+   private boolean isValidTarget(Player player) {
       if (AntiBot.isBot(player) || player.isSpectator() || player.isSleeping()) {
          return false;
       }
 
-      if (IRCManager.getIrcUser(player.getUuid().toString()) != null) {
+      if (IRCManager.getIrcUser(player.getUUID().toString()) != null) {
          return false;
       }
 
@@ -109,7 +109,7 @@ public class FakeLag extends Module {
       }
 
       if (friendManager != null) {
-         String text = player.getGameProfile() != null ? player.getGameProfile().getName() : player.getName().getString();
+         String text = player.getGameProfile() != null ? player.getGameProfile().name() : player.getName().getString();
          if (text != null && friendManager.friends.contains(text)) {
             return false;
          }
@@ -119,11 +119,11 @@ public class FakeLag extends Module {
    }
 
    private boolean isValidTarget(Entity entity) {
-      return entity instanceof PlayerEntity player && player != Module.mc.player && player.isAlive() && !player.isInvisible() && this.isValidTarget(player);
+      return entity instanceof Player player && player != Module.mc.player && player.isAlive() && !player.isInvisible() && this.isValidTarget(player);
    }
 
    private boolean isValidEx() {
-      for (Entity entity : Module.mc.world.getEntities()) {
+      for (Entity entity : Module.mc.level.entitiesForRendering()) {
          if (this.isValidTarget(entity) && Module.mc.player.distanceTo(entity) <= ((Number)this.startRange.getValue()).floatValue()) {
             return true;
          }
@@ -142,7 +142,7 @@ public class FakeLag extends Module {
    private void performActionAlt() {
       if (BlinkUtils.startBlink()) {
          this.heldLagActive = true;
-         Vec3d vec = new Vec3d(Module.mc.player.getX(), Module.mc.player.getY(), Module.mc.player.getZ());
+         Vec3 vec = new Vec3(Module.mc.player.getX(), Module.mc.player.getY(), Module.mc.player.getZ());
          this.previousPathPoint = vec;
          this.currentPathPoint = vec;
          this.lastPathPointTime = System.currentTimeMillis();
@@ -169,7 +169,7 @@ public class FakeLag extends Module {
          if (BlinkUtils.startBlink()) {
             this.blinkLagActive = true;
             this.lagTimer.reset();
-            this.blinkPosition = new Vec3d(Module.mc.player.getX(), Module.mc.player.getY(), Module.mc.player.getZ());
+            this.blinkPosition = new Vec3(Module.mc.player.getX(), Module.mc.player.getY(), Module.mc.player.getZ());
             this.startHealth = Module.mc.player.getHealth();
             this.previousPathPoint = this.blinkPosition;
             this.currentPathPoint = this.blinkPosition;
@@ -196,16 +196,16 @@ public class FakeLag extends Module {
    @EventTarget
    public void onState(StateEvent stateEvent) {
       this.performActionByIndex();
-      if ((Boolean)this.antiBow.getValue() && Module.mc.player != null && Module.mc.world != null) {
+      if ((Boolean)this.antiBow.getValue() && Module.mc.player != null && Module.mc.level != null) {
          ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
          if (!moduleManager.getModule(Blink.class).isEnabled()) {
             if (!moduleManager.getModule(Scaffold.class).isEnabled() && KillAura.target == null) {
                boolean flag = false;
-               ArrowEntity arrowEntity = null;
+               Arrow arrowEntity = null;
                double max_value = Double.MAX_VALUE;
 
-               for (Entity entity : Module.mc.world.getEntities()) {
-                  if (entity instanceof ArrowEntity arrowEntity2 && !arrowEntity2.isInGround() && arrowEntity2.getOwner() != Module.mc.player) {
+               for (Entity entity : Module.mc.level.entitiesForRendering()) {
+                  if (entity instanceof Arrow arrowEntity2 && !arrowEntity2.isInGround() && arrowEntity2.getOwner() != Module.mc.player) {
                      double dist = Module.mc.player.distanceTo(arrowEntity2);
                      if (!(dist > ((Number)this.antiBowRange.getValue()).floatValue())) {
                         flag = true;
@@ -242,7 +242,7 @@ public class FakeLag extends Module {
 
                         if (this.isValid(arrowEntity, max_value)) {
                            BlinkUtils.releaseAll();
-                           this.blinkPosition = new Vec3d(Module.mc.player.getX(), Module.mc.player.getY(), Module.mc.player.getZ());
+                           this.blinkPosition = new Vec3(Module.mc.player.getX(), Module.mc.player.getY(), Module.mc.player.getZ());
                            this.performAction(this.blinkPosition);
                         }
                      }
@@ -265,11 +265,11 @@ public class FakeLag extends Module {
       }
    }
 
-   private boolean isValid(ArrowEntity arrowEntity, double d) {
-      Vec3d pos = arrowEntity.getPos();
-      Vec3d velocity = arrowEntity.getVelocity();
-      Vec3d delta = this.blinkPosition.subtract(pos);
-      double d2 = velocity.dotProduct(delta);
+   private boolean isValid(Arrow arrowEntity, double d) {
+      Vec3 pos = arrowEntity.position();
+      Vec3 velocity = arrowEntity.getDeltaMovement();
+      Vec3 delta = this.blinkPosition.subtract(pos);
+      double d2 = velocity.dot(delta);
       if (d2 > 0.0) {
          double len = velocity.length();
          if (len > 0.01) {
@@ -287,7 +287,7 @@ public class FakeLag extends Module {
 
    @EventTarget(priority = 100)
    public void onDisableRotation(DisableRotationEvent disableRotationEvent) {
-      if (Module.mc.player != null && Module.mc.world != null && !this.blinkLagActive) {
+      if (Module.mc.player != null && Module.mc.level != null && !this.blinkLagActive) {
          if (this.isValidAlt()) {
             this.performActionImpl();
          } else if (KillAura.target != null && Module.mc.player.distanceTo(KillAura.target) <= ((Number)this.releaseRange.getValue()).floatValue()) {
@@ -308,15 +308,15 @@ public class FakeLag extends Module {
 
    private void performActionWithOffset() {
       if (this.inputTimer.hasTimeElapsed(((Number)this.delay.getValue()).intValue())
-         || Module.mc.options.attackKey.isPressed()
-         || Module.mc.options.useKey.isPressed()) {
-         this.performAction(new Vec3d(Module.mc.player.getX(), Module.mc.player.getY(), Module.mc.player.getZ()));
+         || Module.mc.options.keyAttack.isDown()
+         || Module.mc.options.keyUse.isDown()) {
+         this.performAction(new Vec3(Module.mc.player.getX(), Module.mc.player.getY(), Module.mc.player.getZ()));
          BlinkUtils.releaseAll();
          this.inputTimer.reset();
       }
    }
 
-   private void performAction(Vec3d vec) {
+   private void performAction(Vec3 vec) {
       this.previousPathPoint = this.currentPathPoint == null ? vec : this.currentPathPoint;
       this.currentPathPoint = vec;
       this.lastPathPointTime = System.currentTimeMillis();
@@ -353,8 +353,8 @@ public class FakeLag extends Module {
    private void applyText(String text) {
       if (Module.mc.player != null) {
          String text2 = "Unknown";
-         if (this.lastArrowOwner instanceof PlayerEntity player) {
-            text2 = player.getGameProfile() != null ? player.getGameProfile().getName() : player.getName().getString();
+         if (this.lastArrowOwner instanceof Player player) {
+            text2 = player.getGameProfile() != null ? player.getGameProfile().name() : player.getName().getString();
          } else if (this.lastArrowOwner != null) {
             text2 = this.lastArrowOwner.getName().getString();
          }
@@ -366,7 +366,7 @@ public class FakeLag extends Module {
          }
 
          int n = 0;
-         PlayerListEntry playerListEntry = Module.mc.player.networkHandler.getPlayerListEntry(Module.mc.player.getUuid());
+         PlayerInfo playerListEntry = Module.mc.player.connection.getPlayerInfo(Module.mc.player.getUUID());
          if (playerListEntry != null) {
             n = playerListEntry.getLatency();
          }
@@ -388,7 +388,7 @@ public class FakeLag extends Module {
    @EventTarget
    public void onCamera(CameraEvent cameraEvent) {
       if (this.isValidImpl()) {
-         Vec3d vec;
+         Vec3 vec;
          if (this.previousPathPoint != null && this.currentPathPoint != null) {
             long l = System.currentTimeMillis() - this.lastPathPointTime;
             float f = this.blinkLagActive ? 50.0F : ((Number)this.delay.getValue()).floatValue();
@@ -404,7 +404,7 @@ public class FakeLag extends Module {
 
          float f3 = 0.3F;
          float f4 = 1.8F;
-         Box box = new Box(vec.x - f3, vec.y, vec.z - f3, vec.x + f3, vec.y + f4, vec.z + f3).expand(0.2);
+         AABB box = new AABB(vec.x - f3, vec.y, vec.z - f3, vec.x + f3, vec.y + f4, vec.z + f3).inflate(0.2);
          Color color = ((OneColor)this.boxColor.getValue()).blendColor();
          BoxMeshRenderer.renderBoxEx(box, color);
       }

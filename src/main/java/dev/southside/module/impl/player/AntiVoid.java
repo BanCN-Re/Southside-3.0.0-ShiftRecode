@@ -26,13 +26,13 @@ import dev.southside.utils.world.ProjectileUtil;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.item.EnderPearlItem;
-import net.minecraft.network.packet.c2s.play.PlayerMoveC2SPacket.LookAndOnGround;
-import net.minecraft.network.packet.s2c.play.PlayerPositionLookS2CPacket;
-import net.minecraft.text.Text;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.MathHelper;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot;
+import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.EnderpearlItem;
 
 public class AntiVoid extends Module {
    @SerializedName("fallDistance")
@@ -72,8 +72,8 @@ public class AntiVoid extends Module {
 
    @EventTarget
    public void onX(XEvent xevent) {
-      if (mc2.player != null && mc2.world != null) {
-         if (mc2.player.isOnGround()) {
+      if (mc2.player != null && mc2.level != null) {
+         if (mc2.player.onGround()) {
             this.attemptCount = 0;
             this.throwAttempted = false;
             this.awaitingTeleport = false;
@@ -88,27 +88,27 @@ public class AntiVoid extends Module {
             && !this.awaitingTeleport
             && !this.throwAttempted
             && this.isValidEx()
-            && mc2.player.getVelocity().y < -1.0
-            && !mc2.player.isOnGround()
+            && mc2.player.getDeltaMovement().y < -1.0
+            && !mc2.player.onGround()
             && this.attemptCount < ((Number)this.maxAttemptTimes.getValue()).intValue()) {
             int n = this.computeInt();
             if (n == -1) {
                if ((Boolean)this.debug.getValue()) {
-                  IText.performActionEx(Text.literal("AntiVoid: 热键栏中没有珍珠"));
+                  IText.performActionEx(Component.literal("AntiVoid: 热键栏中没有珍珠"));
                }
 
                return;
             }
 
             this.attemptCount++;
-            mc2.player.getInventory().selectedSlot = n;
+            mc2.player.getInventory().selected = n;
             this.performActionCustom();
          }
       }
    }
 
    private boolean isValidEx() {
-      return mc2.player.getVelocity().y < 0.1
+      return mc2.player.getDeltaMovement().y < 0.1
          && new PlayerMoveSimulator(mc2.player).findBlockPos(60) == null
          && !VoidCheckUtils.isValid(mc2.player.getY() + mc2.player.getEyeHeight(mc2.player.getPose()))
          && mc2.player.fallDistance > ((Number)this.fallDistance.getValue()).floatValue();
@@ -121,7 +121,7 @@ public class AntiVoid extends Module {
             Rotation rotation = result.rotation;
             boolean flag = rotation != null && result.score >= 0.15;
             if ((Boolean)this.debug.getValue() && rotation != null && result.score < 0.15) {
-               IText.performActionEx(Text.literal(String.format("§a[AntiVoid] §c分数过低 %.3f，放弃投掷（避免浪费珍珠）", result.score)));
+               IText.performActionEx(Component.literal(String.format("§a[AntiVoid] §c分数过低 %.3f，放弃投掷（避免浪费珍珠）", result.score)));
             }
 
             if (flag && !this.throwAttempted) {
@@ -134,24 +134,24 @@ public class AntiVoid extends Module {
                this.sendPacket(rotation);
                this.throwAttempted = true;
             } else if ((Boolean)this.debug.getValue() && rotation == null) {
-               IText.performActionEx(Text.literal("AntiVoid: 未能找到可用的珍珠角度"));
+               IText.performActionEx(Component.literal("AntiVoid: 未能找到可用的珍珠角度"));
             }
          }
       }
    }
 
    private void sendPacket(Rotation rotation) {
-      if (mc2.player != null && mc2.interactionManager != null) {
-         mc2.player.setYaw(rotation.yaw);
-         mc2.player.setPitch(rotation.pitch);
-         float f = ((Double)mc2.options.getMouseSensitivity().getValue()).floatValue();
+      if (mc2.player != null && mc2.gameMode != null) {
+         mc2.player.setYRot(rotation.yaw);
+         mc2.player.setXRot(rotation.pitch);
+         float f = ((Double)mc2.options.sensitivity().get()).floatValue();
          float f2 = f * 0.6F + 0.2F;
          float f3 = f2 * f2 * f2 * 1.2F;
          rotation.yaw = rotation.yaw - rotation.yaw % f3;
          rotation.pitch = rotation.pitch - rotation.pitch % f3;
-         mc2.player.networkHandler.sendPacket(new LookAndOnGround(rotation.yaw, rotation.pitch, mc2.player.isOnGround(), mc2.player.horizontalCollision));
-         mc2.player.swingHand(Hand.MAIN_HAND);
-         mc2.interactionManager.interactItem(mc2.player, Hand.MAIN_HAND);
+         mc2.player.connection.send(new Rot(rotation.yaw, rotation.pitch, mc2.player.onGround(), mc2.player.horizontalCollision));
+         mc2.player.swing(InteractionHand.MAIN_HAND);
+         mc2.gameMode.useItem(mc2.player, InteractionHand.MAIN_HAND);
          if ((Boolean)this.debug.getValue()) {
             IText.applyText(String.format("§a[AntiVoid] §f投掷珍珠 yaw=%.1f pitch=%.1f", rotation.yaw, rotation.pitch));
          }
@@ -160,7 +160,7 @@ public class AntiVoid extends Module {
 
    private int computeInt() {
       for (int i = 0; i < 9; i++) {
-         if (mc2.player.getInventory().getStack(i).getItem() instanceof EnderPearlItem) {
+         if (mc2.player.getInventory().getItem(i).getItem() instanceof EnderpearlItem) {
             return i;
          }
       }
@@ -170,11 +170,11 @@ public class AntiVoid extends Module {
 
    @EventTarget
    public void onDirection(DirectionEvent directionEvent) {
-      if (directionEvent.getDirection() == TransferOrigin.RECEIVE && directionEvent.getPacket() instanceof PlayerPositionLookS2CPacket) {
+      if (directionEvent.getDirection() == TransferOrigin.RECEIVE && directionEvent.getPacket() instanceof ClientboundPlayerPositionPacket) {
          this.awaitingTeleport = false;
-         if (this.scaffoldAllowed && mc2.player != null && !mc2.player.isOnGround()) {
+         if (this.scaffoldAllowed && mc2.player != null && !mc2.player.onGround()) {
             Scaffold scaffold = Southside.INSTANCE.getModuleManager().getModule(Scaffold.class);
-            if (mc2.world != null && scaffold.computeIntAlt() > 0) {
+            if (mc2.level != null && scaffold.computeIntAlt() > 0) {
                this.activatedScaffold = !scaffold.isEnabled();
                if (this.activatedScaffold) {
                   scaffold.setEnabled(true);
@@ -221,9 +221,9 @@ public class AntiVoid extends Module {
    }
 
    private void performActionCustom() {
-      double y = mc2.player.getVelocity().y;
+      double y = mc2.player.getDeltaMovement().y;
       ProjectileUtil projectileUtil = new ProjectileUtil(mc2.player.getX(), mc2.player.getY(), mc2.player.getZ(), y - 0.05, y + 0.05);
-      this.currentSearch = new AntiVoid.Inner(projectileUtil, mc2.player.getYaw(), (Boolean)this.debug.getValue());
+      this.currentSearch = new AntiVoid.Inner(projectileUtil, mc2.player.getYRot(), (Boolean)this.debug.getValue());
       this.currentSearch.start();
       Stuck stuck = Southside.INSTANCE.getModuleManager().getModule(Stuck.class);
       this.activatedStuck = !stuck.isEnabled();
@@ -233,9 +233,9 @@ public class AntiVoid extends Module {
    }
 
    public static boolean isValidBlock(BlockPos pos) {
-      if (pos != null && mc2.world != null) {
-         BlockPos pos2 = pos.down();
-         return !mc2.world.getBlockState(pos2).isSolidBlock(mc2.world, pos2);
+      if (pos != null && mc2.level != null) {
+         BlockPos pos2 = pos.below();
+         return !mc2.level.getBlockState(pos2).isRedstoneConductor(mc2.level, pos2);
       } else {
          return false;
       }
@@ -243,11 +243,11 @@ public class AntiVoid extends Module {
 
    @EventTarget
    public void onDrawContext(DrawContextEvent drawContextEvent) {
-      if ((Boolean)this.debug.getValue() && mc2.player != null && mc2.world != null) {
-         double y = mc2.player.getVelocity().y;
+      if ((Boolean)this.debug.getValue() && mc2.player != null && mc2.level != null) {
+         double y = mc2.player.getDeltaMovement().y;
          ProjectileUtil projectileUtil = new ProjectileUtil(mc2.player.getX(), mc2.player.getY(), mc2.player.getZ(), y - 0.01, y + 0.02);
          String text = "assessment: " + projectileUtil.computeDouble(RotationManager.getActiveRotation());
-         String text2 = "(" + mc2.player.getYaw() + ", " + mc2.player.getPitch() + ")";
+         String text2 = "(" + mc2.player.getYRot() + ", " + mc2.player.getXRot() + ")";
          NanoVGHelper nvg = NanoVGHelper.INSTANCE;
          nvg.performAction(true, l -> {
             nvg.drawTextEx(l, text, 20.0F, 20.0F, Color.WHITE.getRGB(), 12.0F, OneConfigFonts.REGULAR);
@@ -309,7 +309,7 @@ public class AntiVoid extends Module {
       public Inner(ProjectileUtil projectileUtil, float f, boolean flag) {
          super("AntiVoid-Calculator");
          this.assessor = projectileUtil;
-         this.initialYaw = MathHelper.wrapDegrees(f);
+         this.initialYaw = Mth.wrapDegrees(f);
          this.debug = flag;
       }
 
@@ -359,7 +359,7 @@ public class AntiVoid extends Module {
          double d = (this.assessor.minVelocityY + this.assessor.maxVelocityY) * 0.5;
 
          for (int i = 0; i <= 8; i++) {
-            float f = i == 8 ? this.initialYaw : MathHelper.wrapDegrees(i * 45.0F);
+            float f = i == 8 ? this.initialYaw : Mth.wrapDegrees(i * 45.0F);
 
             for (float f2 : DEFAULT_FLOATS) {
                if (this.isValid(elapsedTimer)) {
@@ -398,7 +398,7 @@ public class AntiVoid extends Module {
                   return n;
                }
 
-               Rotation rotation = new Rotation(MathHelper.wrapDegrees(f6), clamp(i));
+               Rotation rotation = new Rotation(Mth.wrapDegrees(f6), clamp(i));
 
                double d2;
                try {
@@ -426,11 +426,11 @@ public class AntiVoid extends Module {
       }
 
       private static float clamp(float f) {
-         return MathHelper.clamp(f, -89.9F, 89.9F);
+         return Mth.clamp(f, -89.9F, 89.9F);
       }
 
       private BlockPos findBlockPos() {
-         if (this.bestRotation != null && AntiVoid.mc2.player != null && AntiVoid.mc2.world != null) {
+         if (this.bestRotation != null && AntiVoid.mc2.player != null && AntiVoid.mc2.level != null) {
             Rotation rotation = new Rotation(this.bestRotation.yaw, this.bestRotation.pitch);
             if (!(rotation.pitch <= 90.0F)) {
                rotation.pitch = 90.0F;
@@ -512,7 +512,7 @@ public class AntiVoid extends Module {
       private static void applyText(String text, boolean flag) {
          AntiVoid.mc2.execute(() -> {
             if (flag) {
-               IText.performActionEx(Text.literal(text));
+               IText.performActionEx(Component.literal(text));
             } else {
                IText.applyText(text);
             }

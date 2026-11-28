@@ -1,13 +1,13 @@
 package dev.southside.utils;
 
 import com.google.gson.annotations.SerializedName;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.PlayerSkinDrawer;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.SwordItem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.SwordItem;
 
 public class TargetHudBlockRate {
    private static final int DEFAULT_INT = 20;
@@ -17,20 +17,20 @@ public class TargetHudBlockRate {
    @SerializedName("healthAnimation")
    public final SmoothFloat healthAnimation = new SmoothFloat(3.0F, 1.0F);
    @SerializedName("player")
-   public AbstractClientPlayerEntity player;
+   public AbstractClientPlayer player;
    @SerializedName("blockHistory")
    private long blockHistory;
 
-   public TargetHudBlockRate(AbstractClientPlayerEntity player2) {
+   public TargetHudBlockRate(AbstractClientPlayer player2) {
       this.player = player2;
    }
 
    private boolean isEmpty(ItemStack stack) {
-      return stack != null && !stack.isEmpty() && (stack.getItem() instanceof SwordItem || stack.isOf(Items.SHIELD));
+      return stack != null && !stack.isEmpty() && (stack.getItem() instanceof SwordItem || stack.is(Items.SHIELD));
    }
 
    private void performAction() {
-      boolean flag = this.player.isUsingItem() && this.isEmpty(this.player.getActiveItem());
+      boolean flag = this.player.isUsingItem() && this.isEmpty(this.player.getUseItem());
       this.blockHistory = (this.blockHistory << 1 | (flag ? 1L : 0L)) & 1048575L;
    }
 
@@ -38,16 +38,16 @@ public class TargetHudBlockRate {
       return Math.min(100, Math.round(Long.bitCount(this.blockHistory) / 20.0F * 100.0F));
    }
 
-   public void render(DrawContext context, float f, float f2, float f3) {
+   public void render(GuiGraphics context, float f, float f2, float f3) {
       float f4 = this.offsetAnimation.getValue();
       if (!(f4 < -(50.0F * f))) {
          float f5 = f3 + f4;
-         MatrixStack matrices = context.getMatrices();
-         matrices.push();
+         PoseStack matrices = context.pose();
+         matrices.pushPose();
          matrices.translate(f2 + 5.0F * f, f5 + 2.0F * f, 0.0F);
          int n = Math.max(1, Math.round(24.0F * f));
-         PlayerSkinDrawer.draw(context, this.player.getSkinTextures(), 0, 0, n);
-         matrices.pop();
+         PlayerFaceRenderer.draw(context, this.player.getSkin(), 0, 0, n);
+         matrices.popPose();
       }
    }
 

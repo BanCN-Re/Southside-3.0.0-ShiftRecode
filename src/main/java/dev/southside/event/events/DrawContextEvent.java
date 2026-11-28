@@ -1,20 +1,20 @@
 package dev.southside.event.events;
 
 import com.google.gson.annotations.SerializedName;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.gui.GuiGraphics;
 
 public class DrawContextEvent {
    @SerializedName("drawContext")
-   public DrawContext drawContext;
+   public GuiGraphics drawContext;
    @SerializedName("tickDelta")
    public float tickDelta;
 
-   public DrawContextEvent(DrawContext context, float f) {
+   public DrawContextEvent(GuiGraphics context, float f) {
       this.drawContext = context;
       this.tickDelta = f;
    }
 
-   public DrawContext getDrawContext() {
+   public GuiGraphics getDrawContext() {
       return this.drawContext;
    }
 

@@ -1,17 +1,17 @@
 package dev.southside.utils;
 
+import com.mojang.blaze3d.platform.Window;
 import dev.southside.Southside;
 import dev.southside.gui.SouthsideTitleScreen;
 import dev.southside.module.impl.client.ClientSettings;
 import dev.southside.render.MenuSceneRenderer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.navigation.ScreenRectangle;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import dev.southside.render.ImeOverlayManager;
 import dev.southside.render.MenuOverlayRenderer;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.gui.ScreenRect;
-import net.minecraft.client.gui.screen.Screen;
-import net.minecraft.client.gui.screen.TitleScreen;
-import net.minecraft.client.util.Window;
 
 public final class CustomMenuController {
    private static final int DEFAULT_INT = 440;
@@ -32,11 +32,11 @@ public final class CustomMenuController {
    }
 
    public static boolean isCustomScreen(Screen screen) {
-      return screen instanceof SouthsideTitleScreen && MinecraftClient.getInstance().world == null && isValid();
+      return screen instanceof SouthsideTitleScreen && Minecraft.getInstance().level == null && isValid();
    }
 
    public static Screen getScreen(Screen screen, Screen screen2) {
-      if (MinecraftClient.getInstance().world != null) {
+      if (Minecraft.getInstance().level != null) {
          return (Screen)screen2;
       }
 
@@ -78,26 +78,26 @@ public final class CustomMenuController {
    }
 
    private static CustomMenuController.Entry getEntryEx(Screen screen) {
-      Window window = MinecraftClient.getInstance().getWindow();
-      float f = Math.max(8.0F, Math.min(24.0F, window.getScaledHeight() * 0.055F));
-      float f2 = Math.min(window.getScaledWidth() * 0.48F, window.getScaledHeight() * 1.22F);
-      f2 = Math.max(120.0F, Math.min(f2, window.getScaledWidth() - f * 2.0F));
-      float f3 = Math.max(80.0F, window.getScaledHeight() - f * 2.0F);
+      Window window = Minecraft.getInstance().getWindow();
+      float f = Math.max(8.0F, Math.min(24.0F, window.getGuiScaledHeight() * 0.055F));
+      float f2 = Math.min(window.getGuiScaledWidth() * 0.48F, window.getGuiScaledHeight() * 1.22F);
+      f2 = Math.max(120.0F, Math.min(f2, window.getGuiScaledWidth() - f * 2.0F));
+      float f3 = Math.max(80.0F, window.getGuiScaledHeight() - f * 2.0F);
       float f4 = f2 / 440.0F;
       return new CustomMenuController.Entry(f, f, f2, f3, f4, Math.round(f3 / f4));
    }
 
-   public static void openScreen(Screen screen, DrawContext context, int n, int n2, float f) {
-      MinecraftClient instance = MinecraftClient.getInstance();
+   public static void openScreen(Screen screen, GuiGraphics context, int n, int n2, float f) {
+      Minecraft instance = Minecraft.getInstance();
       Window window = instance.getWindow();
-      double d = computeDouble(instance.mouse.getX(), window.getWidth(), window.getScaledWidth());
-      double d2 = computeDouble(instance.mouse.getY(), window.getHeight(), window.getScaledHeight());
+      double d = computeDouble(instance.mouseHandler.xpos(), window.getScreenWidth(), window.getGuiScaledWidth());
+      double d2 = computeDouble(instance.mouseHandler.ypos(), window.getScreenHeight(), window.getGuiScaledHeight());
       CustomMenuController.Entry entryEx = getEntryEx(screen);
       MenuSceneRenderer.INSTANCE.render(context, (float)d, (float)d2, !entryEx.isValid(d, d2));
       MenuOverlayRenderer.clear();
-      context.getMatrices().push();
-      context.getMatrices().translate(entryEx.x, entryEx.y, 0.0F);
-      context.getMatrices().scale(entryEx.scale, entryEx.scale, 1.0F);
+      context.pose().pushMatrix();
+      context.pose().translate(entryEx.x, entryEx.y);
+      context.pose().scale(entryEx.scale, entryEx.scale);
       boolean flag = active;
       active = true;
       context.enableScissor(0, 0, 440, entryEx.pageHeight);
@@ -105,15 +105,14 @@ public final class CustomMenuController {
       try {
          getMenuScreenLayout(screen).render(context, (int)Math.floor(entryEx.computeDouble(d)), (int)Math.floor(entryEx.computeDoubleEx(d2)));
          MenuOverlayRenderer.save(context);
-         context.draw();
       } finally {
          active = flag;
          context.disableScissor();
-         context.getMatrices().pop();
+         context.pose().popMatrix();
       }
 
       if (screen instanceof SouthsideTitleScreen) {
-         MenuOverlayRenderer.setScreenRect((ScreenRect)null);
+         MenuOverlayRenderer.setScreenRect((ScreenRectangle)null);
          SkyblockJoinButton.render(context, screen, (float)d, (float)d2);
          MenuOverlayRenderer.save(context);
       }
@@ -131,7 +130,7 @@ public final class CustomMenuController {
    }
 
    public static boolean isValid(Screen screen, double d, double d2, int n) {
-      screen.blur();
+      screen.clearFocus();
       ImeOverlayManager.INSTANCE.performActionImpl();
       return n == 0 && screen instanceof SouthsideTitleScreen && SkyblockJoinButton.isValid(screen, d, d2)
          ? true
