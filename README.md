@@ -1,3 +1,7 @@
+> **分支说明**：本分支（`deobf`）保留项目最初从 `southside-3.0.0.jar` 反混淆并重建的 **Minecraft 1.21.4 (Fabric)** 完整源码、反混淆分析报告与符号映射表。如需查看最新 **Minecraft 1.21.11 (NeoForge, 0-Mixin / 热附加与 Mod 双版)** 工程，请前往主分支：[main 分支](https://github.com/BanCN-Re/Southside-3.0.0-ShiftRecode/tree/main)。
+
+---
+
 # Southside 3.0.0 Fullsrc
 
 从 `southside-3.0.0.jar` 字节码直接反混淆、清理假控制流、还原符号并反编译重建的 Minecraft 1.21.4 (Fabric) 完整源码工程，可以直接用 Gradle 编译出可用的 jar。仓库里也附带了 `southside_auth.dll` 的 C++17 功能重建源码和完整的混淆符号映射表。
