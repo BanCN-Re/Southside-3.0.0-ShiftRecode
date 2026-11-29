@@ -2,7 +2,7 @@
 
 > **文档导航**
 > - 当前文档：**Minecraft 1.21.11 NeoForge 新版完整介绍、构建方式与使用指南**
-> - 历史归档：[查看旧版 1.21.4 (Fabric) 逆向与破解分析报告 (`docs/LEGACY_CRACK_REPORT.md`)](docs/LEGACY_CRACK_REPORT.md)
+> - 历史归档（`deobf` 分支）：[查看旧版 1.21.4 (Fabric) 原始还原源码与反混淆分析报告](https://github.com/BanCN-Re/Southside-3.0.0-ShiftRecode/blob/deobf/README.md) ｜ [浏览 `deobf` 分支源码](https://github.com/BanCN-Re/Southside-3.0.0-ShiftRecode/tree/deobf)
 > - 原生模块：[C++17 原生认证模块重建文档 (`native/southside_auth/README.md`)](native/southside_auth/README.md)
 
 **Southside 3.0.0 (ShiftRecode)** 是完整迁移并深度适配至 **Minecraft 1.21.11 + NeoForge 21.11.48** 的 **0-Mixin / 0-AccessTransformer** 开源客户端工程。项目采用纯方法体 ASM 9 字节码补丁引擎（`dev.southside.asm`）+ 反射/句柄桥接（`McAccess`）+ 外部状态存储（`StateStore`），同时产出两种共存产物：可直接放入 `mods/` 的 `Southside.jar`（通过 NeoForge `ClassProcessorProvider` 加载）与免 `mods/` 的 `Southside-Launcher.jar`（支持 `-javaagent` 启动加载与基于标准 JDK Attach API 的运行期热附加 GUI/CLI）。保留原版主界面，内置 OneConfig 风格 ClickGUI、NanoVG 矢量 UI/字体渲染以及 7 大分类共 134 个客户端模块。
@@ -189,29 +189,24 @@ cd native\southside_auth
 
 ```text
 Southside/
-├── README.md                            当前新版项目文档（1.21.11 NeoForge）
-├── docs/
-│   └── LEGACY_CRACK_REPORT.md           旧版 1.21.4 (Fabric) 逆向与破解分析报告归档
-├── build.gradle                         NeoForge ModDevGradle 2.0.149 / MC 1.21.11 构建脚本
+├── README.md                            当前新版项目文档（1.21.11 NeoForge，历史反混淆文档与映射见 deobf 分支）
+├── build.gradle                         NeoForge ModDevGradle 2.0.149 / MC 1.21.11 双形态构建脚本
 ├── gradle.properties                    MC / NeoForge / Parchment 版本与 JVM 参数配置
 ├── settings.gradle                      Gradle 插件仓库与 Foojay Toolchain 配置
 ├── gradlew.bat & gradle/wrapper/        Gradle 9.2.1 Wrapper
 ├── libs/                                本地归档依赖（jlayer、lwjgl-nanovg 及 Windows natives）
-├── mappings/
-│   ├── full-symbol-map.tsv              原版混淆符号到还原符号的完整映射表（10,568 行）
-│   └── yarn-1.21.4+build.8-v2.jar       历史 1.21.4 Yarn Tiny v2 映射归档
 ├── native/
+│   ├── launcher/                        Windows 单文件双击热附加启动器源码 (Southside-Launcher.exe)
 │   └── southside_auth/                  C++17 重建的原生认证模块源码与构建脚本
 └── src/main/
     ├── java/
-    │   ├── dev/southside/               客户端核心源码（712 个 Java 文件）
-    │   └── cc/polyfrost/oneconfig/      内置精简 OneConfig UI / 配置 / HUD 框架（34 个 Java 文件）
+    │   ├── dev/southside/asm/           0-Mixin 纯方法体 ASM 9 补丁引擎与 NeoForge ClassProcessorProvider
+    │   ├── dev/southside/patch/         Java Agent、PayloadClassLoader、McAccess、StateStore 与热附加 GUI/CLI
+    │   ├── dev/southside/               客户端核心与 134 个功能模块源码
+    │   └── cc/polyfrost/oneconfig/      内置精简 OneConfig UI / 配置 / HUD 框架
     ├── templates/META-INF/
-    │   └── neoforge.mods.toml           NeoForge Mod 元数据模板（自动展开版本变量）
+    │   └── neoforge.mods.toml           NeoForge Mod 元数据模板（0 Mixin、0 AccessTransformer）
     └── resources/
-        ├── southside.mixins.json        客户端 Mixin 配置
-        ├── oneconfig.mixins.json        OneConfig Mixin 配置
-        ├── META-INF/accesstransformer.cfg  NeoForge AccessTransformer 配置
         ├── auth-ca.pem                  认证服务端 CA 证书
         ├── assets/southside/            贴图、字体、着色器 (post_effect/blur.json 等)、贴纸与音频
         └── native/windows-x86_64/       重建版 southside_auth.dll
@@ -265,10 +260,11 @@ Southside/
 
 ---
 
-## 历史文档与归档路由
+## 历史文档与归档路由（`deobf` 分支）
 
-如果你希望了解本项目最初从原版加密 JAR 反混淆、还原符号表以及分析 `southside_auth.dll` 的完整逆向过程，请直接查看归档报告：
+最初从原版加密 `southside-3.0.0.jar` 反混淆还原的 **1.21.4 (Fabric)** 完整源码、反混淆分析报告与符号映射表已独立归档至 [`deobf` 分支](https://github.com/BanCN-Re/Southside-3.0.0-ShiftRecode/tree/deobf)，主分支不再保留冗余历史映射文件：
 
-- **旧版 1.21.4 逆向与破解分析报告**：[docs/LEGACY_CRACK_REPORT.md](docs/LEGACY_CRACK_REPORT.md)
+- **旧版 1.21.4 反混淆与逆向分析报告（`deobf` 分支）**：[deobf/README.md](https://github.com/BanCN-Re/Southside-3.0.0-ShiftRecode/blob/deobf/README.md)
+- **旧版 1.21.4 (Fabric) 完整还原源码（`deobf` 分支）**：[tree/deobf](https://github.com/BanCN-Re/Southside-3.0.0-ShiftRecode/tree/deobf)
+- **原版混淆符号全量映射表（`deobf` 分支）**：[deobf/mappings/full-symbol-map.tsv](https://github.com/BanCN-Re/Southside-3.0.0-ShiftRecode/blob/deobf/mappings/full-symbol-map.tsv)
 - **原生认证 DLL 重建说明**：[native/southside_auth/README.md](native/southside_auth/README.md)
-- **原版混淆符号全量映射表**：[mappings/full-symbol-map.tsv](mappings/full-symbol-map.tsv)
