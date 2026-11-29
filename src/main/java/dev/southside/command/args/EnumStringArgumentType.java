@@ -1,6 +1,5 @@
 package dev.southside.command.args;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -15,7 +14,6 @@ import net.minecraft.network.chat.Component;
 
 public class EnumStringArgumentType implements ArgumentType<String> {
    private static final DynamicCommandExceptionType INVALID_OPTION = new DynamicCommandExceptionType(obj -> Component.literal(obj + " is not a valid option."));
-   @SerializedName("allowedValues")
    private final Collection<String> allowedValues;
 
    public EnumStringArgumentType(Collection<String> collection) {

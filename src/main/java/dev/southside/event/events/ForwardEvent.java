@@ -1,24 +1,15 @@
 package dev.southside.event.events;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.CancellableEvent;
 
 public class ForwardEvent extends CancellableEvent {
-   @SerializedName("forward")
    public boolean forward;
-   @SerializedName("backward")
    public boolean backward;
-   @SerializedName("left")
    public boolean left;
-   @SerializedName("right")
    public boolean right;
-   @SerializedName("sneak")
    public boolean sneak;
-   @SerializedName("jump")
    public boolean jump;
-   @SerializedName("sprint")
    public boolean sprint;
-   @SerializedName("modified")
    public boolean modified;
 
    public ForwardEvent(boolean flag, boolean flag2, boolean flag3, boolean flag4, boolean flag5, boolean flag6, boolean flag7, boolean flag8) {

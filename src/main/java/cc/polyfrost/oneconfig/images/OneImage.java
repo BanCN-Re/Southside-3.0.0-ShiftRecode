@@ -4,7 +4,6 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.NetEaseMusicCrypto;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -35,11 +34,8 @@ public final class OneImage {
    private static final String DEFAULT_TEXT_REF = "9.5.61";
    private static final String DEFAULT_TEXT_PRIMARY = "12";
    private static final Gson GSON = new Gson();
-   @SerializedName("http")
    private final HttpClient http;
-   @SerializedName("deviceId")
    private final String deviceId;
-   @SerializedName("cookies")
    private final Map<String, String> cookies = Collections.synchronizedMap(new LinkedHashMap<>());
 
    public OneImage() {

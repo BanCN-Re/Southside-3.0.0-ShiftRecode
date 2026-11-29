@@ -1,6 +1,5 @@
 package dev.southside.module.impl.combat;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -14,21 +13,13 @@ import dev.southside.utils.EntityTargetUtils;
 import dev.southside.utils.NumberValue;
 
 public class TimerRange extends Module {
-   @SerializedName("range")
    public final NumberValue range = new NumberValue("Range", 3.0, 3.0, 6.0, 0.02);
-   @SerializedName("boost")
    public final NumberValue boost = new NumberValue("Boost", 4.0, 1.0, 9.0, 0.1);
-   @SerializedName("slowSpeed")
    public final NumberValue slowSpeed = new NumberValue("SlowSpeed", 0.2, 0.1, 0.9, 0.02);
-   @SerializedName("onlyGround")
    public final BooleanValue onlyGround = new BooleanValue("OnlyGround", true);
-   @SerializedName("notOnEat")
    public final BooleanValue notOnEat = new BooleanValue("NotOnEat", true);
-   @SerializedName("onlyKillAura")
    public final BooleanValue onlyKillAura = new BooleanValue("OnlyKillaura", true);
-   @SerializedName("phase")
    private TimerRange.Mode phase = TimerRange.Mode.OUTSIDE_RANGE;
-   @SerializedName("target")
    private Player target;
 
    public TimerRange() {

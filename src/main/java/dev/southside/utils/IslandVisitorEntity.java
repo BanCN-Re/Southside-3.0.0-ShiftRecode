@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.authlib.GameProfile;
 import dev.southside.Southside;
 import java.util.UUID;
@@ -34,33 +33,19 @@ public class IslandVisitorEntity extends RemotePlayer {
    private static final long DEFAULT_LONG_SECONDARY = 4100L;
    private static final PlayerSkinProfile profileUtil = new PlayerSkinProfile();
    private static volatile int count = -1;
-   @SerializedName("homeX")
    private final double homeX;
-   @SerializedName("homeY")
    private final double homeY;
-   @SerializedName("homeZ")
    private final double homeZ;
-   @SerializedName("restYaw")
    private final float restYaw;
-   @SerializedName("seatedSkin")
    private PlayerSkin seatedSkin;
-   @SerializedName("seatedSkinTexture")
    private Identifier seatedSkinTexture;
-   @SerializedName("nextTouchAt")
    private long nextTouchAt;
-   @SerializedName("chewUntil")
    private long chewUntil;
-   @SerializedName("heartsUntil")
    private long heartsUntil;
-   @SerializedName("nextHeartAt")
    private long nextHeartAt;
-   @SerializedName("damageUntil")
    private long damageUntil;
-   @SerializedName("nextDamageAt")
    private long nextDamageAt;
-   @SerializedName("nectarUntil")
    private long nectarUntil;
-   @SerializedName("nextNectarAt")
    private long nextNectarAt;
 
    public IslandVisitorEntity(ClientLevel world, GameProfile gameProfile, double d, double d2, double d3, float f) {

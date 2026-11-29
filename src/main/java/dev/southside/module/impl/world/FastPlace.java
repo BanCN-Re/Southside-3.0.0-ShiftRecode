@@ -1,6 +1,5 @@
 package dev.southside.module.impl.world;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ClientPlayerEntityEvent;
 import dev.southside.module.Category;
@@ -10,7 +9,6 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 
 public class FastPlace extends Module {
-   @SerializedName("placementDelay")
    public NumberValue placementDelay;
    private static final long DEFAULT_LONG_VALUE = 2717588763533377542L;
 

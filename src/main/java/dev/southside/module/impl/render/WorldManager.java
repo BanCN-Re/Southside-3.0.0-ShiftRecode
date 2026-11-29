@@ -1,6 +1,5 @@
 package dev.southside.module.impl.render;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DirectionEvent;
 import dev.southside.event.events.StateEvent;
@@ -16,31 +15,19 @@ import net.minecraft.network.protocol.game.ClientboundGameEventPacket;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 
 public class WorldManager extends Module {
-   @SerializedName("time")
    public final BooleanValue time = new BooleanValue("Time", false);
-   @SerializedName("timeMode")
    public final ModeValue timeMode = new ModeValue("Time Mode", "Pinned", "Pinned", "Fast");
-   @SerializedName("timeValue")
    public final NumberValue timeValue;
-   @SerializedName("timeSpeed")
    public final NumberValue timeSpeed;
-   @SerializedName("weather")
    public final BooleanValue weather;
-   @SerializedName("weatherMode")
    public final ModeValue weatherMode;
    public static boolean activeValue;
    public static boolean activeData;
-   @SerializedName("timeOverride")
    private final WorldTimeController timeOverride;
-   @SerializedName("weatherWorld")
    private ClientLevel weatherWorld;
-   @SerializedName("serverRainGradient")
    private float serverRainGradient;
-   @SerializedName("serverThunderGradient")
    private float serverThunderGradient;
-   @SerializedName("serverRaining")
    private boolean serverRaining;
-   @SerializedName("weatherOverridden")
    private boolean weatherOverridden;
    private static final long DEFAULT_LONG_VALUE = -5191111857238179816L;
    private static final long m = 1000L;

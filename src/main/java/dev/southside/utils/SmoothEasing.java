@@ -1,24 +1,15 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.render.jello.animation.Easing;
 
 public class SmoothEasing {
-   @SerializedName("easing")
    public Easing easing;
-   @SerializedName("duration")
    public long duration;
-   @SerializedName("lastUpdateTime")
    public long lastUpdateTime;
-   @SerializedName("startTime")
    public long startTime;
-   @SerializedName("startValue")
    public double startValue;
-   @SerializedName("targetValue")
    public double targetValue = Double.NaN;
-   @SerializedName("currentValue")
    public double currentValue;
-   @SerializedName("finished")
    public boolean finished;
 
    public SmoothEasing(Easing easing2, long l) {

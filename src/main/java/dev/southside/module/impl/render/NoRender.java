@@ -1,6 +1,5 @@
 package dev.southside.module.impl.render;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.XEvent;
 import dev.southside.module.Category;
@@ -13,29 +12,17 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.projectile.throwableitemprojectile.AbstractThrownPotion;
 
 public class NoRender extends Module {
-   @SerializedName("potions")
    public final BooleanValue potions = new BooleanValue("Potions", false);
-   @SerializedName("explosions")
    public final BooleanValue explosions = new BooleanValue("Explosions", false);
-   @SerializedName("flowerRocket")
    public final BooleanValue flowerRocket = new BooleanValue("FlowerRocket", false);
-   @SerializedName("hurtCam")
    public final BooleanValue hurtCam = new BooleanValue("HurtCam", false);
-   @SerializedName("armor")
    public final BooleanValue armor = new BooleanValue("Armor", false);
-   @SerializedName("noArmorStands")
    public final BooleanValue noArmorStands = new BooleanValue("NoArmorStands", false);
-   @SerializedName("breakParticles")
    public final BooleanValue breakParticles = new BooleanValue("BreakParticles", false);
-   @SerializedName("bossbar")
    public final BooleanValue bossbar = new BooleanValue("Bossbar", false);
-   @SerializedName("nausea")
    public final BooleanValue nausea = new BooleanValue("Nausea", false);
-   @SerializedName("blindness")
    public final BooleanValue blindness = new BooleanValue("Blindness", false);
-   @SerializedName("vanillaEffects")
    public final BooleanValue vanillaEffects = new BooleanValue("Vanilla Effects", false);
-   @SerializedName("fishingHook")
    public final BooleanValue fishingHook = new BooleanValue("Fishing Hook", true);
 
    @EventTarget

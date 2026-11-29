@@ -1,7 +1,6 @@
 package cc.polyfrost.oneconfig.config.migration;
 
 import cc.polyfrost.oneconfig.config.core.OneColor;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.VigilanceProperty;
 import dev.southside.utils.IConfigMigrator;
 import java.io.BufferedReader;
@@ -19,11 +18,8 @@ public class VigilanceMigrator implements IConfigMigrator {
    private static final Pattern numberPattern = Pattern.compile("\"?(?<name>[^\\s\"]+)\"? = (?<value>[\\d.]+)");
    private static final Pattern stringPattern = Pattern.compile("\"?(?<name>[^\\s\"]+)\"? = \"(?<value>.+)\"");
    private static final Pattern colorPattern = Pattern.compile("\"?(?<name>[^\\s\"]+)\"? = \"(?<value>(\\d{1,3},){3}\\d{1,3})\"");
-   @SerializedName("filePath")
    protected final String filePath;
-   @SerializedName("values")
    protected HashMap<String, HashMap<String, HashMap<String, Object>>> values = null;
-   @SerializedName("fileExists")
    protected final boolean fileExists;
 
    public VigilanceMigrator(String text) {

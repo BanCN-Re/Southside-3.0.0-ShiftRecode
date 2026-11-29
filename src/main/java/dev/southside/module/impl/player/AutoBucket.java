@@ -1,6 +1,5 @@
 package dev.southside.module.impl.player;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.RightClickEvent;
@@ -47,27 +46,16 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 public class AutoBucket extends Module {
-   @SerializedName("antiPause")
    public final BooleanValue antiPause = new BooleanValue("AntiPause", true);
-   @SerializedName("minDistance")
    public final NumberValue minDistance = new NumberValue("MinDistance", 3, 3, 10);
-   @SerializedName("autoMLG")
    public final BooleanValue autoMLG = new BooleanValue("AutoMLG", false);
-   @SerializedName("antiFire")
    public final BooleanValue antiFire = new BooleanValue("AntiFire", false);
-   @SerializedName("macePriority")
    public final BooleanValue macePriority = new BooleanValue("Mace Priority", true);
-   @SerializedName("fireballCooldown")
    public final BooleanValue fireballCooldown = new BooleanValue("Fireball Cooldown", true);
-   @SerializedName("fireballCooldownTicks")
    private int fireballCooldownTicks;
-   @SerializedName("rotationPending")
    private boolean rotationPending;
-   @SerializedName("collectWaterPending")
    private boolean collectWaterPending;
-   @SerializedName("previousSlot")
    private int previousSlot = -1;
-   @SerializedName("pendingActionTicks")
    private int pendingActionTicks;
 
    public AutoBucket() {

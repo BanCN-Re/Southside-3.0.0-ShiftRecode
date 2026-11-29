@@ -1,19 +1,13 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import java.io.InputStream;
 import java.nio.ByteBuffer;
 
 public class OneConfigFont {
-   @SerializedName("fileName")
    private final String fileName;
-   @SerializedName("name")
    private final String name;
-   @SerializedName("loaded")
    private boolean loaded = false;
-   @SerializedName("buffer")
    private ByteBuffer buffer = null;
-   @SerializedName("handle")
    public int handle = -1;
 
    public OneConfigFont(String text, String text2) {

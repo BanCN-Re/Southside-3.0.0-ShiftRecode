@@ -1,7 +1,6 @@
 package dev.southside.gui.hud;
 
 import cc.polyfrost.oneconfig.hud.Hud;
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.Southside;
 import dev.southside.patch.McAccess;
@@ -29,7 +28,6 @@ public class ScoreBoardHud extends Hud {
    private static final float DEFAULT_FLOAT = 5.0F;
    private static final float DEFAULT_FLOAT_VALUE = 16.0F;
    private static final float DEFAULT_FLOAT_DATA = 9.0F;
-   @SerializedName("noScore")
    public final BooleanValue noScore = new BooleanValue("No Score", true);
    private static final long DEFAULT_LONG = 15L;
 

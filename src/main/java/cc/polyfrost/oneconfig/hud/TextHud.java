@@ -1,7 +1,6 @@
 package cc.polyfrost.oneconfig.hud;
 
 import cc.polyfrost.oneconfig.config.core.OneColor;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.StateEvent;
@@ -18,9 +17,7 @@ import net.minecraft.client.gui.GuiGraphics;
 
 public abstract class TextHud extends BasicHud {
    public transient List<String> lines = new ArrayList<>();
-   @SerializedName("color")
    public ColorValue color = new ColorValue("Text Color", new OneColor(255, 255, 255));
-   @SerializedName("textType")
    public ModeValue textType = new ModeValue("Text Type", new String[]{"No Shadow", "Shadow", "Full Shadow"}, "", 1, 0);
 
    public TextHud(

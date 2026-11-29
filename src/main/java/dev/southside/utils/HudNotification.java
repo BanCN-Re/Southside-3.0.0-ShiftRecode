@@ -1,34 +1,22 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import com.google.gson.annotations.SerializedName;
 import java.util.concurrent.Callable;
 import org.jetbrains.annotations.Nullable;
 
 public final class HudNotification {
    private static final float DEFAULT_FLOAT = 314.0F;
    private static final float DEFAULT_FLOAT_VALUE = 5.0F;
-   @SerializedName("title")
    private final String title;
-   @SerializedName("message")
    private final String message;
-   @SerializedName("icon")
    private final OneConfigIcon icon;
-   @SerializedName("animation")
    private final UiAnimation animation;
-   @SerializedName("progressBar")
    private final Callable<Float> progressBar;
-   @SerializedName("action")
    private final Runnable action;
-   @SerializedName("input")
    private final InputHandler input = new InputHandler();
-   @SerializedName("backgroundPaint")
    private final ColorAnimation backgroundPaint = new ColorAnimation(new ColorPalette(OneConfigColors.GRAY_850, OneConfigColors.GRAY_700, OneConfigColors.GRAY_900));
-   @SerializedName("titlePaint")
    private final ColorAnimation titlePaint = new ColorAnimation(new ColorPalette(OneConfigColors.WHITE_80, OneConfigColors.WHITE, OneConfigColors.WHITE));
-   @SerializedName("messagePaint")
    private final ColorAnimation messagePaint = new ColorAnimation(new ColorPalette(OneConfigColors.WHITE_60, OneConfigColors.WHITE_90, OneConfigColors.WHITE_90));
-   @SerializedName("hovered")
    private boolean hovered;
 
    public HudNotification(String text, String text2, @Nullable OneConfigIcon oneConfigIcon, float f, @Nullable Callable<Float> callable, @Nullable Runnable action2) {

@@ -1,38 +1,24 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import com.google.gson.annotations.SerializedName;
 import java.util.ArrayList;
 import java.util.Objects;
 
 public abstract class GuiPage {
-   @SerializedName("title")
    protected final String title;
-   @SerializedName("scrollAnimation")
    public UiAnimation scrollAnimation;
-   @SerializedName("colorAnimation")
    private final ColorAnimation colorAnimation = new ColorAnimation(
       new ColorPalette(OneConfigColors.TRANSPARENT, OneConfigColors.GRAY_400_60, OneConfigColors.GRAY_400_60), 200
    );
-   @SerializedName("scrollTarget")
    public float scrollTarget;
-   @SerializedName("scrollTime")
    private long scrollTime;
-   @SerializedName("mouseWasDown")
    private boolean mouseWasDown;
-   @SerializedName("dragging")
    private boolean dragging;
-   @SerializedName("yStart")
    private float yStart;
-   @SerializedName("dragStartScroll")
    private float dragStartScroll;
-   @SerializedName("dragScrollScale")
    private float dragScrollScale;
-   @SerializedName("scroll")
    public float scroll;
-   @SerializedName("parents")
    public final ArrayList<GuiPage> parents = new ArrayList<>();
-   @SerializedName("previousSearch")
    private String previousSearch = "";
    private static final long g = 1000L;
 

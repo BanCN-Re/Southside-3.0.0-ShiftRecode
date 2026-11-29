@@ -1,9 +1,6 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public class ElapsedTimer {
-   @SerializedName("startTime")
    public long startTime;
 
    public long getStartTime() {

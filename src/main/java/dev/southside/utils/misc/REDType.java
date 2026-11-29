@@ -1,6 +1,5 @@
 package dev.southside.utils.misc;
 
-import com.google.gson.annotations.SerializedName;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -29,13 +28,9 @@ public enum REDType {
 
    private static final Map<Block, REDType> redtypeMap;
    private static final EquipmentSlot[] equipmentSlotArray;
-   @SerializedName("formatting")
    private final ChatFormatting formatting;
-   @SerializedName("bedBlock")
    private final Block bedBlock;
-   @SerializedName("chineseName")
    private final String chineseName;
-   @SerializedName("candidateRgb")
    private final int[] candidateRgb;
 
    REDType(ChatFormatting formatting2, Block block, String text, int... values) {

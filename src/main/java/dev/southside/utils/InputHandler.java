@@ -1,18 +1,12 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import java.util.ArrayList;
 
 public class InputHandler {
-   @SerializedName("blockScissors")
    private final ArrayList<ScissorRect> blockScissors = new ArrayList<>();
-   @SerializedName("scaleX")
    private double scaleX = 1.0;
-   @SerializedName("scaleY")
    private double scaleY = 1.0;
-   @SerializedName("blockDWheel")
    private boolean blockDWheel = false;
-   @SerializedName("pendingScroll")
    private double pendingScroll = 0.0;
 
    public void performAction(double x, double y) {

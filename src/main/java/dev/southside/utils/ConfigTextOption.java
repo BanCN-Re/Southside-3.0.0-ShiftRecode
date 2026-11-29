@@ -1,16 +1,12 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.freecookie.FreeCookieAPI;
 import java.lang.reflect.Field;
 
 public class ConfigTextOption extends BasicOption implements IFocusableOption {
-   @SerializedName("secure")
    private final boolean secure;
-   @SerializedName("multiLine")
    private final boolean multiLine;
-   @SerializedName("textField")
    public final FreeCookieAPI textField;
 
    public ConfigTextOption(Field field, Object obj, String text, String text2, String text3, String text4, int n, String text5, boolean flag, boolean flag2) {

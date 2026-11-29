@@ -1,7 +1,6 @@
 package dev.southside.module.impl.misc;
 
 import cc.polyfrost.oneconfig.config.core.OneColor;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.TransferOrigin;
 import dev.southside.event.events.CameraEvent;
@@ -22,11 +21,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
 public class BlockHunter extends Module {
-   @SerializedName("sideColor")
    public final ColorValue sideColor = new ColorValue("Side Color", true, new OneColor(255, 120, 40, 60));
-   @SerializedName("lineColor")
    public final ColorValue lineColor = new ColorValue("Line Color", true, new OneColor(255, 120, 40, 160));
-   @SerializedName("hiddenBlocks")
    private final Set<BlockPos> hiddenBlocks = ConcurrentHashMap.newKeySet();
 
    public BlockHunter() {

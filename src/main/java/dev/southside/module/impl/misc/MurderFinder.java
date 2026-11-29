@@ -1,7 +1,6 @@
 package dev.southside.module.impl.misc;
 
 import cc.polyfrost.oneconfig.utils.Notifications;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ClientWorldEvent;
@@ -25,9 +24,7 @@ import net.minecraft.world.item.ItemStack;
 
 public class MurderFinder extends Module {
    private static final Set<Entity> notifiedPlayers = new HashSet<>();
-   @SerializedName("detectedUuids")
    private final Set<UUID> detectedUuids = new HashSet<>();
-   @SerializedName("lastHeldItems")
    private final Map<UUID, String> lastHeldItems = new HashMap<>();
    private static final long DEFAULT_LONG_VALUE = -3020811620679938144L;
 

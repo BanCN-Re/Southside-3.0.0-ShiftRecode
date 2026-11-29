@@ -5,7 +5,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.gui.hud.ArrayListHud;
 import dev.southside.module.impl.client.ClientSettings;
@@ -144,7 +143,6 @@ import net.minecraft.ChatFormatting;
 
 public class ModuleManager {
    public static File CONFIG = Southside.FOLDER.toPath().resolve("module.json").toFile();
-   @SerializedName("modules")
    public List<Module> modules = new ArrayList<>();
 
    public void performAction() {

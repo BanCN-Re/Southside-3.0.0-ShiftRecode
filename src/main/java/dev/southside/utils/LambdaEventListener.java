@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import java.lang.invoke.LambdaMetafactory;
@@ -12,13 +11,9 @@ import java.lang.reflect.Modifier;
 import java.util.function.Consumer;
 
 public class LambdaEventListener implements IEventListener {
-   @SerializedName("eventClass")
    public final Class<?> eventClass;
-   @SerializedName("isStatic")
    public final boolean isStatic;
-   @SerializedName("priority")
    public final int priority;
-   @SerializedName("consumer")
    public Consumer<Object> consumer;
 
    @Override

@@ -1,6 +1,5 @@
 package dev.southside.module.impl.render;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DirectionEvent;
 import dev.southside.event.events.StateEvent;
@@ -13,13 +12,9 @@ import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 
 public class TimerChange extends Module {
-   @SerializedName("mode")
    public final ModeValue mode = new ModeValue("Mode", "Pinned", "Pinned", "Fast");
-   @SerializedName("timer")
    public final NumberValue timer;
-   @SerializedName("speed")
    public final NumberValue speed;
-   @SerializedName("timeOverride")
    private final WorldTimeController timeOverride;
    private static final long DEFAULT_LONG_VALUE = 4803855224756240408L;
    private static final long m = 1000L;

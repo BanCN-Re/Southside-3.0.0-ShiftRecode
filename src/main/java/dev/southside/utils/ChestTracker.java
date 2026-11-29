@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ClientWorldEvent;
 import dev.southside.event.events.DirectionEvent;
@@ -17,13 +16,9 @@ import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class ChestTracker implements IMinecraft, IChatFeedback {
-   @SerializedName("pendingOpenChests")
    public Queue pendingOpenChests = new LinkedBlockingQueue();
-   @SerializedName("openedChests")
    public Queue<BlockPos> openedChests = new LinkedBlockingQueue<>();
-   @SerializedName("openedChestHistory")
    public Set openedChestHistory = new LinkedHashSet();
-   @SerializedName("chestPositions")
    public Set chestPositions = new LinkedHashSet();
 
    public void remove(BlockPos pos) {

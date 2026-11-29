@@ -3,7 +3,6 @@ package dev.southside.render;
 import cc.polyfrost.oneconfig.config.data.InfoType;
 import cc.polyfrost.oneconfig.utils.IOUtils;
 import cc.polyfrost.oneconfig.utils.NetworkUtils;
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -43,15 +42,11 @@ import org.lwjgl.opengl.GL30C;
 import org.lwjgl.opengl.GL33C;
 
 public final class NanoVGHelperImpl implements NanoVGHelper {
-   @SerializedName("nvgContext")
    public long nvgContext = NanoVGContext.timestamp;
    public static int[] values;
    public static int[] valuesValue = new int[]{0};
-   @SerializedName("nvgFrameActive")
    public boolean nvgFrameActive = false;
-   @SerializedName("framePendingClose")
    public boolean framePendingClose = false;
-   @SerializedName("globalAlpha")
    public float globalAlpha = 1.0F;
 
    public NanoVGHelperImpl() {

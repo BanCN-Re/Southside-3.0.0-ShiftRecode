@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -11,29 +10,17 @@ import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
 
 public class PlayerMoveSimulator {
-   @SerializedName("x")
    private double x;
-   @SerializedName("y")
    private double y;
-   @SerializedName("z")
    private double z;
-   @SerializedName("motion")
    private Vec3 motion;
-   @SerializedName("eyePos")
    private Vec3 eyePos;
-   @SerializedName("yaw")
    private float yaw;
-   @SerializedName("strafe")
    private float strafe;
-   @SerializedName("forward")
    private float forward;
-   @SerializedName("jumpMovementFactor")
    private float jumpMovementFactor;
-   @SerializedName("movementSpeed")
    private float movementSpeed;
-   @SerializedName("onGround")
    private boolean onGround;
-   @SerializedName("mc")
    private final Minecraft mc = Minecraft.getInstance();
 
    public PlayerMoveSimulator(Player player) {

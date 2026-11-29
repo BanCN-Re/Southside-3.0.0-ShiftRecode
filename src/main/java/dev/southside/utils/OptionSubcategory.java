@@ -1,25 +1,17 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
-import com.google.gson.annotations.SerializedName;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
 public class OptionSubcategory {
-   @SerializedName("name")
    private final String name;
-   @SerializedName("category")
    private final String category;
-   @SerializedName("options")
    public ArrayList<BasicOption> options = new ArrayList<>();
-   @SerializedName("topButtons")
    public ArrayList<ConfigPageOption> topButtons = new ArrayList<>();
-   @SerializedName("bottomButtons")
    public ArrayList<ConfigPageOption> bottomButtons = new ArrayList<>();
-   @SerializedName("filteredOptions")
    private List<BasicOption> filteredOptions = new ArrayList<>();
-   @SerializedName("drawLastY")
    private int drawLastY;
 
    public OptionSubcategory(String text, String text2) {

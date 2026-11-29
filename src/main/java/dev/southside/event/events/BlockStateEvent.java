@@ -1,6 +1,5 @@
 package dev.southside.event.events;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.CancellableEvent;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.Entity;
@@ -8,13 +7,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 
 public class BlockStateEvent extends CancellableEvent {
-   @SerializedName("blockState")
    public BlockState blockState;
-   @SerializedName("world")
    public Level world;
-   @SerializedName("blockPos")
    public BlockPos blockPos;
-   @SerializedName("entity")
    public Entity entity;
 
    public void setBlockState(BlockState state) {

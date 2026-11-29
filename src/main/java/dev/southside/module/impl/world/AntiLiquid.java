@@ -1,6 +1,5 @@
 package dev.southside.module.impl.world;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ClientWorldEvent;
@@ -37,27 +36,16 @@ public class AntiLiquid extends Module {
    private static final Direction[] DIRECTION_ARRAY = new Direction[]{
       Direction.DOWN, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST, Direction.UP
    };
-   @SerializedName("range")
    public final NumberValue range = new NumberValue("Range", 4.0, 3.0, 5.0, 0.5);
-   @SerializedName("water")
    public final BooleanValue water = new BooleanValue("Water", true);
-   @SerializedName("lava")
    public final BooleanValue lava = new BooleanValue("Lava", true);
-   @SerializedName("cooldowns")
    private final Map<BlockPos, Integer> cooldowns = new HashMap<>();
-   @SerializedName("state")
    private AntiLiquid.Mode state = AntiLiquid.Mode.SCAN;
-   @SerializedName("liquidSource")
    private BlockPos liquidSource;
-   @SerializedName("supportBlock")
    private BlockPos supportBlock;
-   @SerializedName("supportFace")
    private Direction supportFace;
-   @SerializedName("delayTicks")
    private int delayTicks;
-   @SerializedName("previousSlot")
    private int previousSlot = -1;
-   @SerializedName("placePending")
    private boolean placePending;
 
    public AntiLiquid() {

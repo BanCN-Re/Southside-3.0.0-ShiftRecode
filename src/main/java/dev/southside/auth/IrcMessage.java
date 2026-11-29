@@ -2,7 +2,6 @@ package dev.southside.auth;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.IrcTextStyle;
 import dev.southside.utils.IrcTextContent;
 import java.net.URI;
@@ -18,11 +17,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 public class IrcMessage {
-   @SerializedName("content")
    public final IrcTextContent content;
-   @SerializedName("children")
    public final List<IrcMessage> children;
-   @SerializedName("style")
    public IrcTextStyle style;
 
    public static IrcMessage getIrcMessage(JsonObject json) {

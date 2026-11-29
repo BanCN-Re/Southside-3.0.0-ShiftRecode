@@ -1,6 +1,5 @@
 package dev.southside.module.impl.world;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DirectionEvent;
@@ -59,29 +58,17 @@ public class ChestWreck extends Module {
       Blocks.TNT,
       Blocks.REDSTONE_TORCH
    );
-   @SerializedName("range")
    public final NumberValue range = new NumberValue("Range", 4.0, 1.0, 8.0, 0.1);
-   @SerializedName("minDelay")
    public final NumberValue minDelay = new NumberValue("Min Delay", 50, 0, 1000, 10);
-   @SerializedName("maxDelay")
    public final NumberValue maxDelay = new NumberValue("Max Delay", 150, 0, 1000, 10);
-   @SerializedName("blockAllOpened")
    public final BooleanValue blockAllOpened = new BooleanValue("Block All Opened", false);
-   @SerializedName("delayTimer")
    private final MillisTimer delayTimer = new MillisTimer();
-   @SerializedName("observedOpenedChests")
    private final List<BlockPos> observedOpenedChests = new ArrayList<>();
-   @SerializedName("placementSlot")
    private ChestWreck.Entry placementSlot;
-   @SerializedName("previousSneakState")
    private boolean previousSneakState;
-   @SerializedName("placingPending")
    private boolean placingPending;
-   @SerializedName("pendingChest")
    private BlockPos pendingChest;
-   @SerializedName("previousSlot")
    private int previousSlot = -1;
-   @SerializedName("nextDelay")
    private long nextDelay;
 
    public ChestWreck() {

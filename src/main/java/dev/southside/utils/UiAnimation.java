@@ -1,17 +1,10 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public abstract class UiAnimation {
-   @SerializedName("reverse")
    protected final boolean reverse;
-   @SerializedName("duration")
    protected final float duration;
-   @SerializedName("start")
    protected final float start;
-   @SerializedName("change")
    protected final float change;
-   @SerializedName("timePassed")
    public float timePassed = 0.0F;
 
    public UiAnimation(float f, float f2, float f3, boolean flag) {

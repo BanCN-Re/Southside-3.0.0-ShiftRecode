@@ -1,6 +1,5 @@
 package dev.southside.module.impl.movement;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.TransferOrigin;
@@ -20,15 +19,10 @@ import dev.southside.utils.IText;
 import dev.southside.utils.NumberValue;
 
 public class LongJump2 extends Module {
-   @SerializedName("timer")
    public final NumberValue timer = new NumberValue("Timer", 2.0F, 1.0F, 3.0F, 0.05);
-   @SerializedName("phase")
    private LongJump2.Mode phase = LongJump2.Mode.STARTING;
-   @SerializedName("jumpTicks")
    private int jumpTicks;
-   @SerializedName("waitingTicks")
    private int waitingTicks;
-   @SerializedName("cancelNextMove")
    private boolean cancelNextMove;
 
    public LongJump2() {

@@ -1,7 +1,6 @@
 package cc.polyfrost.oneconfig.gui.elements.text;
 
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.InputHandler;
 import dev.southside.utils.OneConfigSvgs;
 import dev.southside.utils.NanoVGHelper;
@@ -10,21 +9,13 @@ import dev.southside.utils.BasicElement;
 import dev.southside.utils.freecookie.FreeCookieAPI;
 
 public class NumberInputField extends FreeCookieAPI {
-   @SerializedName("upArrow")
    private final BasicElement upArrow = new BasicElement(12, 14, false);
-   @SerializedName("downArrow")
    private final BasicElement downArrow = new BasicElement(12, 14, false);
-   @SerializedName("colorTop")
    private final ColorAnimation colorTop = new ColorAnimation(ColorPalette.INSTANCE3);
-   @SerializedName("colorBottom")
    private final ColorAnimation colorBottom = new ColorAnimation(ColorPalette.INSTANCE3);
-   @SerializedName("min")
    private float min;
-   @SerializedName("max")
    private float max;
-   @SerializedName("step")
    private float step;
-   @SerializedName("current")
    private float current;
 
    public NumberInputField(int n, int n2, float f, float f2, float f3, float f4) {

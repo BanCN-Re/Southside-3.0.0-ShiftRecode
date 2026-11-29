@@ -2,16 +2,12 @@ package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.core.OneColor;
 import cc.polyfrost.oneconfig.config.data.OptionType;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.values.Value;
 import org.jetbrains.annotations.NotNull;
 
 public class ColorValue extends Value<OneColor> {
-   @SerializedName("description")
    private final String description;
-   @SerializedName("allowAlpha")
    private final boolean allowAlpha;
-   @SerializedName("size")
    private final int size;
 
    public boolean isAllowAlpha() {

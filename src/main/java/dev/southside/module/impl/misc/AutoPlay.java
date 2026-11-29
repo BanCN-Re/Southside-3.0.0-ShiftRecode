@@ -1,7 +1,6 @@
 package dev.southside.module.impl.misc;
 
 import cc.polyfrost.oneconfig.utils.Notifications;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.TransferOrigin;
 import dev.southside.event.events.ClientPlayerEntityEvent;
@@ -34,23 +33,14 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 
 public class AutoPlay extends Module {
-   @SerializedName("autoScreenShot")
    public final BooleanValue autoScreenShot = new BooleanValue("AutoScreenShot", true);
-   @SerializedName("screenCopy")
    public final BooleanValue screenCopy = new BooleanValue("ScreenCopy", false);
-   @SerializedName("autoJoin")
    public final BooleanValue autoJoin = new BooleanValue("AutoJoin", true);
-   @SerializedName("auto3rdPerson")
    public final BooleanValue auto3rdPerson = new BooleanValue("Auto3rdPerson", true);
-   @SerializedName("nextGameDelay")
    public final NumberValue nextGameDelay = new NumberValue("NextGameDelay", 5, 0, 20, 1);
-   @SerializedName("joinTimer")
    private final MillisTimer joinTimer = new MillisTimer();
-   @SerializedName("screenshotTimer")
    private final MillisTimer screenshotTimer = new MillisTimer();
-   @SerializedName("autoJoinPending")
    private boolean autoJoinPending;
-   @SerializedName("pendingScreenshot")
    private boolean pendingScreenshot;
 
    public AutoPlay() {

@@ -1,6 +1,5 @@
 package dev.southside.module.impl.misc;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.discordipc.DiscordIPC;
 import dev.southside.discordipc.RichPresence;
@@ -46,53 +45,33 @@ import net.minecraft.realms.RealmsScreen;
 public class DiscordPresence extends Module {
    public static final RichPresence rpc = new RichPresence();
    private static final Map<String, String> stringMap = new LinkedHashMap<>();
-   @SerializedName("line1Text1")
    public final StringValue line1Text1 = new StringValue("Line 1 Text 1", "{player}", false, false, "First line message", 100, "{player}");
-   @SerializedName("line1Text2")
    public final StringValue line1Text2 = new StringValue("Line 1 Text 2", "{server}", false, false, "First line message", 100, "{server}");
-   @SerializedName("line1UpdateDelay")
    public final NumberValue line1UpdateDelay = new NumberValue("Line 1 Update Delay", 200, 50, 1000);
-   @SerializedName("line1SelectMode")
    public final ModeValue line1SelectMode = new ModeValue("Line 1 Select Mode", "Sequential", "Sequential", "Random");
-   @SerializedName("line2Text1")
    public final StringValue line2Text1 = new StringValue(
       "Line 2 Text 1", "Southside - {client.version}", false, false, "Second line message", 100, "Southside - {client.version}"
    );
-   @SerializedName("line2Text2")
    public final StringValue line2Text2 = new StringValue(
       "Line 2 Text 2", "{player.mode} Mode", false, false, "Second line message", 100, "{player.mode} Mode"
    );
-   @SerializedName("line2Text3")
    public final StringValue line2Text3 = new StringValue(
       "Line 2 Text 3", "Playing on {server.difficulty} difficulty.", false, false, "Second line message", 100, "Playing on {server.difficulty} difficulty."
    );
-   @SerializedName("line2Text4")
    public final StringValue line2Text4 = new StringValue(
       "Line 2 Text 4", "{server.player_count} Players online", false, false, "Second line message", 100, "{server.player_count} Players online"
    );
-   @SerializedName("line2UpdateDelay")
    public final NumberValue line2UpdateDelay = new NumberValue("Line 2 Update Delay", 200, 50, 1000);
-   @SerializedName("line2SelectMode")
    public final ModeValue line2SelectMode = new ModeValue("Line 2 Select Mode", "Sequential", "Sequential", "Random");
-   @SerializedName("currentBadge")
    private DiscordPresence.Mode currentBadge;
-   @SerializedName("badgeUpdateTicks")
    private int badgeUpdateTicks;
-   @SerializedName("forceRefresh")
    private boolean forceRefresh;
-   @SerializedName("menuPresenceUpdated")
    private boolean menuPresenceUpdated;
-   @SerializedName("line1Texts")
    private final List<String> line1Texts = new ArrayList<>();
-   @SerializedName("line1UpdateTicks")
    private int line1UpdateTicks;
-   @SerializedName("line1SequentialIndex")
    private int line1SequentialIndex;
-   @SerializedName("line2Texts")
    private final List<String> line2Texts = new ArrayList<>();
-   @SerializedName("line2UpdateTicks")
    private int line2UpdateTicks;
-   @SerializedName("line2SequentialIndex")
    private int line2SequentialIndex;
 
    public DiscordPresence() {
@@ -357,9 +336,7 @@ public class DiscordPresence extends Module {
       yige("yige", "yige"),
       LecitronArts("lecitronarts", "LecitronArts");
 
-      @SerializedName("smallImageKey")
       private final String smallImageKey;
-      @SerializedName("smallImageText")
       private final String smallImageText;
 
       Mode(String text, String text2) {

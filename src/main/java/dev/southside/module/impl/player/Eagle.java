@@ -1,6 +1,5 @@
 package dev.southside.module.impl.player;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -13,9 +12,7 @@ import dev.southside.utils.ModeValue;
 import net.minecraft.world.level.block.AirBlock;
 
 public class Eagle extends Module {
-   @SerializedName("sneakMode")
    public final ModeValue sneakMode = new ModeValue("Sneak Mode", "Always", "Always", "Hold");
-   @SerializedName("shouldSneak")
    private boolean shouldSneak;
 
    public Eagle() {

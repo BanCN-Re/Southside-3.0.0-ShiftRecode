@@ -1,14 +1,11 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.StateEvent;
 
 public class TickDelayTask {
-   @SerializedName("runnable")
    private final Runnable runnable;
-   @SerializedName("ticksRemaining")
    private int ticksRemaining;
 
    public TickDelayTask(Runnable action, int n) {

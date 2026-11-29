@@ -2,7 +2,6 @@ package dev.southside.module;
 
 import cc.polyfrost.oneconfig.config.Config;
 import com.google.gson.JsonObject;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.module.impl.client.ClientSettings;
 import dev.southside.module.impl.client.Notification;
@@ -21,29 +20,18 @@ import net.minecraft.util.RandomSource;
 import org.jetbrains.annotations.NotNull;
 
 public abstract class Module extends Config implements IChatFeedback, ISerializable<Module>, Comparable<Module> {
-   @SerializedName("bind")
    public KeyBindValue bind;
    public static Minecraft mc = Minecraft.getInstance();
    protected static final Minecraft mc2 = mc;
-   @SerializedName("initPostRunnable")
    public Runnable initPostRunnable;
-   @SerializedName("initialized")
    public boolean initialized = true;
-   @SerializedName("random")
    public RandomSource random = RandomSource.create();
-   @SerializedName("category")
    public Category category;
-   @SerializedName("enabledByDefault")
    public boolean enabledByDefault;
-   @SerializedName("name")
    public String name;
-   @SerializedName("description")
    public String description;
-   @SerializedName("infoText")
    public String infoText = "";
-   @SerializedName("nameKey")
    public String nameKey;
-   @SerializedName("visible")
    public boolean visible = true;
 
    public Module(Category category2, String text, String text2, int n, boolean flag, boolean flag2) {

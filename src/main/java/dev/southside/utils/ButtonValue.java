@@ -1,16 +1,12 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.data.OptionType;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.values.Value;
 import org.jetbrains.annotations.NotNull;
 
 public class ButtonValue extends Value<Runnable> {
-   @SerializedName("text")
    private final String text;
-   @SerializedName("description")
    private final String description;
-   @SerializedName("size")
    private final int size;
 
    public String getDescription() {

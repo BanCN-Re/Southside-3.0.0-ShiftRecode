@@ -1,16 +1,12 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.internal.config.OneConfigConfig;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.Category;
 import java.util.ArrayList;
 
 public class ModsPage extends GuiPage {
-   @SerializedName("modCards")
    private final ArrayList<ModCard> modCards = new ArrayList<>();
-   @SerializedName("size")
    private int size;
-   @SerializedName("selected")
    private int selected;
 
    public ModsPage(int n) {

@@ -1,13 +1,10 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import java.util.ArrayDeque;
 import java.util.Queue;
 
 public class ObjectPool<T> {
-   @SerializedName("queue")
    public final Queue<T> queue = new ArrayDeque<>();
-   @SerializedName("factory")
    public final IObjectFactory<T> factory;
 
    public ObjectPool(IObjectFactory<T> iobjectfactory) {

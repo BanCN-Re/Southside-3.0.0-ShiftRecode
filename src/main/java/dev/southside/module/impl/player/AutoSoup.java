@@ -1,6 +1,5 @@
 package dev.southside.module.impl.player;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.MinecraftClientEvent;
 import dev.southside.module.Category;
@@ -23,17 +22,11 @@ import dev.southside.utils.InventoryUtils;
 import dev.southside.utils.ElapsedTimer;
 
 public class AutoSoup extends Module {
-   @SerializedName("health")
    public final NumberValue health = new NumberValue("Health", 15, 0, 20, 1);
-   @SerializedName("minDelay")
    public final NumberValue minDelay = new NumberValue("Min Delay", 300, 0, 1000, 1);
-   @SerializedName("maxDelay")
    public final NumberValue maxDelay = new NumberValue("Max Delay", 500, 0, 1000, 1);
-   @SerializedName("autoRefill")
    public final BooleanValue autoRefill = new BooleanValue("Auto Refill", false);
-   @SerializedName("useTimer")
    private final ElapsedTimer useTimer = new ElapsedTimer();
-   @SerializedName("refillTimer")
    private final ElapsedTimer refillTimer = new ElapsedTimer();
    private static final long n = 50L;
 

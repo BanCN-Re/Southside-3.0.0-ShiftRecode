@@ -1,12 +1,10 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.data.OptionType;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.values.Value;
 import org.jetbrains.annotations.NotNull;
 
 public class HeaderValue extends Value<String> {
-   @SerializedName("size")
    private final int size;
 
    public int getSize() {

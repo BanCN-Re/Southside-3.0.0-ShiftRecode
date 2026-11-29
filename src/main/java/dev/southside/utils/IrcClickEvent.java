@@ -1,15 +1,12 @@
 package dev.southside.utils;
 
 import com.google.gson.JsonObject;
-import com.google.gson.annotations.SerializedName;
 import java.net.URI;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.ClickEvent.Action;
 
 public class IrcClickEvent {
-   @SerializedName("clickAction")
    public final IrcClickEvent.Mode clickAction;
-   @SerializedName("value")
    public final String value;
    private static final long DEFAULT_LONG = 8528931298889170975L;
 
@@ -73,13 +70,9 @@ public class IrcClickEvent {
       CHANGE_PAGE("change_page", true, 4, Action.CHANGE_PAGE),
       COPY_TO_CLIPBOARD("copy_to_clipboard", true, 5, Action.COPY_TO_CLIPBOARD);
 
-      @SerializedName("allowedInVanilla")
       public final boolean allowedInVanilla;
-      @SerializedName("id")
       public final String id;
-      @SerializedName("numericId")
       public final int numericId;
-      @SerializedName("clickEventAction")
       public final Action clickEventAction;
       private static final long DEFAULT_LONG = 6268079987656491014L;
 

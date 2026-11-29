@@ -1,6 +1,5 @@
 package dev.southside.module.impl.misc;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.StateEvent;
@@ -23,9 +22,7 @@ import dev.southside.utils.Rotation;
 
 public class AutoGApple extends Module {
    public static boolean activeValue;
-   @SerializedName("awaitingAppleSwap")
    private boolean awaitingAppleSwap;
-   @SerializedName("pendingOffhandSwap")
    private boolean pendingOffhandSwap;
 
    public AutoGApple() {

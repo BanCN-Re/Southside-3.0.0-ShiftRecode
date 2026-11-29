@@ -1,6 +1,5 @@
 package dev.southside.module.impl.combat;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -38,25 +37,15 @@ import net.minecraft.world.phys.Vec3;
 public class BowAimAssist extends Module {
    private static final int DEFAULT_INT = 3;
    private static final double DEFAULT_DOUBLE = 0.99;
-   @SerializedName("fov")
    public final NumberValue fov = new NumberValue("Fov", 180, 10, 360);
-   @SerializedName("range")
    public final NumberValue range = new NumberValue("Range", 100, 1, 200);
-   @SerializedName("priority")
    public final ModeValue priority = new ModeValue("Priority", "Range", "Angle", "Range");
-   @SerializedName("autoRelease")
    public final BooleanValue autoRelease = new BooleanValue("AutoRelease", true);
-   @SerializedName("rotationShot")
    public final BooleanValue rotationShot = new BooleanValue("RotationShot", true);
-   @SerializedName("prediction")
    public final BooleanValue prediction = new BooleanValue("Prediction", true);
-   @SerializedName("target")
    private LivingEntity target;
-   @SerializedName("predictedPosition")
    private Vec3 predictedPosition;
-   @SerializedName("shotAlignmentTicks")
    private int shotAlignmentTicks;
-   @SerializedName("shotInProgress")
    private boolean shotInProgress;
 
    public BowAimAssist() {

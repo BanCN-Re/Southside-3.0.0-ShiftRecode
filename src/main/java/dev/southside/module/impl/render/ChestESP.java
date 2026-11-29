@@ -1,7 +1,6 @@
 package dev.southside.module.impl.render;
 
 import cc.polyfrost.oneconfig.config.core.OneColor;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.CameraEvent;
@@ -19,21 +18,13 @@ import dev.southside.utils.ModeValue;
 import dev.southside.utils.ChestTracker;
 
 public class ChestESP extends Module {
-   @SerializedName("mode")
    public final ModeValue mode = new ModeValue("Mode", "Both", "Sides", "Lines", "Both");
-   @SerializedName("range")
    public final NumberValue range = new NumberValue("Range", 64.0, 30.0, 256.0, 1.0);
-   @SerializedName("unOpenedColorSides")
    public final ColorValue unOpenedColorSides = new ColorValue("UnOpened Color Sides", new OneColor(43, 248, 54, 45));
-   @SerializedName("openedColorSides")
    public final ColorValue openedColorSides = new ColorValue("Opened Color Sides", new OneColor(248, 48, 34, 45));
-   @SerializedName("unOpenedColorLine")
    public final ColorValue unOpenedColorLine = new ColorValue("UnOpened Color Line", new OneColor(43, 248, 54, 90));
-   @SerializedName("openedColorLine")
    public final ColorValue openedColorLine = new ColorValue("Opened Color Line", new OneColor(248, 48, 34, 90));
-   @SerializedName("selfStolenColorSides")
    public final ColorValue selfStolenColorSides = new ColorValue("Self Stolen Color Sides", new OneColor(210, 80, 100, 45));
-   @SerializedName("selfStolenColorLine")
    public final ColorValue selfStolenColorLine = new ColorValue("Self Stolen Color Line", new OneColor(210, 80, 100, 90));
 
    public ChestESP() {

@@ -1,16 +1,12 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
-import com.google.gson.annotations.SerializedName;
 import java.io.PrintStream;
 import java.lang.reflect.Field;
 
 public class ConfigDualOption extends BasicOption {
-   @SerializedName("left")
    private final String left;
-   @SerializedName("right")
    private final String right;
-   @SerializedName("posAnimation")
    private UiAnimation posAnimation;
 
    public ConfigDualOption(Field field, Object obj, String text, String text2, String text3, String text4, int n, String text5, String text6) {

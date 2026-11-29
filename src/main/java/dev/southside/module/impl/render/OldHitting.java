@@ -1,6 +1,5 @@
 package dev.southside.module.impl.render;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.southside.module.Category;
@@ -14,7 +13,6 @@ import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 public class OldHitting extends Module {
-   @SerializedName("mode")
    public final ModeValue mode = new ModeValue(
       "Mode",
       "Vanilla",
@@ -45,23 +43,14 @@ public class OldHitting extends Module {
       "Ninja",
       "Down"
    );
-   @SerializedName("speed")
    public final NumberValue speed = new NumberValue("Speed", 1.0, -10, 10, 0.1);
-   @SerializedName("blockedX")
    public final NumberValue blockedX = new NumberValue("BlockedX", 0, -0.5, 0.5, 0.01);
-   @SerializedName("blockedY")
    public final NumberValue blockedY = new NumberValue("BlockedY", 0, -0.5, 0.5, 0.01);
-   @SerializedName("blockedZ")
    public final NumberValue blockedZ = new NumberValue("BlockedZ", 0, -0.5, 0.5, 0.01);
-   @SerializedName("mouseXOffset")
    public final NumberValue mouseXOffset = new NumberValue("X", 0, -0.5, 0.5, 0.01);
-   @SerializedName("mouseYOffset")
    public final NumberValue mouseYOffset = new NumberValue("Y", 0, -0.5, 0.5, 0.01);
-   @SerializedName("mouseZOffset")
    public final NumberValue mouseZOffset = new NumberValue("Z", 0, -0.5, 0.5, 0.01);
-   @SerializedName("axeItemTransform")
    public final BooleanValue axeItemTransform = new BooleanValue("Axe", false);
-   @SerializedName("animationTicks")
    private int animationTicks;
 
    public OldHitting() {

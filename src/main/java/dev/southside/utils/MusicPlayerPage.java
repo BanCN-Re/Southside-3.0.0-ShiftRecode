@@ -2,7 +2,6 @@ package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.images.OneImage;
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.freecookie.FreeCookieAPI;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -17,33 +16,19 @@ public class MusicPlayerPage extends GuiPage {
    private static final int DEFAULT_INT_SECONDARY = 44;
    private static final int DEFAULT_INT_TERTIARY = 40;
    private static final int DEFAULT_INT_EXTRA = 604;
-   @SerializedName("controller")
    public final MusicPlayerController controller = MusicPlayerController.getINSTANCE();
-   @SerializedName("search")
    private final FreeCookieAPI search = new FreeCookieAPI(664, 40, "Search NetEase Cloud Music...", false, false, OneConfigSvgs.SEARCH_SM, 12.0F);
-   @SerializedName("seek")
    private final SliderWidget seek = new SliderWidget(320, 0.0F, 1.0F, 0.0F, 2);
-   @SerializedName("volume")
    private final SliderWidget volume = new SliderWidget(192, 0.0F, 100.0F, 80.0F, 2);
-   @SerializedName("previous")
    private final BasicButton previous = getTextUtil2(OneConfigSvgs.Inner.SKIP_PREV, this.controller::performActionCustom);
-   @SerializedName("next")
    private final BasicButton next = getTextUtil2(OneConfigSvgs.Inner.SKIP_NEXT, this.controller::performActionSafe);
-   @SerializedName("play")
    private final BasicButton play = new BasicButton(48, 48, OneConfigSvgs.Inner.PLAY, ColorPalette.INSTANCE2);
-   @SerializedName("shuffle")
    private final BasicButton shuffle = getTextUtil2(OneConfigSvgs.Inner.SHUFFLE, () -> this.controller.shuffle = !this.controller.shuffle);
-   @SerializedName("repeat")
    private final BasicButton repeat = getTextUtil2(OneConfigSvgs.Inner.REFRESH, () -> this.controller.loop = !this.controller.loop);
-   @SerializedName("login")
    private final BasicButton login = new BasicButton(320, 32, "Sign in with QR to play VIP songs", ColorPalette.INSTANCE4);
-   @SerializedName("logout")
    private final BasicButton logout = new BasicButton(76, 32, "Logout", ColorPalette.INSTANCE4);
-   @SerializedName("closeLogin")
    private final BasicButton closeLogin = getTextUtil2(OneConfigSvgs.X_CLOSE, this.controller::performActionInternal);
-   @SerializedName("refreshLogin")
    private final BasicButton refreshLogin = new BasicButton(176, 32, "Refresh QR", ColorPalette.INSTANCE3);
-   @SerializedName("songs")
    private final MusicPlayerPage.Inner songs = new MusicPlayerPage.Inner();
 
    public MusicPlayerPage() {
@@ -351,9 +336,7 @@ public class MusicPlayerPage extends GuiPage {
 
    private final class Inner extends GuiPage {
       private static final int DEFAULT_INT = 60;
-      @SerializedName("items")
       private List<OneImage.Entry4> items = List.of();
-      @SerializedName("retry")
       private final BasicButton retry = new BasicButton(80, 32, "Retry", ColorPalette.INSTANCE3);
 
       public Inner() {

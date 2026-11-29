@@ -1,6 +1,5 @@
 package dev.southside.module.impl.combat;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -19,11 +18,8 @@ import net.minecraft.world.item.enchantment.Enchantments;
 
 public class Criticals extends Module {
    public static final ModeValue mode = new ModeValue("Mode", "Switch", "Switch", "Stuck", "Packet");
-   @SerializedName("previousSlot")
    private int previousSlot;
-   @SerializedName("attackCounter")
    private int attackCounter;
-   @SerializedName("fakeCritReady")
    private boolean fakeCritReady;
 
    public Criticals() {

@@ -1,7 +1,6 @@
 package dev.southside.command;
 
 import cc.polyfrost.oneconfig.config.Config;
-import com.google.gson.annotations.SerializedName;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -22,11 +21,8 @@ public abstract class Command implements IChatFeedback, Comparable<Command>, IMi
       VanillaRegistries.createLookup()
    );
    public static final int DEFAULT_INT = 1;
-   @SerializedName("name")
    public final String name;
-   @SerializedName("description")
    public final String description;
-   @SerializedName("aliases")
    public final List<String> aliases = new ArrayList<>();
    private static Config[] configCache;
 

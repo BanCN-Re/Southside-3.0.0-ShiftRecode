@@ -1,6 +1,5 @@
 package dev.southside.manager;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.southside.Southside;
 import java.awt.AlphaComposite;
@@ -31,11 +30,8 @@ public class StickerManager {
    public static final Minecraft mc = Minecraft.getInstance();
    public static final int DEFAULT_INT = 64;
    public static final String[] DEFAULT_NAMES = new String[]{"sh1t.gif", "button.gif", "hot.gif", "pig.gif", "sweat.gif"};
-   @SerializedName("stickersDirectory")
    public final File stickersDirectory;
-   @SerializedName("stickers")
    public final Map<String, StickerManager.Inner> stickers = new LinkedHashMap<>();
-   @SerializedName("selectedSticker")
    public String selectedSticker = null;
 
    public void update() {
@@ -380,15 +376,10 @@ public class StickerManager {
    }
 
    public static class Inner {
-      @SerializedName("frames")
       public StickerManager.Entry[] frames;
-      @SerializedName("totalDurationMs")
       public long totalDurationMs;
-      @SerializedName("animated")
       public boolean animated;
-      @SerializedName("width")
       public int width;
-      @SerializedName("height")
       public int height;
    }
 }

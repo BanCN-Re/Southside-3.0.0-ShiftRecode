@@ -1,23 +1,18 @@
 package dev.southside.render;
 
-import com.google.gson.annotations.SerializedName;
+import com.mojang.blaze3d.opengl.GlStateManager;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import java.util.Map;
+import org.lwjgl.opengl.GL20C;
 import org.lwjgl.opengl.GL45C;
 
 public class ShaderProgram {
    public static int count;
-   @SerializedName("previousProgramId")
    public int previousProgramId;
-   @SerializedName("programId")
    public int programId;
-   @SerializedName("shaderStorageBlocks")
    public final Map<Integer, ShaderStorageBlock> shaderStorageBlocks = new Object2ObjectOpenHashMap();
-   @SerializedName("uniformBlocks")
    public final Map<String, UniformBlock> uniformBlocks = new Object2ObjectOpenHashMap();
-   @SerializedName("uniforms")
    public final Map<String, ShaderUniform> uniforms = new Object2ObjectOpenHashMap();
-   private static final long DEFAULT_LONG = 4717892751406959501L;
 
    public ShaderProgram(int n) {
       this.programId = n;
@@ -29,17 +24,22 @@ public class ShaderProgram {
    }
 
    public void bind() {
-      count = GL45C.glGetInteger((int)DEFAULT_LONG);
-      this.previousProgramId = count;
-      if (count != this.programId) {
-         GL45C.glUseProgram(this.programId);
+      int current = GL45C.glGetInteger(GL20C.GL_CURRENT_PROGRAM);
+      count = current;
+      if (current != this.programId) {
+         this.previousProgramId = current;
+         GlStateManager._glUseProgram(this.programId);
          count = this.programId;
       }
    }
 
    public void unbind() {
-      GL45C.glUseProgram(this.previousProgramId);
-      count = this.previousProgramId;
+      if (this.programId != 0
+         && GL45C.glGetInteger(GL20C.GL_CURRENT_PROGRAM) == this.programId
+         && this.previousProgramId != this.programId) {
+         GlStateManager._glUseProgram(this.previousProgramId);
+         count = this.previousProgramId;
+      }
    }
 
    public ShaderUniform getUniform(String text) {

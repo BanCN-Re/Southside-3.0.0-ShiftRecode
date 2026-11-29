@@ -1,7 +1,6 @@
 package cc.polyfrost.oneconfig.config.elements;
 
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.values.Value;
 import dev.southside.utils.InputHandler;
 import dev.southside.utils.ColorUtils;
@@ -24,33 +23,19 @@ import java.util.Map.Entry;
 import java.util.function.Supplier;
 
 public abstract class BasicOption {
-   @SerializedName("size")
    public final int size;
-   @SerializedName("field")
    protected final Field field;
-   @SerializedName("parent")
    public Object parent;
-   @SerializedName("name")
    public final String name;
-   @SerializedName("description")
    public final String description;
-   @SerializedName("category")
    public String category;
-   @SerializedName("subcategory")
    public String subcategory;
-   @SerializedName("nameColorAnimation")
    private final ColorAnimation nameColorAnimation = new ColorAnimation(new ColorPalette(OneConfigColors.WHITE_90, OneConfigColors.WHITE, OneConfigColors.WHITE_90));
-   @SerializedName("nameColor")
    public int nameColor = OneConfigColors.WHITE_90;
-   @SerializedName("dependencies")
    private final Map<String, Supplier<Boolean>> dependencies = new HashMap<>();
-   @SerializedName("listeners")
    private final List<Runnable> listeners = new ArrayList<>();
-   @SerializedName("hideConditions")
    private final List<Supplier<Boolean>> hideConditions = new ArrayList<>();
-   @SerializedName("descriptionAnimation")
    private UiAnimation descriptionAnimation = new DummyAnimation(0.0F);
-   @SerializedName("hoverTime")
    private float hoverTime = 0.0F;
 
    public BasicOption(Field field2, Object obj, String text, String text2, String text3, String text4, int n) {

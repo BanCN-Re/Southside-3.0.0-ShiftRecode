@@ -1,6 +1,5 @@
 package dev.southside.utils.world;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.IMinecraft;
 import dev.southside.utils.IText;
 import dev.southside.utils.Rotation;
@@ -21,15 +20,10 @@ import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
 
 public class ProjectileUtil {
-   @SerializedName("startX")
    public double startX;
-   @SerializedName("startY")
    public double startY;
-   @SerializedName("startZ")
    public double startZ;
-   @SerializedName("minVelocityY")
    public double minVelocityY;
-   @SerializedName("maxVelocityY")
    public double maxVelocityY;
 
    public double computeDouble(BlockPos pos) {

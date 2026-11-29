@@ -1,11 +1,7 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public class ValuePair<K, V> {
-   @SerializedName("first")
    public K first;
-   @SerializedName("second")
    public V second;
 
    public K getFirst() {

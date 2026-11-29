@@ -1,12 +1,9 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import net.minecraft.network.protocol.Packet;
 
 public class QueuedPacket {
-   @SerializedName("packet")
    public final Packet packet;
-   @SerializedName("queuedAt")
    public final long queuedAt;
 
    public Packet getPacket() {

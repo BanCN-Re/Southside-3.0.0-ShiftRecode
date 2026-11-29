@@ -1,6 +1,5 @@
 package dev.southside.module.impl.render;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -22,19 +21,12 @@ import org.joml.Matrix3x2fStack;
 import org.joml.Matrix4f;
 
 public class Compass extends Module {
-   @SerializedName("compassOnly")
    public final BooleanValue compassOnly = new BooleanValue("Compass Only", true);
-   @SerializedName("noPlayerOnly")
    public final BooleanValue noPlayerOnly = new BooleanValue("No Player Only", true);
-   @SerializedName("hasCompass")
    private boolean hasCompass;
-   @SerializedName("spawnPosition")
    private BlockPos spawnPosition;
-   @SerializedName("interpolatedYaw")
    private float interpolatedYaw;
-   @SerializedName("interpolatedX")
    private double interpolatedX;
-   @SerializedName("interpolatedZ")
    private double interpolatedZ;
 
    public Compass() {

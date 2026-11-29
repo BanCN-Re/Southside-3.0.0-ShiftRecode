@@ -1,7 +1,6 @@
 package dev.southside.render;
 
 import cc.polyfrost.oneconfig.internal.config.Preferences;
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.platform.Window;
 import com.sun.jna.Platform;
 import dev.southside.Southside;
@@ -24,43 +23,24 @@ import org.lwjgl.nanovg.NanoVG;
 public final class ImeOverlayManager {
    public static final ImeOverlayManager INSTANCE = new ImeOverlayManager();
    private static final Identifier PREEDIT_ID = Identifier.fromNamespaceAndPath("southside", "widget/preedit");
-   @SerializedName("backend")
    private Win32ImeBackend backend;
-   @SerializedName("initializationFailed")
    private boolean initializationFailed;
-   @SerializedName("enabled")
    private boolean enabled;
-   @SerializedName("committingText")
    private boolean committingText;
-   @SerializedName("owner")
    private IImeTextTarget owner;
-   @SerializedName("screen")
    private Screen screen;
-   @SerializedName("preedit")
    private TextRecord preedit;
-   @SerializedName("preeditStartedAt")
    private long preeditStartedAt;
-   @SerializedName("frame")
    private long frame;
-   @SerializedName("ownerFrame")
    private long ownerFrame;
-   @SerializedName("password")
    private boolean password;
-   @SerializedName("caretLeft")
    private float caretLeft;
-   @SerializedName("caretTop")
    private float caretTop;
-   @SerializedName("caretRight")
    private float caretRight;
-   @SerializedName("caretBottom")
    private float caretBottom;
-   @SerializedName("areaLeft")
    private int areaLeft = Integer.MIN_VALUE;
-   @SerializedName("areaTop")
    private int areaTop;
-   @SerializedName("areaRight")
    private int areaRight;
-   @SerializedName("areaBottom")
    private int areaBottom;
 
    private ImeOverlayManager() {

@@ -1,6 +1,5 @@
 package dev.southside.module.impl.player;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DisableRotationEvent;
@@ -35,31 +34,18 @@ public class BlockIn extends Module {
    private static final int DEFAULT_INT = 6;
    private static final List<Direction> CARDINAL = List.of(Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST);
    private static final List<Direction> columnTargets = List.of(Direction.UP, Direction.NORTH, Direction.SOUTH, Direction.EAST, Direction.WEST);
-   @SerializedName("delay")
    public final NumberValue delay = new NumberValue("Delay", 50.0, 0.0, 500.0, 10.0);
-   @SerializedName("autoCenter")
    public final BooleanValue autoCenter = new BooleanValue("AutoCenter", false);
-   @SerializedName("placeTimer")
    private final MillisTimer placeTimer = new MillisTimer();
-   @SerializedName("wallPositions")
    private final List<BlockPos> wallPositions = new ArrayList<>();
-   @SerializedName("state")
    private BlockIn.Mode state = BlockIn.Mode.DONE;
-   @SerializedName("origin")
    private BlockPos origin;
-   @SerializedName("roofPosition")
    private BlockPos roofPosition;
-   @SerializedName("roofSupportDirection")
    private Direction roofSupportDirection;
-   @SerializedName("placement")
    private BlockIn.Entry placement;
-   @SerializedName("placementAttempts")
    private int placementAttempts;
-   @SerializedName("jumpStarted")
    private boolean jumpStarted;
-   @SerializedName("jumpKeyHeld")
    private boolean jumpKeyHeld;
-   @SerializedName("roofAlreadyPresent")
    private boolean roofAlreadyPresent;
    private static final long n = 150L;
 

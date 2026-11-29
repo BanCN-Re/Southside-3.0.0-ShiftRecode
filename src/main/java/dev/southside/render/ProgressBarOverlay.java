@@ -1,6 +1,5 @@
 package dev.southside.render;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DrawContextEvent;
@@ -49,15 +48,10 @@ public class ProgressBarOverlay implements IMinecraft {
    private static final Color DEFAULT_COLOR_DATA = new Color(255, 255, 255, 220);
    private static final Color DEFAULT_COLOR_REF = new Color(255, 255, 255, 240);
    private static final Color DEFAULT_COLOR_PRIMARY = new Color(180, 180, 180);
-   @SerializedName("tasks")
    private final LinkedHashMap<Long, ProgressBarOverlay.Inner2> tasks = new LinkedHashMap<>();
-   @SerializedName("listHeightAnimation")
    private final SmoothFloat listHeightAnimation = new SmoothFloat(4.0F, 0.0F);
-   @SerializedName("globalAlphaAnimation")
    private final SmoothFloat globalAlphaAnimation = new SmoothFloat(5.0F, 0.0F);
-   @SerializedName("nextTaskId")
    private long nextTaskId;
-   @SerializedName("hadActiveTasks")
    private boolean hadActiveTasks;
 
    public synchronized ProgressBarOverlay.Inner getInner(int n, @Nullable String text) {
@@ -439,7 +433,6 @@ public class ProgressBarOverlay implements IMinecraft {
    }
 
    public final class Inner {
-      @SerializedName("id")
       private final long id;
 
       public Inner(long l) {
@@ -468,21 +461,13 @@ public class ProgressBarOverlay implements IMinecraft {
    }
 
    private static final class Inner2 {
-      @SerializedName("id")
       public final long id;
-      @SerializedName("totalSteps")
       public final int totalSteps;
-      @SerializedName("currentStep")
       public int currentStep;
-      @SerializedName("CLIENT_NAME")
       public final String label;
-      @SerializedName("text")
       public final Component text;
-      @SerializedName("hasLabel")
       public final boolean hasLabel;
-      @SerializedName("createdTime")
       public final long createdTime;
-      @SerializedName("finishTime")
       public long finishTime;
       private static final long DEFAULT_LONG = -1L;
 

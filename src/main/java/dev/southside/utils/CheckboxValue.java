@@ -1,14 +1,11 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.data.OptionType;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.values.Value;
 import org.jetbrains.annotations.NotNull;
 
 public class CheckboxValue extends Value<Boolean> {
-   @SerializedName("description")
    private final String description;
-   @SerializedName("size")
    private final int size;
 
    public CheckboxValue(@NotNull String text, @NotNull Boolean val, String text2, int n) {

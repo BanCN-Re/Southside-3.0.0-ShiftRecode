@@ -1,6 +1,5 @@
 package dev.southside.module.impl.combat;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.StateEvent;
@@ -29,19 +28,12 @@ import dev.southside.utils.PacketBlockBreaker;
 import dev.southside.utils.Rotation;
 
 public class FeetCity extends Module {
-   @SerializedName("range")
    public final NumberValue range = new NumberValue("Range", 4.0, 2.5, 6.0, 0.1);
-   @SerializedName("mode")
    public final ModeValue mode = new ModeValue("Mode", "Legit", "Legit", "ThroughWall");
-   @SerializedName("autoTool")
    public final BooleanValue autoTool = new BooleanValue("Auto Tool", true);
-   @SerializedName("swing")
    public final BooleanValue swing = new BooleanValue("Swing", true);
-   @SerializedName("extraDelayMs")
    public final NumberValue extraDelayMs = new NumberValue("Extra Delay (ms)", 0.0, 0.0, 500.0, 5.0);
-   @SerializedName("previousSlot")
    private int previousSlot = -1;
-   @SerializedName("blockBreaker")
    private final PacketBlockBreaker blockBreaker = new PacketBlockBreaker();
    private static final long DEFAULT_LONG_VALUE = -4341282359304257527L;
 

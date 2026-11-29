@@ -1,9 +1,6 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public class NanoTimer {
-   @SerializedName("startTime")
    public long startTime;
    private static final long DEFAULT_LONG = 1000000L;
 

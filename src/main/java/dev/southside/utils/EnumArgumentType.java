@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.context.CommandContext;
@@ -17,7 +16,6 @@ public class EnumArgumentType<T extends Enum<T>> implements ArgumentType<T> {
    private static final DynamicCommandExceptionType dynamicCommandExceptionType = new DynamicCommandExceptionType(
       obj -> Component.literal(obj + " is not a valid argument.")
    );
-   @SerializedName("enumConstants")
    public T[] enumConstants;
 
    public EnumArgumentType(T val) {

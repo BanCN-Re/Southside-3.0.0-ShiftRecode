@@ -1,39 +1,23 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import com.google.gson.annotations.SerializedName;
 import org.jetbrains.annotations.NotNull;
 
 public class BasicElement {
-   @SerializedName("width")
    public int width;
-   @SerializedName("height")
    public int height;
-   @SerializedName("colorPalette")
    public ColorPalette colorPalette;
-   @SerializedName("hitBoxX")
    protected int hitBoxX;
-   @SerializedName("hitBoxY")
    protected int hitBoxY;
-   @SerializedName("hoverFx")
    protected boolean hoverFx;
-   @SerializedName("hovered")
    public boolean hovered = false;
-   @SerializedName("pressed")
    protected boolean pressed = false;
-   @SerializedName("clicked")
    public boolean clicked = false;
-   @SerializedName("toggled")
    public boolean toggled = false;
-   @SerializedName("disabled")
    public boolean disabled = false;
-   @SerializedName("currentColor")
    public int currentColor;
-   @SerializedName("radius")
    protected final float radius;
-   @SerializedName("block")
    private boolean block = false;
-   @SerializedName("colorAnimation")
    public ColorAnimation colorAnimation;
 
    public BasicElement(int n, int n2, @NotNull ColorPalette palette, boolean flag) {

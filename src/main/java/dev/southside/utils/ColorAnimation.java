@@ -1,22 +1,14 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import com.google.gson.annotations.SerializedName;
 
 public class ColorAnimation {
-   @SerializedName("palette")
    private ColorPalette palette;
-   @SerializedName("duration")
    private final int duration;
-   @SerializedName("prevState")
    private int prevState = 0;
-   @SerializedName("redAnimation")
    private UiAnimation redAnimation;
-   @SerializedName("greenAnimation")
    private UiAnimation greenAnimation;
-   @SerializedName("blueAnimation")
    private UiAnimation blueAnimation;
-   @SerializedName("alphaAnimation")
    private UiAnimation alphaAnimation;
 
    public ColorAnimation(ColorPalette palette2, int n) {

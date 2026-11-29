@@ -1,7 +1,6 @@
 package dev.southside.manager;
 
 import cc.polyfrost.oneconfig.utils.Notifications;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.Module;
 import dev.southside.module.impl.client.Notification;
 import dev.southside.module.impl.client.Notification.Mode;
@@ -10,7 +9,6 @@ import dev.southside.utils.OneConfigScreen;
 import java.util.ArrayList;
 
 public class FriendManager {
-   @SerializedName("friends")
    public final ArrayList<String> friends = new ArrayList<>();
 
    public void applyText(String text) {

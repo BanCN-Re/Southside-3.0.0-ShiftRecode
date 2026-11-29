@@ -3,14 +3,11 @@ package dev.southside.utils;
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import cc.polyfrost.oneconfig.internal.config.Preferences;
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import com.google.gson.annotations.SerializedName;
 import java.io.PrintStream;
 import java.lang.reflect.Field;
 
 public class ConfigSwitchOption extends BasicOption {
-   @SerializedName("color")
    private ColorAnimation color;
-   @SerializedName("animation")
    private UiAnimation animation;
 
    public ConfigSwitchOption(Field field, Object obj, String text, String text2, String text3, String text4, int n) {

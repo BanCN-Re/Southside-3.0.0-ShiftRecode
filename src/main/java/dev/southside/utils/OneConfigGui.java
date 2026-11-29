@@ -7,7 +7,6 @@ import cc.polyfrost.oneconfig.gui.elements.ColorSelector;
 import cc.polyfrost.oneconfig.internal.config.OneConfigConfig;
 import cc.polyfrost.oneconfig.internal.config.Preferences;
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -21,49 +20,27 @@ import org.jetbrains.annotations.NotNull;
 public class OneConfigGui extends OneConfigScreen {
    private static final InputHandler INPUT_HANDLER = new InputHandler();
    public static OneConfigGui INSTANCE;
-   @SerializedName("sideBar")
    private final SideBar sideBar = new SideBar();
-   @SerializedName("textInputField")
    private final FreeCookieAPI textInputField = new FreeCookieAPI(248, 40, "Search...", false, false, OneConfigSvgs.SEARCH_SM, 12.0F);
-   @SerializedName("previousPages")
    private final ArrayList<GuiPage> previousPages = new ArrayList<>();
-   @SerializedName("nextPages")
    private final ArrayList<GuiPage> nextPages = new ArrayList<>();
-   @SerializedName("backArrow")
    private final BasicElement backArrow = new BasicElement(40, 40, ColorPalette.INSTANCE4, true);
-   @SerializedName("forwardArrow")
    private final BasicElement forwardArrow = new BasicElement(40, 40, ColorPalette.INSTANCE4, true);
-   @SerializedName("currentColorSelector")
    public ColorSelector currentColorSelector;
-   @SerializedName("recordingKeyBind")
    private ConfigKeyBindOption recordingKeyBind;
-   @SerializedName("keyBindInputBlock")
    private ScissorRect keyBindInputBlock;
-   @SerializedName("consumeEscapeUntilRelease")
    private boolean consumeEscapeUntilRelease;
-   @SerializedName("currentPage")
    protected GuiPage currentPage;
-   @SerializedName("prevPage")
    protected GuiPage prevPage;
-   @SerializedName("pageAnimation")
    private UiAnimation pageAnimation;
-   @SerializedName("lastClosedTime")
    private long lastClosedTime = -1L;
-   @SerializedName("openingPagePending")
    private boolean openingPagePending = true;
-   @SerializedName("screenOpen")
    private boolean screenOpen;
-   @SerializedName("containerAnimation")
    private UiAnimation containerAnimation = new DummyAnimation(0.0F);
-   @SerializedName("isClosed")
    public boolean isClosed = true;
-   @SerializedName("shouldDisplayHud")
    private boolean shouldDisplayHud = false;
-   @SerializedName("transparencyFactor")
    public float transparencyFactor = 0.0F;
-   @SerializedName("animationScaleFactor")
    public float animationScaleFactor = 0.0F;
-   @SerializedName("isDrawing")
    private boolean isDrawing;
 
    public OneConfigGui() {

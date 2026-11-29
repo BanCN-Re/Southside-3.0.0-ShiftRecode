@@ -1,6 +1,5 @@
 package dev.southside.render;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.impl.combat.KillAura;
 import dev.southside.utils.ColorUtils;
 import dev.southside.utils.NanoVGHelper;
@@ -25,17 +24,11 @@ public class TargetHudCard {
    private static final int DEFAULT_INT_VALUE = 1090519039;
    private static final int DEFAULT_INT_DATA = -8278273;
    private static final int DEFAULT_INT_REF = -755840;
-   @SerializedName("slideOffset")
    public final SmoothFloat slideOffset = new SmoothFloat(3.0F, 0.0F);
-   @SerializedName("armorAnim")
    private final SmoothFloat armorAnim;
-   @SerializedName("healthAnim")
    private final SmoothFloat healthAnim;
-   @SerializedName("highlightAnim")
    public final SmoothFloat highlightAnim = new SmoothFloat(10.0F, 0.0F);
-   @SerializedName("player")
    public AbstractClientPlayer player;
-   @SerializedName("skinRenderer")
    private final PlayerAvatarRenderer skinRenderer = new PlayerAvatarRenderer();
 
    public TargetHudCard(AbstractClientPlayer player2) {

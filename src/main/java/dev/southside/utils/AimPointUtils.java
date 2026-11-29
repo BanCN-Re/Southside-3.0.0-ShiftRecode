@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import java.util.List;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
@@ -83,17 +82,11 @@ public final class AimPointUtils {
    }
 
    public static final class Inner {
-      @SerializedName("targetYaw")
       public final float targetYaw;
-      @SerializedName("pitch")
       public final float pitch;
-      @SerializedName("point")
       public final Vec3 point;
-      @SerializedName("visible")
       public final boolean visible;
-      @SerializedName("yawDiff")
       public final float yawDiff;
-      @SerializedName("pitchDiff")
       public final float pitchDiff;
 
       public Inner(float f, float f2, Vec3 vec, boolean flag, float f3, float f4) {

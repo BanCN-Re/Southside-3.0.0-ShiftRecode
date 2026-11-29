@@ -1,15 +1,12 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.gui.CustomScreen;
 import dev.southside.render.UIMatrixStack;
 import net.minecraft.client.gui.GuiGraphics;
 import org.jetbrains.annotations.NotNull;
 
 public abstract class OneConfigScreen extends CustomScreen implements IPauseControlScreen, IBlurScreen {
-   @SerializedName("useMinecraftScale")
    private final boolean useMinecraftScale;
-   @SerializedName("inputHandler")
    private final InputHandler inputHandler = new InputHandler();
 
    public OneConfigScreen(boolean flag, boolean flag2) {

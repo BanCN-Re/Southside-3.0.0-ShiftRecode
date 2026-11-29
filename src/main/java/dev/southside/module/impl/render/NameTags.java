@@ -1,6 +1,5 @@
 package dev.southside.module.impl.render;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.auth.IrcState;
 import dev.southside.auth.IrcUser;
@@ -40,25 +39,15 @@ public class NameTags extends Module {
    private static final float DEFAULT_FLOAT = -62.5F;
    private static final float DEFAULT_FLOAT_VALUE = 52.5F;
    private static final float DEFAULT_FLOAT_DATA = 7.5F;
-   @SerializedName("style")
    public final ModeValue style = new ModeValue("Style", new String[]{"Classic", "Summer", "Retro", "Simple"}, "Choose nametag style", 2, 0);
-   @SerializedName("distanceScale")
    public final BooleanValue distanceScale = new BooleanValue("Distance Scale", false);
-   @SerializedName("showGodItem")
    public final BooleanValue showGodItem = new BooleanValue("Show GodItem", true);
-   @SerializedName("showMurder")
    public final BooleanValue showMurder = new BooleanValue("Show Murder", true);
-   @SerializedName("hideVanillaName")
    public final BooleanValue hideVanillaName = new BooleanValue("Hide Vanilla Name", true);
-   @SerializedName("hideMe")
    public final BooleanValue hideMe = new BooleanValue("Hide Me", true);
-   @SerializedName("customScale")
    public final BooleanValue customScale = new BooleanValue("Custom Scale", false);
-   @SerializedName("backgroundGlow")
    public final BooleanValue backgroundGlow = new BooleanValue("Background Glow", false);
-   @SerializedName("displayIRC")
    public final BooleanValue displayIRC = new BooleanValue("Display IRC", true);
-   @SerializedName("scale")
    public final NumberValue scale = new NumberValue("Scale", 1.0F, 0.1F, 10.0F, 0.1F);
 
    public NameTags() {

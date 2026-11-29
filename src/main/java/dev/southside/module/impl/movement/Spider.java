@@ -1,6 +1,5 @@
 package dev.southside.module.impl.movement;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.XEvent;
 import dev.southside.module.Category;
@@ -9,9 +8,7 @@ import dev.southside.utils.ModeValue;
 import net.minecraft.util.Mth;
 
 public class Spider extends Module {
-   @SerializedName("mode")
    public final ModeValue mode = new ModeValue("Mode", "Test", "Test");
-   @SerializedName("wallClimbing")
    private boolean wallClimbing;
 
    public Spider() {

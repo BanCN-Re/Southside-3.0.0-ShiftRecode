@@ -1,7 +1,6 @@
 package dev.southside.gui.hud;
 
 import cc.polyfrost.oneconfig.hud.Hud;
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.module.impl.world.Scaffold;
 import dev.southside.module.values.BooleanValue;
@@ -23,21 +22,13 @@ public class ItemHud extends Hud {
    private static final int DEFAULT_INT_DATA = 20;
    private static final int DEFAULT_INT_REF = 27;
    private static final int DEFAULT_INT_PRIMARY = 10;
-   @SerializedName("diamond")
    public final BooleanValue diamond = new BooleanValue("Diamond", true);
-   @SerializedName("emerald")
    public final BooleanValue emerald = new BooleanValue("Emerald", true);
-   @SerializedName("ironIngot")
    public final BooleanValue ironIngot = new BooleanValue("Iron Ingot", true);
-   @SerializedName("goldIngot")
    public final BooleanValue goldIngot = new BooleanValue("Gold Ingot", true);
-   @SerializedName("mushroomStew")
    public final BooleanValue mushroomStew = new BooleanValue("Mushroom Stew", true);
-   @SerializedName("scaffoldBlocks")
    public final BooleanValue scaffoldBlocks = new BooleanValue("Scaffold Blocks", true);
-   @SerializedName("godItems")
    public final BooleanValue godItems = new BooleanValue("God Items", false);
-   @SerializedName("hideZeroCount")
    public final BooleanValue hideZeroCount = new BooleanValue("Hide Zero Count", false);
 
    public ItemHud(float x, float y, float z) {

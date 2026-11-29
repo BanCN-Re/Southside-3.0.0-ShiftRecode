@@ -1,7 +1,6 @@
 package cc.polyfrost.oneconfig.utils.color;
 
 import cc.polyfrost.oneconfig.config.core.OneColor;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.ArgbColorUtils;
 import dev.southside.utils.OneConfigColors;
 import java.awt.Color;
@@ -14,19 +13,12 @@ public class ColorPalette {
    public static final ColorPalette INSTANCE5 = new ColorPalette("Primary Destructive", OneConfigColors.ERROR_700, OneConfigColors.ERROR_600, OneConfigColors.ERROR_600_80);
    public static final ColorPalette INSTANCE6 = new ColorPalette("Secondary Destructive", OneConfigColors.GRAY_500, OneConfigColors.ERROR_800, OneConfigColors.ERROR_800_80);
    public static final ColorPalette INSTANCE7 = new ColorPalette("Tertiary Destructive", OneConfigColors.WHITE_90, OneConfigColors.ERROR_600_80, OneConfigColors.ERROR_600_80);
-   @SerializedName("name")
    private final String name;
-   @SerializedName("colorNormal")
    private final int colorNormal;
-   @SerializedName("colorHovered")
    private final int colorHovered;
-   @SerializedName("colorPressed")
    private final int colorPressed;
-   @SerializedName("colorNormalf")
    private final float[] colorNormalf;
-   @SerializedName("colorHoveredf")
    private final float[] colorHoveredf;
-   @SerializedName("colorPressedf")
    private final float[] colorPressedf;
 
    public ColorPalette(int n, int n2, int n3) {

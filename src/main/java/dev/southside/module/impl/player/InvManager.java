@@ -1,6 +1,5 @@
 package dev.southside.module.impl.player;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -67,80 +66,46 @@ import net.minecraft.world.level.block.StairBlock;
 
 public class InvManager extends Module {
    public static final MillisTimer lastTimeUtil = new MillisTimer();
-   @SerializedName("delay")
    public final NumberValue delay = new NumberValue("Delay", 50.0F, 0.0F, 200.0F, 1.0F);
-   @SerializedName("offhandItems")
    public final ModeValue offhandItems = new ModeValue("Offhand Items", "None", "Golden Apple", "Projectile", "Fishing Rod", "Block", "None");
-   @SerializedName("autoArmor")
    public final BooleanValue autoArmor = new BooleanValue("AutoArmor", true);
-   @SerializedName("inventoryOnly")
    public final BooleanValue inventoryOnly = new BooleanValue("Inventory Only", true);
-   @SerializedName("noMove")
    public final BooleanValue noMove = new BooleanValue("No Move", false);
-   @SerializedName("switchSword")
    public final BooleanValue switchSword = new BooleanValue("Switch Sword", true);
-   @SerializedName("switchBlock")
    public final BooleanValue switchBlock = new BooleanValue("Switch Block", true);
-   @SerializedName("switchPickaxe")
    public final BooleanValue switchPickaxe = new BooleanValue("Switch Pickaxe", true);
-   @SerializedName("switchAxe")
    public final BooleanValue switchAxe = new BooleanValue("Switch Axe", true);
-   @SerializedName("switchBowOrCrossbow")
    public final BooleanValue switchBowOrCrossbow = new BooleanValue("Switch Bow or Crossbow", true);
-   @SerializedName("bowPriority")
    public final ModeValue bowPriority = new ModeValue("Bow Priority", "Crossbow", "Power Bow", "Punch Bow", "Crossbow");
-   @SerializedName("switchWaterBucket")
    public final BooleanValue switchWaterBucket = new BooleanValue("Switch Water Bucket", true);
-   @SerializedName("switchEnderPearl")
    public final BooleanValue switchEnderPearl = new BooleanValue("Switch Ender Pearl", true);
-   @SerializedName("switchFireball")
    public final BooleanValue switchFireball = new BooleanValue("Switch Fireball", true);
-   @SerializedName("switchGoldenApple")
    public final BooleanValue switchGoldenApple = new BooleanValue("Switch Golden Apple", true);
-   @SerializedName("throwItems")
    public final BooleanValue throwItems = new BooleanValue("Throw Items", true);
    public static final BooleanValue BOOLEAN_VALUE = new BooleanValue("Keep Eggs & Snowballs", true);
-   @SerializedName("switchEggsSnowballs")
    public final BooleanValue switchEggsSnowballs = new BooleanValue("Switch Eggs & Snowballs", false);
-   @SerializedName("switchRod")
    public final BooleanValue switchRod = new BooleanValue("Switch Rod", false);
-   @SerializedName("autoDisable")
    public final BooleanValue autoDisable = new BooleanValue("Auto Disable", false);
-   @SerializedName("swordSlot")
    public final NumberValue swordSlot = new NumberValue("Sword Slot", 1.0F, 1.0F, 9.0F, 1.0F);
-   @SerializedName("blockSlot")
    public final NumberValue blockSlot = new NumberValue("Block Slot", 2.0F, 1.0F, 9.0F, 1.0F);
    public static final NumberValue maxBlockSize = new NumberValue("Max Block Size", 256.0F, 64.0F, 1024.0F, 64.0F);
-   @SerializedName("pickaxeSlot")
    public final NumberValue pickaxeSlot = new NumberValue("Pickaxe Slot", 3.0F, 1.0F, 9.0F, 1.0F);
-   @SerializedName("axeSlot")
    public final NumberValue axeSlot = new NumberValue("Axe Slot", 4.0F, 1.0F, 9.0F, 1.0F);
-   @SerializedName("bowSlot")
    public final NumberValue bowSlot = new NumberValue("Bow Slot", 5.0F, 1.0F, 9.0F, 1.0F);
    public static final NumberValue maxArrowSize = new NumberValue("Max Arrow Size", 256.0F, 64.0F, 512.0F, 64.0F);
-   @SerializedName("waterBucketSlot")
    public final NumberValue waterBucketSlot = new NumberValue("Water Bucket Slot", 6.0F, 1.0F, 9.0F, 1.0F);
-   @SerializedName("enderPearlSlot")
    public final NumberValue enderPearlSlot = new NumberValue("Ender Pearl Slot", 7.0F, 1.0F, 9.0F, 1.0F);
-   @SerializedName("fireballSlot")
    public final NumberValue fireballSlot = new NumberValue("Fireball Slot", 8.0F, 1.0F, 9.0F, 1.0F);
-   @SerializedName("goldenAppleSlot")
    public final NumberValue goldenAppleSlot = new NumberValue("Golden Apple Slot", 9.0F, 1.0F, 9.0F, 1.0F);
    public static final NumberValue keepWaterBuckets = new NumberValue("Keep Water Buckets", 1.0F, 0.0F, 5.0F, 1.0F);
    public static final NumberValue keepLavaBuckets = new NumberValue("Keep Lava Buckets", 1.0F, 0.0F, 5.0F, 1.0F);
    public static final NumberValue keepCobweb = new NumberValue("Keep Cobweb", 1.0F, 0.0F, 10.0F, 1.0F);
-   @SerializedName("eggsSnowballsSlot")
    public final NumberValue eggsSnowballsSlot = new NumberValue("Eggs & Snowballs Slot", 9.0F, 1.0F, 9.0F, 1.0F);
    public static final NumberValue NUMBER_VALUE = new NumberValue("Max Eggs & Snowballs Size", 64.0F, 16.0F, 256.0F, 16.0F);
-   @SerializedName("rodSlot")
    public final NumberValue rodSlot = new NumberValue("Rod Slot", 9.0F, 1.0F, 9.0F, 1.0F);
-   @SerializedName("goldenAppleMergePending")
    private boolean goldenAppleMergePending;
-   @SerializedName("usedItemRecently")
    private boolean usedItemRecently;
-   @SerializedName("ticksSinceItemUse")
    private int ticksSinceItemUse;
-   @SerializedName("blockSprintWhileManaging")
    private boolean blockSprintWhileManaging;
    private static final long n = 200L;
 

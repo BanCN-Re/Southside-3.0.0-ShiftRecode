@@ -1,6 +1,5 @@
 package dev.southside.render;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.ScissorHelper;
 import dev.southside.utils.ScissorRect;
 import java.util.ArrayList;
@@ -8,9 +7,7 @@ import java.util.List;
 import org.lwjgl.nanovg.NanoVG;
 
 public class ScissorHelperImpl implements ScissorHelper {
-   @SerializedName("previousScissors")
    private final List<List<ScissorRect>> previousScissors = new ArrayList<>();
-   @SerializedName("scissors")
    private List<ScissorRect> scissors = new ArrayList<>();
 
    @Override

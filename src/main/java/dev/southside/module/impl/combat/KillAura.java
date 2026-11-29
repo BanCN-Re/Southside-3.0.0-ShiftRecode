@@ -1,7 +1,6 @@
 package dev.southside.module.impl.combat;
 
 import cc.polyfrost.oneconfig.config.core.OneColor;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.CameraEvent;
@@ -52,65 +51,38 @@ import net.minecraft.world.phys.AABB;
 public class KillAura extends Module {
    private static final int DEFAULT_INT = 20;
    private static KillAura INSTANCE;
-   @SerializedName("range")
    public NumberValue range = new NumberValue("Range", 3.0, 3.0, 8.0, 0.01);
-   @SerializedName("searchRangeOffset")
    public NumberValue searchRangeOffset = new NumberValue("Discover Offset", 1.0, 1.0, 3.0, 0.01);
-   @SerializedName("minCps")
    public NumberValue minCps = new NumberValue("Min CPS", 8, 0, 20, 1);
-   @SerializedName("maxCps")
    public NumberValue maxCps = new NumberValue("Max CPS", 10, 0, 20, 1);
-   @SerializedName("targetMode")
    public ModeValue targetMode = new ModeValue("Target Mode", "Switch", "Switch", "Single", "Multi");
-   @SerializedName("switchDelay")
    public NumberValue switchDelay = new NumberValue("Switch delay", 500.0, 0.0, 1000.0, 10.0);
-   @SerializedName("rotationMode")
    public ModeValue rotationMode = new ModeValue("Rotation Mode", "Normal", "Normal", "Legit", "Better", "Smart", "None");
-   @SerializedName("targetPriority")
    public ModeValue targetPriority = new ModeValue("Sorted by", "Closest Distance", "Closest Distance", "Lowest Armor", "Lowest Health");
-   @SerializedName("quantizeRotation")
    public BooleanValue quantizeRotation = new BooleanValue("Fix Rotation", true);
-   @SerializedName("useAttackCooldown")
    public BooleanValue useAttackCooldown = new BooleanValue("Attack Cooldown", false);
-   @SerializedName("waitForRod")
    public BooleanValue waitForRod = new BooleanValue("Check Auto FishRod", true);
-   @SerializedName("raycast")
    public BooleanValue raycast = new BooleanValue("RayCast", true);
-   @SerializedName("requireRaycastForRotation")
    public BooleanValue requireRaycastForRotation = new BooleanValue("Rotation Only RayCast", true);
-   @SerializedName("rotationNoise")
    public BooleanValue rotationNoise = new BooleanValue("Noise", false);
    public static final BooleanValue keepSprint = new BooleanValue("Keep Sprint", false);
-   @SerializedName("autoDisable")
    public final BooleanValue autoDisable = new BooleanValue("Auto Disable", false);
-   @SerializedName("targetMarker")
    public ModeValue targetMarker = new ModeValue("Mark Mode", "NurikZapen", "NurikZapen", "ThunderHack2", "Box", "None");
-   @SerializedName("blockingAnimation")
    public BooleanValue blockingAnimation = new BooleanValue("Blocking Animation", true);
-   @SerializedName("healthColor")
    public final BooleanValue healthColor = new BooleanValue("Health Color", false);
-   @SerializedName("sideColor")
    public final ColorValue sideColor = new ColorValue("Side Color", true, new OneColor(255, 10, 10, 70));
-   @SerializedName("lineColor")
    public final ColorValue lineColor = new ColorValue("Line Color", true, new OneColor(255, 10, 10, 150));
    public static List<Entity> targets = new ArrayList<>();
    private static final Map<Entity, Rotation> attackableTargets = new HashMap<>();
-   @SerializedName("switchTimer")
    private final NanoTimer switchTimer = new NanoTimer();
    public static final MillisTimer lastTimeUtil = new MillisTimer();
-   @SerializedName("targetRotation")
    private Rotation targetRotation = new Rotation(0.0F, 0.0F);
-   @SerializedName("attackReady")
    private boolean attackReady;
-   @SerializedName("hasTarget")
    private boolean hasTarget;
-   @SerializedName("canKeepSprinting")
    private boolean canKeepSprinting = true;
    public static boolean activeValue;
-   @SerializedName("currentCps")
    private double currentCps;
    public static Entity target;
-   @SerializedName("targetIndex")
    private int targetIndex;
 
    public KillAura() {

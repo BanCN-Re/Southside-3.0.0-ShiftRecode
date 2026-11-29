@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ClientWorldEvent;
 import java.util.ArrayList;
@@ -8,7 +7,6 @@ import java.util.List;
 
 public class AttackTracker implements IMinecraft {
    public static AttackTracker INSTANCE = new AttackTracker();
-   @SerializedName("attackTicks")
    public List<Integer> attackTicks = new ArrayList<>();
    private static final long a = 8681266886865846292L;
 

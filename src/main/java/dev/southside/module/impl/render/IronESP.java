@@ -1,7 +1,6 @@
 package dev.southside.module.impl.render;
 
 import cc.polyfrost.oneconfig.config.core.OneColor;
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.CameraEvent;
@@ -32,19 +31,12 @@ import org.joml.Matrix3x2fStack;
 
 public class IronESP extends Module {
    private static final Set<Block> TARGET_BLOCKS = Set.of(Blocks.IRON_ORE, Blocks.DEEPSLATE_IRON_ORE, Blocks.RAW_IRON_BLOCK, Blocks.IRON_BLOCK);
-   @SerializedName("range")
    public final NumberValue range = new NumberValue("Range", 32, 16, 64, 1);
-   @SerializedName("boxLines")
    public final BooleanValue boxLines = new BooleanValue("Box Lines", true);
-   @SerializedName("boxSides")
    public final BooleanValue boxSides = new BooleanValue("Box Sides", true);
-   @SerializedName("tag")
    public final BooleanValue tag = new BooleanValue("Tag", true);
-   @SerializedName("lineColor")
    public final ColorValue lineColor = new ColorValue("Line Color", new OneColor(255, 255, 255, 200));
-   @SerializedName("sideColor")
    public final ColorValue sideColor = new ColorValue("Side Color", new OneColor(255, 255, 255, 50));
-   @SerializedName("labels")
    private final List<IronESP.Entry> labels = new ArrayList<>();
 
    public IronESP() {

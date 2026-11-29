@@ -1,6 +1,5 @@
 package dev.southside.module.impl.player;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -35,25 +34,15 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.EnderpearlItem;
 
 public class AntiVoid extends Module {
-   @SerializedName("fallDistance")
    public final NumberValue fallDistance = new NumberValue("Fall Distance", 3, 1, 10, 1);
-   @SerializedName("debug")
    public final BooleanValue debug = new BooleanValue("Debug", false);
-   @SerializedName("maxAttemptTimes")
    public final NumberValue maxAttemptTimes = new NumberValue("Max Attempt Times", 1, 2, 5);
-   @SerializedName("currentSearch")
    private AntiVoid.Inner currentSearch;
-   @SerializedName("attemptCount")
    private int attemptCount;
-   @SerializedName("awaitingTeleport")
    private boolean awaitingTeleport;
-   @SerializedName("throwAttempted")
    private boolean throwAttempted;
-   @SerializedName("scaffoldAllowed")
    private boolean scaffoldAllowed;
-   @SerializedName("activatedScaffold")
    private boolean activatedScaffold;
-   @SerializedName("activatedStuck")
    private boolean activatedStuck;
 
    public AntiVoid() {
@@ -289,21 +278,13 @@ public class AntiVoid extends Module {
    private static final class Inner extends Thread {
       private static final long DEFAULT_LONG = 30L;
       private static final float[] DEFAULT_FLOATS = new float[]{-40.0F, -20.0F, 0.0F, 20.0F, 45.0F};
-      @SerializedName("assessor")
       private final ProjectileUtil assessor;
-      @SerializedName("initialYaw")
       private final float initialYaw;
-      @SerializedName("debug")
       private final boolean debug;
-      @SerializedName("cancelled")
       public volatile boolean cancelled;
-      @SerializedName("result")
       public volatile AntiVoid.Entry result;
-      @SerializedName("bestRotation")
       private Rotation bestRotation;
-      @SerializedName("bestScore")
       private double bestScore = -1.0;
-      @SerializedName("evaluationCount")
       private int evaluationCount;
 
       public Inner(ProjectileUtil projectileUtil, float f, boolean flag) {

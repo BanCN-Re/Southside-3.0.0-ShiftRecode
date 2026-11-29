@@ -1,6 +1,5 @@
 package dev.southside.module.impl.player;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ButtonEvent;
@@ -13,19 +12,12 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.Items;
 
 public class KeyPearl extends Module {
-   @SerializedName("keyModes")
    public final ModeValue keyModes = new ModeValue("Key Modes", "Mouse3", "Mouse3", "Mouse4", "Middle");
-   @SerializedName("previousSlot")
    private int previousSlot = -1;
-   @SerializedName("boundMouseButton")
    private int boundMouseButton;
-   @SerializedName("mouseDown")
    private boolean mouseDown;
-   @SerializedName("pearlSelected")
    private boolean pearlSelected;
-   @SerializedName("selectPending")
    private boolean selectPending;
-   @SerializedName("releasePending")
    private boolean releasePending;
    private static final long DEFAULT_LONG_VALUE = 850119872082870281L;
 

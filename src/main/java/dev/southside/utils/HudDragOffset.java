@@ -1,11 +1,7 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public class HudDragOffset {
-   @SerializedName("offsetX")
    private float offsetX;
-   @SerializedName("offsetY")
    private float offsetY;
 
    public HudDragOffset(float x, float y) {

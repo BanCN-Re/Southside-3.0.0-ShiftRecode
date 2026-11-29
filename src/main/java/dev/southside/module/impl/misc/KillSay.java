@@ -1,6 +1,5 @@
 package dev.southside.module.impl.misc;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -43,11 +42,8 @@ public class KillSay extends Module {
       "{name} 四连！天下无敌 你已被 southside 客户端击毙",
       "{name} 五连！诛天灭地 你已被 southside 客户端击毙"
    );
-   @SerializedName("lastAttackTimes")
    private final Map<Integer, Long> lastAttackTimes = new ConcurrentHashMap<>();
-   @SerializedName("random")
    private final Random random = new Random();
-   @SerializedName("killMessages")
    private volatile List<String> killMessages = List.of();
 
    public KillSay() {

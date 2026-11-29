@@ -1,6 +1,5 @@
 package dev.southside.module.impl.player;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.DirectionEvent;
@@ -33,31 +32,18 @@ import dev.southside.utils.NumberValue;
 import dev.southside.utils.InventoryUtils;
 
 public class AutoTool extends Module {
-   @SerializedName("autoWeapon")
    public final BooleanValue autoWeapon = new BooleanValue("AutoWeapon", false);
-   @SerializedName("shieldBreak")
    public final BooleanValue shieldBreak = new BooleanValue("ShieldBreak", false);
-   @SerializedName("maceOnFall")
    public final BooleanValue maceOnFall = new BooleanValue("Mace on Fall", true);
-   @SerializedName("maceFallDistance")
    public final NumberValue maceFallDistance = new NumberValue("Mace Fall Distance", 4, 2, 10, 1);
-   @SerializedName("checkGoldenAxe")
    public final BooleanValue checkGoldenAxe = new BooleanValue("Check Golden Axe", true);
-   @SerializedName("spoofItem")
    public final BooleanValue spoofItem = new BooleanValue("Spoof Item", true);
-   @SerializedName("returnDelay")
    public final NumberValue returnDelay = new NumberValue("Return Delay", 2, 0, 10, 1);
-   @SerializedName("previousSlot")
    private int previousSlot = -1;
-   @SerializedName("currentToolSlot")
    private int currentToolSlot = -1;
-   @SerializedName("returnDelayTicks")
    private int returnDelayTicks;
-   @SerializedName("shieldBreakPerformed")
    private boolean shieldBreakPerformed;
-   @SerializedName("shieldBreakPacketSent")
    private boolean shieldBreakPacketSent;
-   @SerializedName("miningToolSwitched")
    private boolean miningToolSwitched;
 
    public AutoTool() {

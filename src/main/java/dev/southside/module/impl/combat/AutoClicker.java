@@ -1,6 +1,5 @@
 package dev.southside.module.impl.combat;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.CameraEvent;
 import dev.southside.module.Category;
@@ -13,29 +12,17 @@ import dev.southside.utils.NanoTimer;
 import org.apache.commons.lang3.RandomUtils;
 
 public class AutoClicker extends Module {
-   @SerializedName("leftClick")
    public BooleanValue leftClick = new BooleanValue("Left Click", true);
-   @SerializedName("minLeftCps")
    public NumberValue minLeftCps = new NumberValue("Min Left CPS", 8.0, 0.0, 20.0, 1.0);
-   @SerializedName("maxLeftCps")
    public NumberValue maxLeftCps = new NumberValue("Max Left CPS", 10.0, 0.0, 20.0, 1.0);
-   @SerializedName("stopWhileBreaking")
    public BooleanValue stopWhileBreaking = new BooleanValue("Stop While Break", true);
-   @SerializedName("rightClick")
    public BooleanValue rightClick = new BooleanValue("Right Click", true);
-   @SerializedName("minRightCps")
    public NumberValue minRightCps = new NumberValue("Min Right CPS", 8.0, 0.0, 20.0, 1.0);
-   @SerializedName("maxRightCps")
    public NumberValue maxRightCps = new NumberValue("Max Right CPS", 10.0, 0.0, 20.0, 1.0);
-   @SerializedName("onlyBlocks")
    public BooleanValue onlyBlocks = new BooleanValue("Only Blocks", true);
-   @SerializedName("leftClickTimer")
    private final NanoTimer leftClickTimer = new NanoTimer();
-   @SerializedName("rightClickTimer")
    private final NanoTimer rightClickTimer = new NanoTimer();
-   @SerializedName("leftClickDelay")
    private long leftClickDelay;
-   @SerializedName("rightClickDelay")
    private long rightClickDelay;
 
    public AutoClicker() {

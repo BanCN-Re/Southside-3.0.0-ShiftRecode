@@ -1,14 +1,11 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.RenderStageEvent;
 
 public class FrameDelayTask {
-   @SerializedName("runnable")
    private final Runnable runnable;
-   @SerializedName("framesRemaining")
    private int framesRemaining;
 
    @EventTarget

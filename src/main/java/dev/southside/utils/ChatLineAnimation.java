@@ -1,19 +1,11 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public class ChatLineAnimation {
-   @SerializedName("xAnimation")
    public UiAnimation xAnimation;
-   @SerializedName("yAnimation")
    public UiAnimation yAnimation;
-   @SerializedName("alphaAnimation")
    public UiAnimation alphaAnimation;
-   @SerializedName("backgroundWidthAnimation")
    public UiAnimation backgroundWidthAnimation;
-   @SerializedName("backgroundHeightAnimation")
    public UiAnimation backgroundHeightAnimation;
-   @SerializedName("backgroundAlphaAnimation")
    public UiAnimation backgroundAlphaAnimation;
 
    public float getProgress() {

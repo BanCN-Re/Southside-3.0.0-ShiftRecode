@@ -1,7 +1,6 @@
 package cc.polyfrost.oneconfig.internal.renderer;
 
 import cc.polyfrost.oneconfig.renderer.TinyFD;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.render.AssetHelperImpl;
 import dev.southside.render.NanoVGHelperImpl;
 import dev.southside.render.ScissorHelperImpl;
@@ -16,15 +15,10 @@ import org.apache.logging.log4j.Logger;
 public class LwjglManagerImpl implements LwjglManager {
    public static final Logger LOGGER = LogManager.getLogger("OneConfig LWJGL Manager");
    public static final boolean DEFAULT_ENABLED = isValid();
-   @SerializedName("nanoVGHelper")
    private NanoVGHelper nanoVGHelper;
-   @SerializedName("scissorHelper")
    private ScissorHelper scissorHelper;
-   @SerializedName("assetHelper")
    private AssetHelper assetHelper;
-   @SerializedName("fontHelper")
    private FontHelper fontHelper;
-   @SerializedName("tinyFD")
    private TinyFD tinyFD;
 
    public LwjglManagerImpl() {

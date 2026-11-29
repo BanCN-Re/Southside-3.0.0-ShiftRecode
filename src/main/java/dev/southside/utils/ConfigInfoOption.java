@@ -2,11 +2,9 @@ package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.data.InfoType;
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
-import com.google.gson.annotations.SerializedName;
 import java.lang.reflect.Field;
 
 public class ConfigInfoOption extends BasicOption {
-   @SerializedName("type")
    private final InfoType type;
 
    public ConfigInfoOption(Field field, Object obj, String text, String text2, String text3, int n, InfoType infoType) {

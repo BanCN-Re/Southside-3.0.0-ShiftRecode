@@ -1,11 +1,7 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public class SvgAsset {
-   @SerializedName("filePath")
    public final String filePath;
-   @SerializedName("flags")
    public final int flags;
    private static final long a;
 

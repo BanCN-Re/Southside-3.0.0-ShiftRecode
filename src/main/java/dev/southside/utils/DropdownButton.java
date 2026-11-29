@@ -1,26 +1,17 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import com.google.gson.annotations.SerializedName;
 import java.util.LinkedHashMap;
 import java.util.Map.Entry;
 
 public class DropdownButton extends BasicButton {
-   @SerializedName("opts")
    private final LinkedHashMap<String, ColorAnimation> opts;
-   @SerializedName("selected")
    private int selected;
-   @SerializedName("optsWidth")
    private float optsWidth = -1.0F;
-   @SerializedName("rotation")
    private float rotation;
-   @SerializedName("xPadding")
    private final float xPadding;
-   @SerializedName("fontSize")
    private final float fontSize;
-   @SerializedName("anim")
    private EaseOutQuadAnimation anim = null;
-   @SerializedName("inputHandler")
    private InputHandler inputHandler;
 
    public DropdownButton(int n, int n2, int n3, String[] textArray, int n4, ColorPalette palette) {

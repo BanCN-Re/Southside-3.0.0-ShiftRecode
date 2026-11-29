@@ -1,6 +1,5 @@
 package dev.southside.module.impl.combat;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.ClientPlayerEntityEvent;
@@ -22,17 +21,11 @@ import dev.southside.utils.RotationManager;
 import dev.southside.utils.Rotation;
 
 public class KBController extends Module {
-   @SerializedName("horizontalAngle")
    public final NumberValue horizontalAngle = new NumberValue("Horizontal Angle", 0.0, -180.0, 180.0, 1.0);
-   @SerializedName("onlyKnockbackEnchantment")
    public final BooleanValue onlyKnockbackEnchantment = new BooleanValue("Only KB Enchant", false);
-   @SerializedName("target")
    private Entity target;
-   @SerializedName("targetRotation")
    private Rotation targetRotation;
-   @SerializedName("rotationReached")
    private boolean rotationReached;
-   @SerializedName("replayingAttack")
    private boolean replayingAttack;
 
    public KBController() {

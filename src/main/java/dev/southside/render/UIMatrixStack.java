@@ -1,6 +1,5 @@
 package dev.southside.render;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.southside.utils.ModelViewStack;
 import dev.southside.utils.misc.ModelRecord;
@@ -14,7 +13,6 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionfc;
 
 public final class UIMatrixStack {
-   @SerializedName("stack")
    private final Deque<ModelRecord> stack;
    public static final UIMatrixStack INSTANCE = new UIMatrixStack();
 

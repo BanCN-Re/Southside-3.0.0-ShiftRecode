@@ -1,6 +1,5 @@
 package dev.southside.command;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.Lifecycle;
@@ -28,11 +27,8 @@ import org.jetbrains.annotations.NotNull;
 public class CommandManager {
    public static CommandManager INSTANCE;
    public static final CommandManager.Inner INNER = new CommandManager.Inner();
-   @SerializedName("commandDispatcher")
    public final CommandDispatcher<SharedSuggestionProvider> commandDispatcher = new CommandDispatcher();
-   @SerializedName("commandSource")
    public final SharedSuggestionProvider commandSource = new ClientSuggestionProvider(null, IMinecraft.mc, net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS);
-   @SerializedName("commands")
    public final List<Command> commands = new ArrayList<>();
 
    public void performAction(Command command) {
@@ -93,7 +89,6 @@ public class CommandManager {
    }
 
    public static class IteratorImpl implements Iterator<Command> {
-      @SerializedName("iterator")
       private final Iterator<Command> iterator = Southside.INSTANCE.getCommandManager().commands.iterator();
 
       public Command next() {

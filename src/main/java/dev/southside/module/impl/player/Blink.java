@@ -1,6 +1,5 @@
 package dev.southside.module.impl.player;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.TransferOrigin;
 import dev.southside.event.events.ClientWorldEvent;
@@ -41,28 +40,17 @@ import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
 
 public class Blink extends Module {
-   @SerializedName("maxPackets")
    public final NumberValue maxPackets = new NumberValue("Max Packets", 1, 1, 200, 1);
    public static final BooleanValue slowRelease = new BooleanValue("Slow Release", false);
-   @SerializedName("ignoreKeepAlive")
    public final BooleanValue ignoreKeepAlive = new BooleanValue("Ignore KeepAlive", false);
-   @SerializedName("antiAim")
    public final BooleanValue antiAim = new BooleanValue("Anti Aim", true);
-   @SerializedName("arrow")
    public final BooleanValue arrow = new BooleanValue("Arrow", true);
-   @SerializedName("projectile")
    public final BooleanValue projectile = new BooleanValue("Projectile", true);
-   @SerializedName("tnt")
    public final BooleanValue tnt = new BooleanValue("TNT", true);
-   @SerializedName("player")
    public final BooleanValue player = new BooleanValue("Player", true);
-   @SerializedName("packetGroups")
    private final LinkedList<List<Packet<?>>> packetGroups = new LinkedList<>();
-   @SerializedName("positionHistory")
    private final List<Vec3> positionHistory = new ArrayList<>();
-   @SerializedName("fakePlayer")
    private FakePlayerEntity fakePlayer;
-   @SerializedName("bufferedTicks")
    private int bufferedTicks;
 
    public Blink() {

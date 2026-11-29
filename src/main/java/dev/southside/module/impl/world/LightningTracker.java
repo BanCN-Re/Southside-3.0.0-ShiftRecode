@@ -1,7 +1,6 @@
 package dev.southside.module.impl.world;
 
 import cc.polyfrost.oneconfig.utils.Notifications;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DirectionEvent;
 import dev.southside.module.Category;
@@ -17,9 +16,7 @@ import net.minecraft.world.entity.EntityType;
 
 public class LightningTracker extends Module {
    private static final int DEFAULT_INT = 10000;
-   @SerializedName("useAddEntity")
    public final BooleanValue useAddEntity = new BooleanValue("Use AddEntity", false);
-   @SerializedName("useSound")
    public final BooleanValue useSound = new BooleanValue("Use Sound", false);
 
    public LightningTracker() {

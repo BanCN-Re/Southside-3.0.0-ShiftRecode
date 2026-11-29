@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import java.awt.Color;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.PlayerFaceRenderer;
@@ -10,11 +9,8 @@ import org.joml.Matrix3x2fStack;
 public class TargetHudRect {
    private static final float DEFAULT_FLOAT = 160.0F;
    private static final float DEFAULT_FLOAT_VALUE = 40.0F;
-   @SerializedName("offsetAnimation")
    public final SmoothFloat offsetAnimation = new SmoothFloat(3.0F, 0.0F);
-   @SerializedName("healthAnimation")
    public final SmoothFloat healthAnimation = new SmoothFloat(3.0F, 1.0F);
-   @SerializedName("player")
    public AbstractClientPlayer player;
 
    public TargetHudRect(AbstractClientPlayer player2) {

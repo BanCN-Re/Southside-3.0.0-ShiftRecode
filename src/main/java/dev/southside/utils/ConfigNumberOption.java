@@ -2,14 +2,11 @@ package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import cc.polyfrost.oneconfig.gui.elements.text.NumberInputField;
-import com.google.gson.annotations.SerializedName;
 import com.google.gson.internal.LazilyParsedNumber;
 import java.lang.reflect.Field;
 
 public class ConfigNumberOption extends BasicOption implements IFocusableOption {
-   @SerializedName("inputField")
    private final NumberInputField inputField;
-   @SerializedName("size")
    private final int size;
 
    public ConfigNumberOption(Field field, Object obj, String text, String text2, String text3, String text4, float f, float f2, int n, int n2) {

@@ -1,7 +1,6 @@
 package dev.southside.render;
 
 import cc.polyfrost.oneconfig.utils.IOUtils;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.SvgAsset;
 import dev.southside.utils.ImageAsset;
 import dev.southside.utils.AssetHelper;
@@ -20,9 +19,7 @@ import org.lwjgl.system.MemoryUtil;
 
 public final class AssetHelperImpl implements AssetHelper {
    public static final int DEFAULT_INT = 7;
-   @SerializedName("imageHashMap")
    private final Map<String, NanoVGImage> imageHashMap = new HashMap<>();
-   @SerializedName("svgHashMap")
    private final Map<String, NanoVGImage> svgHashMap = new HashMap<>();
 
    @Override

@@ -2,7 +2,6 @@ package cc.polyfrost.oneconfig.internal.gui;
 
 import cc.polyfrost.oneconfig.hud.Hud;
 import cc.polyfrost.oneconfig.libs.universal.UKeyboard;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.gui.CustomScreen;
 import dev.southside.render.UIMatrixStack;
 import dev.southside.utils.AssetHelper;
@@ -31,19 +30,12 @@ import org.jetbrains.annotations.NotNull;
 
 public class HudGui extends CustomScreen implements IPauseControlScreen {
    private static final int DEFAULT_INT = 10;
-   @SerializedName("editingHuds")
    private final HashMap<Hud, HudDragOffset> editingHuds = new HashMap<>();
-   @SerializedName("isDragging")
    private boolean isDragging;
-   @SerializedName("isSelecting")
    private boolean isSelecting;
-   @SerializedName("selectX")
    private float selectX;
-   @SerializedName("selectY")
    private float selectY;
-   @SerializedName("isScaling")
    public boolean isScaling;
-   @SerializedName("superSecretString")
    private String superSecretString = "";
 
    @Override
@@ -456,11 +448,8 @@ public class HudGui extends CustomScreen implements IPauseControlScreen {
    }
 
    private static class Inner extends Hud {
-      @SerializedName("url")
       private final String url;
-      @SerializedName("width")
       private final float width;
-      @SerializedName("height")
       private final float height;
 
       public Inner(String text, float f, float f2) {

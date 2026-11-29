@@ -1,7 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public interface OneConfigPlatform {
    static OneConfigPlatform getInstance() {
       return OneConfigPlatform.Inner.INSTANCE.platform;
@@ -37,17 +35,11 @@ public interface OneConfigPlatform {
 
    class Inner {
       public static OneConfigPlatform.Inner INSTANCE = new OneConfigPlatform.Inner();
-      @SerializedName("platform")
       public OneConfigPlatform platform = new FabricPlatformImpl();
-      @SerializedName("mousePlatform")
       public IMousePlatform mousePlatform = new MousePlatformImpl();
-      @SerializedName("serverPlatform")
       public IServerPlatform serverPlatform = new ServerPlatformImpl();
-      @SerializedName("glPlatform")
       public IGLPlatform glPlatform = new GLPlatformImpl();
-      @SerializedName("guiPlatform")
       public IGuiPlatform guiPlatform = new GuiPlatformImpl();
-      @SerializedName("i18nPlatform")
       public II18nPlatform i18nPlatform = new I18nPlatformImpl();
 
       private Inner() {

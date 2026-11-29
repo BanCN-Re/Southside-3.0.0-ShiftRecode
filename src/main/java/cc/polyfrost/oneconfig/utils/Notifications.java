@@ -1,7 +1,6 @@
 package cc.polyfrost.oneconfig.utils;
 
 import cc.polyfrost.oneconfig.internal.config.Preferences;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.RenderStageEvent;
@@ -27,11 +26,8 @@ import org.jetbrains.annotations.Nullable;
 public final class Notifications {
    public static final Notifications INSTANCE = new Notifications();
    private static final float DEFAULT_FLOAT = 4000.0F;
-   @SerializedName("notifications")
    private final LinkedHashMap<HudNotification, UiAnimation> notifications = new LinkedHashMap<>();
-   @SerializedName("frameDelta")
    private float frameDelta;
-   @SerializedName("welcomeAnimation")
    private UiAnimation welcomeAnimation;
 
    private Notifications() {

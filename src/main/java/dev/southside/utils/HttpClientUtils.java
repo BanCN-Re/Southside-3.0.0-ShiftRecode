@@ -3,7 +3,6 @@ package dev.southside.utils;
 import com.google.gson.ExclusionStrategy;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -65,17 +64,11 @@ public class HttpClientUtils {
    }
 
    public static class Inner2 {
-      @SerializedName("context")
       private final HttpClientContext context = HttpClientContext.create();
-      @SerializedName("cookieStore")
       private final CookieStore cookieStore = new BasicCookieStore();
-      @SerializedName("request")
       private final HttpRequestBase request;
-      @SerializedName("requestConfig")
       private final Builder requestConfig = RequestConfig.custom();
-      @SerializedName("keepAlive")
       private boolean keepAlive = true;
-      @SerializedName("charset")
       private String charset = "UTF-8";
       private static final long DEFAULT_LONG = 4550796460345528320L;
 

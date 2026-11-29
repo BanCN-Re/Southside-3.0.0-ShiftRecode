@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.patch.McAccess;
 import java.util.Iterator;
 import java.util.Map;
@@ -8,9 +7,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.chunk.ChunkAccess;
 
 public class LoadedBlockEntityIterator implements Iterator<BlockEntity> {
-   @SerializedName("chunkIterator")
    public final Iterator<ChunkAccess> chunkIterator = new LoadedChunkIterator(false);
-   @SerializedName("blockEntityIterator")
    public Iterator<BlockEntity> blockEntityIterator;
 
    public LoadedBlockEntityIterator() {

@@ -1,12 +1,9 @@
 package dev.southside.render;
 
-import com.google.gson.annotations.SerializedName;
 import org.lwjgl.opengl.GL45C;
 
 public class ShaderStorageBlock {
-   @SerializedName("program")
    public final ShaderProgram program;
-   @SerializedName("blockIndex")
    public final int blockIndex;
 
    public ShaderStorageBlock(ShaderProgram program2, int n) {

@@ -1,7 +1,6 @@
 package dev.southside.module.impl.misc;
 
 import cc.polyfrost.oneconfig.config.core.OneColor;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.CameraEvent;
@@ -31,45 +30,25 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public class FakeLag extends Module {
-   @SerializedName("startRange")
    public final NumberValue startRange = new NumberValue("StartRange", 6.0, 1.0, 8.0, 0.01);
-   @SerializedName("releaseRange")
    public final NumberValue releaseRange = new NumberValue("ReleaseRange", 6.0, 1.0, 8.0, 0.01);
-   @SerializedName("delay")
    public final NumberValue delay = new NumberValue("Delay", 300, 50, 1000, 10);
-   @SerializedName("renderPos")
    public final BooleanValue renderPos = new BooleanValue("RenderPos", true);
-   @SerializedName("boxColor")
    public final ColorValue boxColor = new ColorValue("Box Color", new OneColor(64, 176, 255, 80));
-   @SerializedName("antiBow")
    public final BooleanValue antiBow = new BooleanValue("AntiBow", false);
-   @SerializedName("antiBowRange")
    public final NumberValue antiBowRange = new NumberValue("AntiBow Range", 30.0, 5.0, 50.0, 1.0);
-   @SerializedName("hitLog")
    public final BooleanValue hitLog = new BooleanValue("HitLog", false);
-   @SerializedName("progressBar")
    public final BooleanValue progressBar = new BooleanValue("ProgressBar", true);
-   @SerializedName("inputTimer")
    private final MillisTimer inputTimer = new MillisTimer();
-   @SerializedName("lagTimer")
    private final MillisTimer lagTimer = new MillisTimer();
-   @SerializedName("heldLagActive")
    private boolean heldLagActive;
-   @SerializedName("blinkLagActive")
    private boolean blinkLagActive;
-   @SerializedName("blinkPosition")
    private Vec3 blinkPosition;
-   @SerializedName("startHealth")
    private float startHealth = -1.0F;
-   @SerializedName("lastArrowOwner")
    private Entity lastArrowOwner;
-   @SerializedName("previousPathPoint")
    private Vec3 previousPathPoint;
-   @SerializedName("currentPathPoint")
    private Vec3 currentPathPoint;
-   @SerializedName("lastPathPointTime")
    private long lastPathPointTime;
-   @SerializedName("progressBarHandle")
    private ProgressBarOverlay.Inner progressBarHandle;
 
    public FakeLag() {

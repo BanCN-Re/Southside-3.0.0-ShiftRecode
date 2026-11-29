@@ -1,6 +1,5 @@
 package dev.southside.module.impl.misc;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DirectionEvent;
 import dev.southside.event.events.PlayerEntityEvent;
@@ -17,13 +16,9 @@ import net.minecraft.network.protocol.game.ClientboundSystemChatPacket;
 public class MatchingBypass extends Module {
    private static final Pattern pattern = Pattern.compile("\\(\\s*(\\d+)\\s*/\\s*(\\d+)\\s*\\)");
    private static final long DEFAULT_LONG_VALUE = 5000L;
-   @SerializedName("currentGameCount")
    private int currentGameCount = -1;
-   @SerializedName("maxGameCount")
    private int maxGameCount = -1;
-   @SerializedName("joinMessageTime")
    private long joinMessageTime = -1L;
-   @SerializedName("pendingBypass")
    private boolean pendingBypass;
    private static final long DEFAULT_LONG_DATA = -719822951007911929L;
 

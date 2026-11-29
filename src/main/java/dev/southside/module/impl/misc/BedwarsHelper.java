@@ -1,6 +1,5 @@
 package dev.southside.module.impl.misc;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.ClientWorldEvent;
@@ -31,15 +30,10 @@ import net.minecraft.world.phys.Vec3;
 public class BedwarsHelper extends Module {
    private static final int DEFAULT_INT = 3;
    private static final double DEFAULT_DOUBLE = 16.0;
-   @SerializedName("debug")
    public final BooleanValue debug = new BooleanValue("Debug", false);
-   @SerializedName("autoINC")
    public final BooleanValue autoINC = new BooleanValue("AutoINC", false);
-   @SerializedName("antiBreakBed")
    public final BooleanValue antiBreakBed = new BooleanValue("AntiBreakBed", false);
-   @SerializedName("reportedIntruders")
    private final Set<String> reportedIntruders = new HashSet<>();
-   @SerializedName("reportedBedBreakers")
    private final Set<String> reportedBedBreakers = new HashSet<>();
 
    public BedwarsHelper() {

@@ -1,11 +1,7 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public class InterpolatedFloat {
-   @SerializedName("value")
    private float value;
-   @SerializedName("previousValue")
    private float previousValue;
    private static FrameTickAccumulator frameTickAccumulator;
 

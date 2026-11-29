@@ -1,6 +1,5 @@
 package dev.southside.command.impl;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.southside.command.Command;
@@ -8,7 +7,6 @@ import dev.southside.utils.FakePlayerEntity;
 import net.minecraft.commands.SharedSuggestionProvider;
 
 public class FakePlayerCommand extends Command {
-   @SerializedName("fakePlayer")
    private FakePlayerEntity fakePlayer;
 
    @Override

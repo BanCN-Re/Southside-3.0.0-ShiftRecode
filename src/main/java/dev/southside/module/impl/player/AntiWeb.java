@@ -1,6 +1,5 @@
 package dev.southside.module.impl.player;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.StateEvent;
@@ -15,11 +14,8 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 
 public class AntiWeb extends Module {
-   @SerializedName("recycleTick")
    public final NumberValue recycleTick = new NumberValue("Recycle Tick", 10, 5, 20, 1);
-   @SerializedName("waterPlacement")
    private BlockPos waterPlacement;
-   @SerializedName("recycleTicks")
    private int recycleTicks;
 
    public AntiWeb() {

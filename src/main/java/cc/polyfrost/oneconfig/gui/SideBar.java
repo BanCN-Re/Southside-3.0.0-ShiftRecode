@@ -4,7 +4,6 @@ import cc.polyfrost.oneconfig.gui.pages.CreditsPage;
 import cc.polyfrost.oneconfig.internal.config.Preferences;
 import cc.polyfrost.oneconfig.internal.gui.HudGui;
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.InputHandler;
 import dev.southside.utils.MusicPlayerPage;
 import dev.southside.utils.OneConfigColors;
@@ -22,7 +21,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class SideBar {
-   @SerializedName("buttons")
    private final List<BasicButton> buttons = new ArrayList<BasicButton>() {
       {
          short s = 22098;
@@ -40,19 +38,12 @@ public class SideBar {
          this.add(new BasicButton(s2, 36, "Music", OneConfigSvgs.Inner.MUSIC, null, 0, ColorPalette.INSTANCE4));
       }
    };
-   @SerializedName("hudButton")
    private final BasicButton hudButton = new BasicButton(192, 36, "Edit HUD", OneConfigSvgs.LAYOUT_ALT, null, 0, ColorPalette.INSTANCE4);
-   @SerializedName("closeButton")
    private final BasicButton closeButton = new BasicButton(192, 36, "Close", OneConfigSvgs.X_CLOSE, null, 0, ColorPalette.INSTANCE7);
-   @SerializedName("selected")
    private int selected = 1;
-   @SerializedName("moveAnimation")
    private UiAnimation moveAnimation = null;
-   @SerializedName("sizeAnimation")
    private UiAnimation sizeAnimation = null;
-   @SerializedName("y")
    private int y;
-   @SerializedName("sidebarY")
    private int sidebarY;
 
    public SideBar() {

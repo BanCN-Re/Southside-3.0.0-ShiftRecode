@@ -2,15 +2,11 @@ package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import com.google.gson.annotations.SerializedName;
 import java.lang.reflect.Field;
 
 public class ConfigPageOption extends BasicOption {
-   @SerializedName("page")
    public final GuiPage page;
-   @SerializedName("description")
    public final String description;
-   @SerializedName("backgroundColor")
    private final ColorAnimation backgroundColor = new ColorAnimation(ColorPalette.INSTANCE3);
 
    public ConfigPageOption(Field field, Object obj, String text, String text2, String text3, String text4, OptionPage optionPage) {

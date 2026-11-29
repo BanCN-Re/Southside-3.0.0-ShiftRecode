@@ -1,7 +1,6 @@
 package dev.southside.module.impl.render;
 
 import cc.polyfrost.oneconfig.config.core.OneColor;
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.CameraEvent;
@@ -54,37 +53,21 @@ import org.joml.Vector3d;
 
 public class Trajectories extends Module {
    private static final double DEFAULT_DOUBLE = Math.toRadians(10.0);
-   @SerializedName("otherPlayers")
    public final BooleanValue otherPlayers = new BooleanValue("Other Players", true);
-   @SerializedName("firedProjectiles")
    public final BooleanValue firedProjectiles = new BooleanValue("Fired Projectiles", false);
-   @SerializedName("firedProjectilesOnlyPearl")
    public final BooleanValue firedProjectilesOnlyPearl = new BooleanValue("Fired Projectiles Only Pearl", false);
-   @SerializedName("pearlLandingTag")
    public final BooleanValue pearlLandingTag = new BooleanValue("Pearl Landing Tag", true);
-   @SerializedName("pearlTagScale")
    public final NumberValue pearlTagScale = new NumberValue("Pearl Tag Scale", 0.8, 0.2, 2.0, 0.1);
-   @SerializedName("pearlTagBgAlpha")
    public final NumberValue pearlTagBgAlpha = new NumberValue("Pearl Tag Bg Alpha", 0.25, 0.05, 1.0, 0.05);
-   @SerializedName("accurate")
    public final BooleanValue accurate = new BooleanValue("Accurate", false);
-   @SerializedName("tntTrajectories")
    public final BooleanValue tntTrajectories = new BooleanValue("Tnt", true);
-   @SerializedName("simulationSteps")
    public final NumberValue simulationSteps = new NumberValue("Simulation Steps", 500, 50, 5000, 1);
-   @SerializedName("sideColor")
    public final ColorValue sideColor = new ColorValue("Side Color", true, new OneColor(255, 0, 0, 35));
-   @SerializedName("lineColor")
    public final ColorValue lineColor = new ColorValue("Line Color", true, new OneColor(255, 0, 0, 35));
-   @SerializedName("simulator")
    public final ProjectileSimulator simulator = new ProjectileSimulator();
-   @SerializedName("vectorPool")
    public final ObjectPool<Vector3d> vectorPool = new ObjectPool<>(Vector3d::new);
-   @SerializedName("paths")
    private final List<Trajectories.Inner> paths = new ArrayList<>();
-   @SerializedName("landingMarkers")
    private final List<Trajectories.Entry> landingMarkers = new ArrayList<>();
-   @SerializedName("pearlMarkers")
    private final Map<Integer, Trajectories.Entry> pearlMarkers = new HashMap<>();
 
    public Trajectories() {
@@ -311,13 +294,9 @@ public class Trajectories extends Module {
    }
 
    private final class Inner {
-      @SerializedName("points")
       public final List<Vector3d> points = new ArrayList<>();
-      @SerializedName("impactFace")
       private Vec3[] impactFace;
-      @SerializedName("hitEntity")
       private Entity hitEntity;
-      @SerializedName("impactPosition")
       public Vector3d impactPosition;
 
       public Inner() {

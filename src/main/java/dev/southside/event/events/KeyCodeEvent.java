@@ -1,15 +1,9 @@
 package dev.southside.event.events;
 
-import com.google.gson.annotations.SerializedName;
-
 public class KeyCodeEvent {
-   @SerializedName("keyCode")
    public int keyCode;
-   @SerializedName("scancode")
    public int scancode;
-   @SerializedName("action")
    public int action;
-   @SerializedName("modifiers")
    public int modifiers;
 
    public int getKeyCode() {

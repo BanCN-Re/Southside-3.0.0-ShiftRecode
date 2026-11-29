@@ -1,21 +1,15 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 public final class HeadLookController {
    private static final float DEFAULT_FLOAT = 0.65F;
    private static final float DEFAULT_FLOAT_VALUE = 0.35F;
-   @SerializedName("inversePose")
    private final Matrix4f inversePose = new Matrix4f();
-   @SerializedName("head")
    private final Vector3f head = new Vector3f();
-   @SerializedName("direction")
    private final Vector3f direction = new Vector3f();
-   @SerializedName("yaw")
    private float yaw;
-   @SerializedName("pitch")
    private float pitch;
 
    public void performAction(Matrix4f matrix, float f, float f2, float f3, float f4) {

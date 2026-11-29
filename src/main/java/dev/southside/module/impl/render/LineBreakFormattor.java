@@ -1,6 +1,5 @@
 package dev.southside.module.impl.render;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
@@ -107,13 +106,9 @@ public class LineBreakFormattor extends Module {
    }
 
    private static final class Class5224Impl implements FormattedCharSink {
-      @SerializedName("lines")
       private final List<FormattedCharSequence> lines = new ArrayList<>();
-      @SerializedName("currentLine")
       private final List<LineBreakFormattor.Entry2> currentLine = new ArrayList<>();
-      @SerializedName("pendingBackslash")
       private LineBreakFormattor.Entry2 pendingBackslash;
-      @SerializedName("hasLineBreak")
       private boolean hasLineBreak;
 
       public Class5224Impl() {

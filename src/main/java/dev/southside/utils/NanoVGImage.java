@@ -1,13 +1,8 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public class NanoVGImage {
-   @SerializedName("image")
    private final int image;
-   @SerializedName("width")
    private final int width;
-   @SerializedName("height")
    private final int height;
 
    public NanoVGImage(int n, int n2, int n3) {

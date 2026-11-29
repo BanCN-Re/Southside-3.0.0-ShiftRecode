@@ -1,13 +1,8 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public class MutableVec3d {
-   @SerializedName("x")
    public double x;
-   @SerializedName("y")
    public double y;
-   @SerializedName("z")
    public double z;
 
    public double getX() {

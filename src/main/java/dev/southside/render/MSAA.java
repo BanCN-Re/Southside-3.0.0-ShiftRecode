@@ -1,6 +1,5 @@
 package dev.southside.render;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -17,19 +16,12 @@ public class MSAA {
    public static final int DEFAULT_INT = GL30.glGetInteger(36183);
    private static final Map<Integer, MSAA> INSTANCES = new HashMap<>();
    private static final List<MSAA> ACTIVE_INSTANCES = new ArrayList<>();
-   @SerializedName("samples")
    public final int samples;
-   @SerializedName("width")
    public int width = -1;
-   @SerializedName("height")
    public int height = -1;
-   @SerializedName("frameBufferId")
    public int frameBufferId = -1;
-   @SerializedName("colorRenderbuffer")
    public int colorRenderbuffer = -1;
-   @SerializedName("depthRenderbuffer")
    public int depthRenderbuffer = -1;
-   @SerializedName("active")
    public boolean active;
 
    public static boolean framebufferInUse() {

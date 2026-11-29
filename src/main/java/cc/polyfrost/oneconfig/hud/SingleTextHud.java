@@ -1,7 +1,6 @@
 package cc.polyfrost.oneconfig.hud;
 
 import cc.polyfrost.oneconfig.config.core.OneColor;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.render.UIMatrixStack;
 import dev.southside.utils.ColorValue;
@@ -12,13 +11,9 @@ import java.util.List;
 import net.minecraft.client.gui.GuiGraphics;
 
 public abstract class SingleTextHud extends TextHud {
-   @SerializedName("brackets")
    public BooleanValue brackets = new BooleanValue("Brackets", false);
-   @SerializedName("bracketsColor")
    public ColorValue bracketsColor = new ColorValue("Brackets Color", new OneColor(-1));
-   @SerializedName("title")
    public StringValue title = new StringValue("Title", "", false, false, "", 1, "");
-   @SerializedName("titleLocation")
    protected ModeValue titleLocation = new ModeValue("Title Location", new String[]{"Left", "Right"}, "", 1, 0);
    private static final long DEFAULT_LONG_VALUE = -1997452537610895240L;
 

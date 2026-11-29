@@ -1,9 +1,6 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public abstract class CancellableEvent implements ICancellable {
-   @SerializedName("cancelled")
    public boolean cancelled;
 
    @Override

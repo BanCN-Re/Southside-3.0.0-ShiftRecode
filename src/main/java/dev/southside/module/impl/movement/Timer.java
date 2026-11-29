@@ -1,6 +1,5 @@
 package dev.southside.module.impl.movement;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -14,17 +13,11 @@ import dev.southside.utils.NumberValue;
 import org.lwjgl.glfw.GLFW;
 
 public class Timer extends Module {
-   @SerializedName("timerSpeed")
    public final NumberValue timerSpeed = new NumberValue("Timer Speed", 1.6F, 1.0F, 5.0F, 0.1F);
-   @SerializedName("ticks")
    public final NumberValue ticks = new NumberValue("Ticks", 8, 1, 20, 1);
-   @SerializedName("showText")
    public final BooleanValue showText = new BooleanValue("ProgressBar", true);
-   @SerializedName("autoHide")
    public final BooleanValue autoHide = new BooleanValue("Auto Hide", false);
-   @SerializedName("balance")
    private float balance;
-   @SerializedName("progressHandle")
    private ProgressBarOverlay.Inner progressHandle;
 
    private void performActionAlt() {

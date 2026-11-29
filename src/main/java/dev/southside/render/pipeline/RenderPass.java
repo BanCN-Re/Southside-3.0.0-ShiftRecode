@@ -1,6 +1,5 @@
 package dev.southside.render.pipeline;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -18,35 +17,27 @@ import java.nio.FloatBuffer;
 import net.minecraft.client.Camera;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
+import org.lwjgl.opengl.GL15C;
+import org.lwjgl.opengl.GL20C;
+import org.lwjgl.opengl.GL30C;
+import org.lwjgl.opengl.GL31C;
+import org.lwjgl.opengl.GL32C;
 import org.lwjgl.opengl.GL45C;
 import org.lwjgl.system.MemoryUtil;
 
 public class RenderPass {
-   @SerializedName("vertexBufferId")
    public final int vertexBufferId;
-   @SerializedName("indexBufferId")
    public final int indexBufferId;
-   @SerializedName("vaoId")
    public final int vaoId;
-   @SerializedName("vertexData")
    public ByteBuffer vertexData;
-   @SerializedName("indexData")
    public ByteBuffer indexData;
-   @SerializedName("vertexFormat")
    public final VertexFormat vertexFormat;
-   @SerializedName("drawMode")
    public final Mode drawMode;
-   @SerializedName("shader")
    public ShaderProgram shader;
-   @SerializedName("modelViewMatrix")
    public Matrix4f modelViewMatrix;
-   @SerializedName("framebuffer")
    public RenderTarget framebuffer;
-   @SerializedName("projectionMatrix")
    public Matrix4f projectionMatrix;
-   @SerializedName("skipUniformSetup")
    public boolean skipUniformSetup;
-   @SerializedName("modelViewBuffer")
    public FloatBuffer modelViewBuffer;
    public static FloatBuffer modelView;
    public static FloatBuffer proj;
@@ -54,25 +45,26 @@ public class RenderPass {
 
    public RenderPass(VertexFormat vertexFormat2, Mode drawMode2) {
       super();
-      short s = 12715;
-      long l = 2041317627712068703L;
       this.vertexFormat = vertexFormat2;
       this.drawMode = drawMode2;
       this.vertexBufferId = GlStateManager._glGenBuffers();
       this.indexBufferId = GlStateManager._glGenBuffers();
       this.vaoId = GlStateManager._glGenVertexArrays();
-      int n = GL45C.glGetInteger(34965);
-      s = 17386;
-      GlStateManager._glBindVertexArray(this.vaoId);
-      l = 7404790562159734294L;
-      GlStateManager._glBindBuffer(34962, this.vertexBufferId);
-      GlStateManager._glBindBuffer(34963, this.indexBufferId);
-      s = 17386;
-      GlHelper.setupVertexAttributes(vertexFormat2);
-      l = 7404790562159734294L;
-      GlStateManager._glBindBuffer(34962, 0);
-      GlStateManager._glBindBuffer(34963, n);
-      GlStateManager._glBindVertexArray(0);
+      int prevVao = GL45C.glGetInteger(GL30C.GL_VERTEX_ARRAY_BINDING);
+      int prevVbo = GL45C.glGetInteger(GL15C.GL_ARRAY_BUFFER_BINDING);
+      int prevEbo = prevVao != 0 ? GL45C.glGetInteger(GL15C.GL_ELEMENT_ARRAY_BUFFER_BINDING) : 0;
+      try {
+         GlStateManager._glBindVertexArray(this.vaoId);
+         GlStateManager._glBindBuffer(34962, this.vertexBufferId);
+         GlStateManager._glBindBuffer(34963, this.indexBufferId);
+         GlHelper.setupVertexAttributes(vertexFormat2);
+      } finally {
+         GlStateManager._glBindVertexArray(prevVao);
+         GlStateManager._glBindBuffer(34962, prevVbo);
+         if (prevVao != 0) {
+            GlStateManager._glBindBuffer(34963, prevEbo);
+         }
+      }
    }
 
    public void setShader(ShaderProgram program) {
@@ -112,14 +104,27 @@ public class RenderPass {
    }
 
    public void onKeyTyped(int n) {
-      if (this.shader != null) {
-         int n2 = GL45C.glGetInteger(34229);
-         int n3 = GL45C.glGetInteger(34965);
+      if (this.shader == null || n <= 0 || this.vertexData == null || this.indexData == null) {
+         return;
+      }
+
+      int prevProgram = GL45C.glGetInteger(GL20C.GL_CURRENT_PROGRAM);
+      int prevVao = GL45C.glGetInteger(GL30C.GL_VERTEX_ARRAY_BINDING);
+      int prevVbo = GL45C.glGetInteger(GL15C.GL_ARRAY_BUFFER_BINDING);
+      int prevEbo = prevVao != 0 ? GL45C.glGetInteger(GL15C.GL_ELEMENT_ARRAY_BUFFER_BINDING) : 0;
+      boolean useUbo = this.shader.isValid();
+      int prevUboBinding = useUbo ? GL45C.glGetInteger(GL31C.GL_UNIFORM_BUFFER_BINDING) : 0;
+      int prevUboSlot0 = useUbo ? GL45C.glGetIntegeri(GL31C.GL_UNIFORM_BUFFER_BINDING, 0) : 0;
+      long prevUboSlot0Start = useUbo && prevUboSlot0 != 0 ? GL45C.glGetInteger64i(GL32C.GL_UNIFORM_BUFFER_START, 0) : 0L;
+      long prevUboSlot0Size = useUbo && prevUboSlot0 != 0 ? GL45C.glGetInteger64i(GL32C.GL_UNIFORM_BUFFER_SIZE, 0) : 0L;
+
+      try {
          this.performAction(this.vertexData);
-         this.performAction(this.indexData, n3);
+         GlStateManager._glBindVertexArray(this.vaoId);
+         this.performAction(this.indexData, this.indexBufferId);
          this.shader.bind();
          if (!this.skipUniformSetup) {
-            if (!this.shader.isValid()) {
+            if (!useUbo) {
                ShaderUniform uniform = this.shader.getUniform("ProjMat");
                Matrix4f matrix = this.projectionMatrix != null ? this.projectionMatrix : ProjectionUtils.getProjectionMatrix();
                uniform.performAction(matrix);
@@ -146,18 +151,34 @@ public class RenderPass {
          }
 
          this.shader.performAction();
-         short s = 23074;
-         GlStateManager._glBindVertexArray(this.vaoId);
-         long l = 5294072642323560401L;
          GlStateManager._glBindBuffer(34962, this.vertexBufferId);
          GlStateManager._glBindBuffer(34963, this.indexBufferId);
          GlStateManager._drawElements(com.mojang.blaze3d.opengl.GlConst.toGl(this.drawMode), n, 5125, 0L);
-         s = 7125;
-         GlStateManager._glBindVertexArray(n2);
-         l = 3940495518191023655L;
-         GlStateManager._glBindBuffer(34963, n3);
-         GlStateManager._glBindBuffer(34962, 0);
+      } finally {
+         if (useUbo) {
+            if (prevUboSlot0 != 0) {
+               if (prevUboSlot0Size > 0L) {
+                  GL45C.glBindBufferRange(GL31C.GL_UNIFORM_BUFFER, 0, prevUboSlot0, prevUboSlot0Start, prevUboSlot0Size);
+               } else {
+                  GL45C.glBindBufferBase(GL31C.GL_UNIFORM_BUFFER, 0, prevUboSlot0);
+               }
+            } else {
+               GL45C.glBindBufferBase(GL31C.GL_UNIFORM_BUFFER, 0, 0);
+            }
+
+            GL45C.glBindBuffer(GL31C.GL_UNIFORM_BUFFER, prevUboBinding);
+         }
+
+         GlStateManager._glBindVertexArray(prevVao);
+         if (prevVao != 0) {
+            GlStateManager._glBindBuffer(34963, prevEbo);
+         }
+
+         GlStateManager._glBindBuffer(34962, prevVbo);
          this.shader.unbind();
+         if (GL45C.glGetInteger(GL20C.GL_CURRENT_PROGRAM) != prevProgram) {
+            GlStateManager._glUseProgram(prevProgram);
+         }
       }
    }
 

@@ -1,16 +1,11 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import net.minecraft.world.phys.Vec3;
 
 public final class Rotation {
-   @SerializedName("yaw")
    public float yaw;
-   @SerializedName("pitch")
    public float pitch;
-   @SerializedName("targetPosition")
    public Vec3 targetPosition;
-   @SerializedName("sourcePosition")
    public Vec3 sourcePosition;
 
    public void setProgress(float f) {

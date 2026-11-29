@@ -1,21 +1,14 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.hud.Hud;
-import com.google.gson.annotations.SerializedName;
 import org.jetbrains.annotations.Nullable;
 
 public class HudPosition {
-   @SerializedName("anchor")
    public HudPosition.Mode anchor;
-   @SerializedName("x")
    public float x;
-   @SerializedName("y")
    public float y;
-   @SerializedName("width")
    private float width;
-   @SerializedName("height")
    private float height;
-   @SerializedName("hud")
    @Nullable
    private Hud hud;
 
@@ -171,28 +164,17 @@ public class HudPosition {
    }
 
    public enum Mode {
-      @SerializedName("0")
       TOP_LEFT(0.0F, 0.0F),
-      @SerializedName("1")
       TOP_CENTER(0.5F, 0.0F),
-      @SerializedName("2")
       TOP_RIGHT(1.0F, 0.0F),
-      @SerializedName("3")
       MIDDLE_LEFT(0.0F, 0.5F),
-      @SerializedName("4")
       MIDDLE_CENTER(0.5F, 0.5F),
-      @SerializedName("5")
       MIDDLE_RIGHT(1.0F, 0.5F),
-      @SerializedName("6")
       BOTTOM_LEFT(0.0F, 1.0F),
-      @SerializedName("7")
       BOTTOM_CENTER(0.5F, 1.0F),
-      @SerializedName("8")
       BOTTOM_RIGHT(1.0F, 1.0F);
 
-      @SerializedName("x")
       public final float x;
-      @SerializedName("y")
       public final float y;
 
       Mode(float x2, float y2) {

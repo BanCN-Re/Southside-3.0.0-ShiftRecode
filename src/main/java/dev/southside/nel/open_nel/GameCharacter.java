@@ -4,7 +4,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonNull;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.module.Module;
 import java.io.BufferedReader;
@@ -13,9 +12,7 @@ import java.io.FileReader;
 import java.io.IOException;
 
 public class GameCharacter {
-   @SerializedName("name")
    public final String name;
-   @SerializedName("file")
    public final File file;
    public static String label;
 

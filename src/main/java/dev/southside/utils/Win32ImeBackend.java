@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import com.sun.jna.Memory;
 import com.sun.jna.Native;
 import com.sun.jna.Pointer;
@@ -37,37 +36,21 @@ public final class Win32ImeBackend implements AutoCloseable {
    private static final int DEFAULT_INT_D = 2048;
    private static final ULONG_PTR ulong_ptr = new ULONG_PTR(1397967181L);
    private static final LRESULT lresult = new LRESULT(0L);
-   @SerializedName("manager")
    private final ImeOverlayManager manager;
-   @SerializedName("window")
    private final HWND window;
-   @SerializedName("imm")
    private final Win32ImeBackend.StdCallLibraryImpl3 imm = (Win32ImeBackend.StdCallLibraryImpl3)Native.load("imm32", Win32ImeBackend.StdCallLibraryImpl3.class);
-   @SerializedName("controls")
    private final Win32ImeBackend.StdCallLibraryImpl controls = (Win32ImeBackend.StdCallLibraryImpl)Native.load("comctl32", Win32ImeBackend.StdCallLibraryImpl.class);
-   @SerializedName("user")
    private final Win32ImeBackend.StdCallLibraryImpl2 user = (Win32ImeBackend.StdCallLibraryImpl2)Native.load("user32", Win32ImeBackend.StdCallLibraryImpl2.class);
-   @SerializedName("callback")
    private final Win32ImeBackend.StdCallCallbackImpl callback = this::getLresult;
-   @SerializedName("originalContext")
    private final Pointer originalContext;
-   @SerializedName("inputContext")
    private final Pointer inputContext;
-   @SerializedName("ownsContext")
    private final boolean ownsContext;
-   @SerializedName("installed")
    private boolean installed;
-   @SerializedName("managed")
    private boolean managed;
-   @SerializedName("textInputEnabled")
    private boolean textInputEnabled;
-   @SerializedName("composing")
    private boolean composing;
-   @SerializedName("suppressEnter")
    private boolean suppressEnter;
-   @SerializedName("suppressEscape")
    private boolean suppressEscape;
-   @SerializedName("failed")
    private boolean failed;
 
    public Win32ImeBackend(long l, ImeOverlayManager imeOverlayManager) {
@@ -319,43 +302,30 @@ public final class Win32ImeBackend implements AutoCloseable {
 
    @FieldOrder({"left", "top", "right", "bottom"})
    public static class Inner extends Structure {
-      @SerializedName("left")
       public int left;
-      @SerializedName("top")
       public int top;
-      @SerializedName("right")
       public int right;
-      @SerializedName("bottom")
       public int bottom;
    }
 
    @FieldOrder({"x", "y"})
    public static class Inner2 extends Structure {
-      @SerializedName("x")
       public int x;
-      @SerializedName("y")
       public int y;
    }
 
    @FieldOrder({"style", "position", "area"})
    public static class Inner3 extends Structure {
-      @SerializedName("style")
       public int style;
-      @SerializedName("position")
       public Win32ImeBackend.Inner2 position = new Win32ImeBackend.Inner2();
-      @SerializedName("area")
       public Win32ImeBackend.Inner area = new Win32ImeBackend.Inner();
    }
 
    @FieldOrder({"index", "style", "position", "area"})
    public static class Inner4 extends Structure {
-      @SerializedName("index")
       public int index;
-      @SerializedName("style")
       public int style;
-      @SerializedName("position")
       public Win32ImeBackend.Inner2 position = new Win32ImeBackend.Inner2();
-      @SerializedName("area")
       public Win32ImeBackend.Inner area = new Win32ImeBackend.Inner();
    }
 

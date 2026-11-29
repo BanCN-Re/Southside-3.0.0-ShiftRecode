@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.impl.world.sca.Line;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -11,9 +10,7 @@ import net.minecraft.world.phys.Vec3;
 
 public class BlockLineTracker {
    public static final int DEFAULT_INT;
-   @SerializedName("recentPositions")
    public final Deque<BlockPos> recentPositions = new ArrayDeque<>(4);
-   @SerializedName("lastTargetPos")
    public BlockPos lastTargetPos = null;
 
    public void updateBlock(BlockPos pos) {

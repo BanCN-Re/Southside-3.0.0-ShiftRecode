@@ -1,6 +1,5 @@
 package dev.southside.module.impl.render;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.ClientWorldEvent;
@@ -26,13 +25,9 @@ import net.minecraft.world.phys.Vec3;
 public class KillEffect extends Module {
    private static final long DEFAULT_LONG_VALUE = 15000L;
    private static final long DEFAULT_LONG_DATA = 5000L;
-   @SerializedName("all")
    public final BooleanValue all = new BooleanValue("All", false);
-   @SerializedName("mobs")
    public final BooleanValue mobs = new BooleanValue("Mobs", false);
-   @SerializedName("attackedTimestamps")
    private final ConcurrentMap<Integer, Long> attackedTimestamps = new ConcurrentHashMap<>();
-   @SerializedName("lightningTimestamps")
    private final ConcurrentMap<Integer, Long> lightningTimestamps = new ConcurrentHashMap<>();
 
    public KillEffect() {

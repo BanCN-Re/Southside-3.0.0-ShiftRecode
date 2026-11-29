@@ -1,7 +1,6 @@
 package dev.southside.manager;
 
 import com.google.gson.JsonObject;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.module.Module;
 import dev.southside.nel.open_nel.GameCharacter;
@@ -18,7 +17,6 @@ import java.util.stream.Stream;
 public class ConfigManager {
    private static final String DEFAULT_TEXT = ".json";
    public static final File file = Southside.FOLDER.toPath().resolve("configs").toFile();
-   @SerializedName("configs")
    public final List<GameCharacter> configs = new ArrayList<>();
 
    public ConfigManager() {

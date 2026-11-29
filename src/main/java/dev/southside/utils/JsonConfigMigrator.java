@@ -5,7 +5,6 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonPrimitive;
-import com.google.gson.annotations.SerializedName;
 import java.io.File;
 import java.io.FileReader;
 import java.lang.reflect.Field;
@@ -15,9 +14,7 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class JsonConfigMigrator implements IConfigMigrator {
-   @SerializedName("object")
    protected JsonObject object;
-   @SerializedName("values")
    protected HashMap<String, Object> values = null;
 
    private Object resolveValue(JsonPrimitive primitive) {

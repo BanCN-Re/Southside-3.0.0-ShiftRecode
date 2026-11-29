@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.misc.NotesRecord;
 import java.io.BufferedInputStream;
 import java.io.IOException;
@@ -123,11 +122,8 @@ public final class NbsSongParser {
    }
 
    private static final class Inner {
-      @SerializedName("input")
       private final InputStream input;
-      @SerializedName("byteLimit")
       private final long byteLimit;
-      @SerializedName("bytesRead")
       private long bytesRead;
 
       public Inner(InputStream in, long l) {

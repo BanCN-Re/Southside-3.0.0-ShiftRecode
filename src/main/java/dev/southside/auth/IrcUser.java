@@ -1,15 +1,11 @@
 package dev.southside.auth;
 
-import com.google.gson.annotations.SerializedName;
 import java.util.List;
 import java.util.Objects;
 
 public class IrcUser {
-   @SerializedName("username")
    private String username;
-   @SerializedName("pvp")
    private boolean pvp;
-   @SerializedName("uuids")
    private List<String> uuids;
 
    @Override

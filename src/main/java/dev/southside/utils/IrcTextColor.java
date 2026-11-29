@@ -2,15 +2,12 @@ package dev.southside.utils;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.google.gson.annotations.SerializedName;
 import java.util.Locale;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.TextColor;
 
 public class IrcTextColor {
-   @SerializedName("rgb")
    public final int rgb;
-   @SerializedName("name")
    public final String name;
    private static final long DEFAULT_LONG = -2084964609374027777L;
 

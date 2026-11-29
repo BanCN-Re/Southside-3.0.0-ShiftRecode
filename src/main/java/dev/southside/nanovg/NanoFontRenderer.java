@@ -1,6 +1,5 @@
 package dev.southside.nanovg;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.render.NanoVGContext;
 import dev.southside.utils.FontResourceLoader;
 import java.awt.Color;
@@ -14,11 +13,8 @@ import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.system.MemoryUtil;
 
 public class NanoFontRenderer {
-   @SerializedName("fontKey")
    public final String fontKey;
-   @SerializedName("fontHandle")
    public int fontHandle;
-   @SerializedName("fontSize")
    public float fontSize;
 
    public void applyText(String text, float f, float f2, float f3, Color color) {

@@ -1,15 +1,12 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import java.util.ArrayList;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 public class GuiNotificationManager {
    private static final float DEFAULT_FLOAT = 4000.0F;
    public static final GuiNotificationManager INSTANCE = new GuiNotificationManager();
-   @SerializedName("notifications")
    private final CopyOnWriteArrayList<ToastNotification> notifications = new CopyOnWriteArrayList<>();
-   @SerializedName("toRemove")
    private final ArrayList<ToastNotification> toRemove = new ArrayList<>();
    private static final long DEFAULT_LONG = -2331510601357983734L;
 

@@ -3,17 +3,13 @@ package dev.southside.module.values;
 import cc.polyfrost.oneconfig.config.Config;
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import com.google.gson.JsonObject;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.IOption;
 import java.util.Objects;
 import org.jetbrains.annotations.NotNull;
 
 public abstract class Value<V> implements IOption {
-   @SerializedName("CLIENT_NAME")
    private final String label;
-   @SerializedName("defaultValue")
    private final V defaultValue;
-   @SerializedName("value")
    public V value;
    public transient BasicOption basicOption = null;
 

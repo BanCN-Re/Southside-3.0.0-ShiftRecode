@@ -1,15 +1,12 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.authlib.GameProfile;
 import java.util.UUID;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.world.entity.player.Player;
 
 public class FakePlayerEntity extends RemotePlayer {
-   @SerializedName("spawned")
    public boolean spawned;
-   @SerializedName("targeted")
    public boolean targeted;
 
    public FakePlayerEntity(Player player, String text, float f, boolean flag) {

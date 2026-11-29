@@ -1,6 +1,5 @@
 package dev.southside.module.impl.render;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.platform.NativeImage;
 import dev.southside.Southside;
 import dev.southside.module.Category;
@@ -26,21 +25,13 @@ public class PlayerAppearance extends Module {
    private static final Identifier TEXTURE_ID_VALUE = Identifier.fromNamespaceAndPath(DEFAULT_TEXT, "textures/skin/skin.png");
    private static final Identifier TEXTURE_ID_DATA = getId("cape");
    private static final Identifier TEXTURE_ID_REF = getId("skin");
-   @SerializedName("clientCape")
    public final BooleanValue clientCape = new BooleanValue("Client Cape", true);
-   @SerializedName("playerSkin")
    public final BooleanValue playerSkin = new BooleanValue("Player Skin", true);
-   @SerializedName("dragonWings")
    public final BooleanValue dragonWings = new BooleanValue("Dragon Wings", true);
-   @SerializedName("setCape")
    public final ButtonValue setCape = new ButtonValue("Set Cape", "File Selector", "cnm", 1, this::loadTextureFromDisk);
-   @SerializedName("setSkin")
    public final ButtonValue setSkin = new ButtonValue("Set Skin", "File Selector", "cnm", 1, this::loadTextureFromDiskEx);
-   @SerializedName("capeTexture")
    private Identifier capeTexture;
-   @SerializedName("skinTexture")
    private Identifier skinTexture;
-   @SerializedName("textureGeneration")
    private int textureGeneration;
 
    public PlayerAppearance() {

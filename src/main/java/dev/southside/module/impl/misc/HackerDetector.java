@@ -1,6 +1,5 @@
 package dev.southside.module.impl.misc;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.anticheat.check.impl.ScaffoldBatchCheck;
 import dev.southside.anticheat.player.PlayerData;
@@ -36,29 +35,17 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
 public class HackerDetector extends Module {
-   @SerializedName("log")
    public final BooleanValue log = new BooleanValue("Log", false);
-   @SerializedName("notification")
    public final BooleanValue notification = new BooleanValue("Notification", true);
-   @SerializedName("persist")
    public final BooleanValue persist = new BooleanValue("Persist", false);
-   @SerializedName("flagVL")
    public final NumberValue flagVL = new NumberValue("Flag VL", 10.0, 1.0, 100.0);
-   @SerializedName("fastWebCheck")
    public final BooleanValue fastWebCheck = new BooleanValue("FastWeb Check", true);
-   @SerializedName("blinkCheck")
    public final BooleanValue blinkCheck = new BooleanValue("Blink Check", true);
-   @SerializedName("scaffoldCheck")
    public final BooleanValue scaffoldCheck = new BooleanValue("Scaffold Check", true);
-   @SerializedName("testSelf")
    public final BooleanValue testSelf = new BooleanValue("Test (Self)", false);
-   @SerializedName("violationDecay")
    public final NumberValue violationDecay = new NumberValue("VL Decay/s", 0.5, 0.0, 5.0, 0.1);
-   @SerializedName("profiles")
    private final Map<UUID, PlayerData> profiles = new ConcurrentHashMap<>();
-   @SerializedName("checks")
    private volatile List<IHackerCheck> checks = List.of();
-   @SerializedName("savedViolationLevels")
    private Map<UUID, Float> savedViolationLevels = Map.of();
    private static final long DEFAULT_LONG_VALUE = 1212123973765038090L;
 

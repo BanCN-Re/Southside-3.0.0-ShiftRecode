@@ -1,6 +1,5 @@
 package dev.southside.module.impl.misc;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DirectionEvent;
 import dev.southside.event.events.EntityAddEvent;
@@ -16,9 +15,7 @@ import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
 
 public class AntiStaff extends Module {
    private static final Set<String> stringsSet;
-   @SerializedName("autoHub")
    public final BooleanValue autoHub = new BooleanValue("Auto Hub", false);
-   @SerializedName("hubCommand")
    public final StringValue hubCommand = new StringValue("Hub Command", "返回大厅的命令", false, false, "", 1, "/hub");
 
    public AntiStaff() {

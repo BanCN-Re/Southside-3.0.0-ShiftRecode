@@ -1,6 +1,5 @@
 package dev.southside.module.impl.world;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ClientWorldEvent;
@@ -39,33 +38,19 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 public class ChestAura extends Module {
-   @SerializedName("range")
    public final NumberValue range = new NumberValue("Range", 4.0, 1.0, 8.0, 0.1);
-   @SerializedName("minDelay")
    public final NumberValue minDelay = new NumberValue("Min Delay", 50, 0, 1000, 10);
-   @SerializedName("maxDelay")
    public final NumberValue maxDelay = new NumberValue("Max Delay", 150, 0, 1000, 10);
-   @SerializedName("openStolenChest")
    public final BooleanValue openStolenChest = new BooleanValue("OpenStolenChest", false);
-   @SerializedName("rayCast")
    public final BooleanValue rayCast = new BooleanValue("RayCast", true);
-   @SerializedName("enderChest")
    public final BooleanValue enderChest = new BooleanValue("Ender Chest", false);
-   @SerializedName("noMove")
    public final BooleanValue noMove = new BooleanValue("NoMove", false);
-   @SerializedName("delayTimer")
    private final MillisTimer delayTimer = new MillisTimer();
-   @SerializedName("random")
    private final Random random = new Random();
-   @SerializedName("nextDelay")
    private long nextDelay;
-   @SerializedName("pendingChest")
    private BlockPos pendingChest;
-   @SerializedName("attackCooldownTicks")
    private int attackCooldownTicks;
-   @SerializedName("playerMoving")
    private boolean playerMoving;
-   @SerializedName("lastAimRotation")
    private Rotation lastAimRotation;
 
    public ChestAura() {

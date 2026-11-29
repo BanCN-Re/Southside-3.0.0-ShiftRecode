@@ -1,10 +1,8 @@
 package dev.southside.render;
 
-import com.google.gson.annotations.SerializedName;
 import org.lwjgl.opengl.GL45C;
 
 public class UniformBufferObject implements AutoCloseable {
-   @SerializedName("bufferId")
    public int bufferId;
 
    public final int getOrCreateId() {

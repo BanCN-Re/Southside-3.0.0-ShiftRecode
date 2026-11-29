@@ -1,22 +1,15 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.data.OptionType;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.values.Value;
 import org.jetbrains.annotations.NotNull;
 
 public class NumberValue extends Value<Number> {
-   @SerializedName("min")
    private final float min;
-   @SerializedName("max")
    private final float max;
-   @SerializedName("step")
    private final int step;
-   @SerializedName("description")
    private final String description;
-   @SerializedName("instant")
    private final boolean instant;
-   @SerializedName("increment")
    private final float increment;
 
    public NumberValue(String text, Number number, Number number2, Number number3, Number number4) {

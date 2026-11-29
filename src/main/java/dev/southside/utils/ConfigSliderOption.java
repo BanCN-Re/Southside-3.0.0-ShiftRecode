@@ -3,7 +3,6 @@ package dev.southside.utils;
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import cc.polyfrost.oneconfig.gui.elements.text.NumberInputField;
 import cc.polyfrost.oneconfig.internal.config.Preferences;
-import com.google.gson.annotations.SerializedName;
 import com.google.gson.internal.LazilyParsedNumber;
 import java.lang.reflect.Field;
 
@@ -17,35 +16,20 @@ public class ConfigSliderOption extends BasicOption implements IFocusableOption 
    private static final float DEFAULT_FLOAT_PRIMARY = 10.0F;
    private static final int DEFAULT_INT_DATA = 352;
    private static final int DEFAULT_INT_REF = 512;
-   @SerializedName("inputField")
    private final NumberInputField inputField;
-   @SerializedName("min")
    private final float min;
-   @SerializedName("max")
    private final float max;
-   @SerializedName("step")
    private final int step;
-   @SerializedName("instant")
    private final boolean instant;
-   @SerializedName("increment")
    private final float increment;
-   @SerializedName("dragging")
    private boolean dragging;
-   @SerializedName("mouseWasDown")
    private boolean mouseWasDown;
-   @SerializedName("stepsAnimation")
    private UiAnimation stepsAnimation;
-   @SerializedName("targetAnimation")
    private UiAnimation targetAnimation;
-   @SerializedName("stepSlideAnimation")
    private UiAnimation stepSlideAnimation;
-   @SerializedName("animationStart")
    private float animationStart;
-   @SerializedName("lastSliderTarget")
    private float lastSliderTarget = 1.0F;
-   @SerializedName("animReset")
    private boolean animReset;
-   @SerializedName("lastX")
    private float lastX = -1.0F;
 
    public ConfigSliderOption(

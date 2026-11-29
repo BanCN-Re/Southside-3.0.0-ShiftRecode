@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -38,19 +37,12 @@ public final class NoteBlockTuner {
       NoteBlockInstrument.BANJO,
       NoteBlockInstrument.PLING
    };
-   @SerializedName("neededKeys")
    private final List<Integer> neededKeys;
-   @SerializedName("autoTune")
    private final boolean autoTune;
-   @SerializedName("wallCheck")
    private final boolean wallCheck;
-   @SerializedName("noteBlockMap")
    private final Map<Integer, BlockPos> noteBlockMap = new HashMap<>();
-   @SerializedName("tuneTasks")
    private final List<NoteBlockTuner.Entry> tuneTasks = new ArrayList<>();
-   @SerializedName("scanCursor")
    private NoteBlockTuner.Inner scanCursor;
-   @SerializedName("mappingCursor")
    private NoteBlockTuner.Inner2 mappingCursor;
 
    public NoteBlockTuner(BlockPos pos, int n, List<Integer> list, boolean flag, boolean flag2) {
@@ -181,17 +173,11 @@ public final class NoteBlockTuner {
    }
 
    private static final class Inner {
-      @SerializedName("center")
       private final BlockPos center;
-      @SerializedName("radius")
       private final int radius;
-      @SerializedName("side")
       private final int side;
-      @SerializedName("total")
       private final int total;
-      @SerializedName("availableBlocks")
       public final Map<NoteBlockInstrument, List<NoteBlockTuner.Entry2>> availableBlocks = new EnumMap<>(NoteBlockInstrument.class);
-      @SerializedName("index")
       private int index;
 
       public Inner(BlockPos pos, int n) {
@@ -215,19 +201,12 @@ public final class NoteBlockTuner {
    }
 
    private static final class Inner2 {
-      @SerializedName("targetKeys")
       private final List<Integer> targetKeys;
-      @SerializedName("availableBlocks")
       private final Map<NoteBlockInstrument, List<NoteBlockTuner.Entry2>> availableBlocks;
-      @SerializedName("used")
       public final Set<BlockPos> used = new HashSet<>();
-      @SerializedName("targetIndex")
       private int targetIndex;
-      @SerializedName("candidateIndex")
       public int candidateIndex;
-      @SerializedName("best")
       public NoteBlockTuner.Entry2 best;
-      @SerializedName("bestClicks")
       public int bestClicks = Integer.MAX_VALUE;
 
       public Inner2(List<Integer> list, Map<NoteBlockInstrument, List<NoteBlockTuner.Entry2>> map) {

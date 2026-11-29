@@ -1,7 +1,6 @@
 package cc.polyfrost.oneconfig.hud;
 
 import cc.polyfrost.oneconfig.config.core.OneColor;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.render.UIMatrixStack;
 import dev.southside.utils.ColorValue;
@@ -10,27 +9,16 @@ import dev.southside.utils.NumberValue;
 import net.minecraft.client.gui.GuiGraphics;
 
 public abstract class BasicHud extends Hud {
-   @SerializedName("background")
    public BooleanValue background = new BooleanValue("Background", "If the background of the HUD is enabled.", false);
-   @SerializedName("rounded")
    public BooleanValue rounded = new BooleanValue("Rounded corners", "If the background has rounded corners.", false);
-   @SerializedName("border")
    public BooleanValue border = new BooleanValue("Outline/border", "If the hud has an outline.", false);
-   @SerializedName("bgColor")
    public ColorValue bgColor = new ColorValue("Background color:", "The color of the background.", new OneColor("#00000000"));
-   @SerializedName("borderColor")
    public ColorValue borderColor = new ColorValue("Border color:", "The color of the border.", new OneColor("#00000000"));
-   @SerializedName("cornerRadius")
    public NumberValue cornerRadius = new NumberValue("Corner radius:", 0.0F, 10.0F, "The corner radius of the background.", false, 0);
-   @SerializedName("borderSize")
    public NumberValue borderSize = new NumberValue("Border thickness:", 0.0F, 10.0F, "The thickness of the outline.", false, 0);
-   @SerializedName("paddingX")
    public NumberValue paddingX = new NumberValue("X-Padding", 0.0F, 10.0F, "The horizontal padding of the HUD.", false, 0);
-   @SerializedName("paddingY")
    public NumberValue paddingY = new NumberValue("Y-Padding", 0.0F, 10.0F, "The vertical padding of the HUD.", false, 0);
-   @SerializedName("defaultPaddingX")
    protected float defaultPaddingX;
-   @SerializedName("defaultPaddingY")
    protected float defaultPaddingY;
    private static final long DEFAULT_LONG = -8814239224673861512L;
 

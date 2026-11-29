@@ -1,9 +1,6 @@
 package dev.southside.event.events;
 
-import com.google.gson.annotations.SerializedName;
-
 public class JumpYawEvent {
-   @SerializedName("yaw")
    public float yaw;
 
    public float getYaw() {

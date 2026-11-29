@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import java.io.BufferedInputStream;
 import java.io.IOException;
@@ -30,17 +29,11 @@ public final class MusicAudioPlayer {
    private static final int DEFAULT_INT_VALUE = 8;
    private static final int DEFAULT_INT_DATA = 2304;
    public static final HttpClient httpClient = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10L)).followRedirects(Redirect.NORMAL).build();
-   @SerializedName("requestSeq")
    private final AtomicLong requestSeq = new AtomicLong();
-   @SerializedName("playback")
    private volatile MusicAudioPlayer.Inner2 playback;
-   @SerializedName("state")
    private volatile MusicAudioPlayer.Mode state = MusicAudioPlayer.Mode.IDLE;
-   @SerializedName("error")
    private volatile String error;
-   @SerializedName("volume")
    private volatile float volume = 0.8F;
-   @SerializedName("endCallback")
    private volatile Consumer<String> endCallback;
 
    private MusicAudioPlayer() {
@@ -315,19 +308,12 @@ public final class MusicAudioPlayer {
    }
 
    private static final class Inner {
-      @SerializedName("body")
       public final InputStream body;
-      @SerializedName("bitstream")
       public final Bitstream bitstream;
-      @SerializedName("decoder")
       public final Decoder decoder = new Decoder();
-      @SerializedName("length")
       public final long length;
-      @SerializedName("bitrate")
       public int bitrate;
-      @SerializedName("frameMs")
       public float frameMs;
-      @SerializedName("framesRead")
       public long framesRead;
 
       private Inner(InputStream in, long l) {
@@ -419,25 +405,15 @@ public final class MusicAudioPlayer {
    }
 
    private final class Inner2 {
-      @SerializedName("songId")
       public final String songId;
-      @SerializedName("url")
       public final String url;
-      @SerializedName("request")
       public final long request;
-      @SerializedName("thread")
       public final Thread thread;
-      @SerializedName("stopped")
       public volatile boolean stopped;
-      @SerializedName("paused")
       public volatile boolean paused;
-      @SerializedName("positionMs")
       public volatile long positionMs;
-      @SerializedName("durationMs")
       public volatile long durationMs;
-      @SerializedName("frameMs")
       public volatile float frameMs;
-      @SerializedName("seekTarget")
       public volatile long seekTarget;
       private static final long DEFAULT_LONG = -1L;
 

@@ -1,15 +1,12 @@
 package dev.southside.module.impl.combat;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.utils.NumberValue;
 import net.minecraft.world.phys.AABB;
 
 public class HitBox extends Module {
-   @SerializedName("horizontalExpansion")
    public NumberValue horizontalExpansion = new NumberValue("XZExpand", 1.0, 0.0, 5.0, 0.01);
-   @SerializedName("verticalExpansion")
    public NumberValue verticalExpansion = new NumberValue("YExpand", 0.0, 0.0, 5.0, 0.01);
 
    public HitBox() {

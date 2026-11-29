@@ -2,10 +2,8 @@ package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import com.google.gson.annotations.SerializedName;
 
 public class ConfigButtonOption extends BasicOption {
-   @SerializedName("button")
    private final BasicButton button;
 
    public ConfigButtonOption(Runnable action, Object obj, String text, String text2, String text3, String text4, int n, String text5) {

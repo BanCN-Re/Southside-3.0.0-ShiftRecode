@@ -1,21 +1,15 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.impl.combat.KillAura;
 import dev.southside.render.PlayerAvatarRenderer;
 import java.awt.Color;
 import net.minecraft.client.player.AbstractClientPlayer;
 
 public class TargetHudModern {
-   @SerializedName("offsetAnimation")
    public final SmoothFloat offsetAnimation = new SmoothFloat(3.0F, 0.0F);
-   @SerializedName("healthAnimation")
    public final SmoothFloat healthAnimation = new SmoothFloat(3.0F, 1.0F);
-   @SerializedName("highlightAnimation")
    public final SmoothFloat highlightAnimation = new SmoothFloat(10.0F, 0.0F);
-   @SerializedName("player")
    public AbstractClientPlayer player;
-   @SerializedName("skinRenderer")
    private final PlayerAvatarRenderer skinRenderer = new PlayerAvatarRenderer();
 
    public TargetHudModern(AbstractClientPlayer player2) {

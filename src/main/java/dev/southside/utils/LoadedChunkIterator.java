@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.patch.McAccess;
 import java.util.Iterator;
 import java.util.concurrent.atomic.AtomicReferenceArray;
@@ -9,13 +8,9 @@ import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunk;
 
 public class LoadedChunkIterator implements Iterator<ChunkAccess> {
-   @SerializedName("chunks")
    public final AtomicReferenceArray<LevelChunk> chunks = resolveChunks();
-   @SerializedName("requireLoadedNeighbors")
    public final boolean requireLoadedNeighbors;
-   @SerializedName("index")
    public int index = 0;
-   @SerializedName("currentChunk")
    public ChunkAccess currentChunk;
 
    private static AtomicReferenceArray<LevelChunk> resolveChunks() {

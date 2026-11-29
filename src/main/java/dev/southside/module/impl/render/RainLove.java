@@ -1,7 +1,6 @@
 package dev.southside.module.impl.render;
 
 import com.google.gson.JsonObject;
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
@@ -13,13 +12,9 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.util.Mth;
 
 public final class RainLove extends Module {
-   @SerializedName("amplitude")
    public final NumberValue amplitude = new NumberValue("Amplitude", 0.4F, 0.1F, 0.7F, 0.05F);
-   @SerializedName("period")
    public final NumberValue period = new NumberValue("Cycle Duration (s)", 1.2F, 0.4F, 3.0F, 0.1F);
-   @SerializedName("allPlayers")
    public final BooleanValue allPlayers = new BooleanValue("Affect Other Players", false);
-   @SerializedName("renderingWorld")
    private boolean renderingWorld;
 
    public RainLove() {

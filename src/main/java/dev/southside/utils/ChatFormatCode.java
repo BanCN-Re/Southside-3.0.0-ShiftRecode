@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import java.awt.Color;
 
 public class ChatFormatCode {
@@ -27,11 +26,8 @@ public class ChatFormatCode {
    public static final ChatFormatCode INSTANCE21 = new ChatFormatCode('o', null, true);
    public static final ChatFormatCode INSTANCE22 = new ChatFormatCode('r', null, false);
    public static final char ch = 167;
-   @SerializedName("formatChar")
    private final char formatChar;
-   @SerializedName("color")
    private final Color color;
-   @SerializedName("isFormat")
    private final boolean isFormat;
 
    public ChatFormatCode(char ch2, Color color2, boolean flag) {

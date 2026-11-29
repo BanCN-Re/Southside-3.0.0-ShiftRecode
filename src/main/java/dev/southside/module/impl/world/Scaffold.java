@@ -1,7 +1,6 @@
 package dev.southside.module.impl.world;
 
 import cc.polyfrost.oneconfig.config.core.OneColor;
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -74,71 +73,38 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 public class Scaffold extends Module {
-   @SerializedName("mode")
    public final ModeValue mode = new ModeValue("Mode", "Telly", "Telly", "Snap", "Normal");
-   @SerializedName("alwaysUpdateRot")
    public final BooleanValue alwaysUpdateRot = new BooleanValue("Always Update Rotation", false);
-   @SerializedName("placeTick")
    public final NumberValue placeTick = new NumberValue("PlaceTick", 1, 1, 5, 1);
-   @SerializedName("rotTick")
    public final NumberValue rotTick = new NumberValue("RotationTick", 1, 1, 5, 1);
-   @SerializedName("spoofItem")
    public final BooleanValue spoofItem = new BooleanValue("Spoof Item", true);
-   @SerializedName("noSwing")
    public final BooleanValue noSwing = new BooleanValue("No Swing", false);
-   @SerializedName("eagle")
    public final BooleanValue eagle = new BooleanValue("Eagle", false);
-   @SerializedName("snap")
    public final BooleanValue snap = new BooleanValue("Snap", false);
-   @SerializedName("noUptelly")
    public final BooleanValue noUptelly = new BooleanValue("No Uptelly", true);
-   @SerializedName("godBridge")
    public final BooleanValue godBridge = new BooleanValue("GodBridge", false);
-   @SerializedName("smoothed")
    public final BooleanValue smoothed = new BooleanValue("Heypixel UpTelly", true);
-   @SerializedName("safeMode")
    public final BooleanValue safeMode = new BooleanValue("Safe Mode", false);
-   @SerializedName("testOnGround")
    public final BooleanValue testOnGround = new BooleanValue("Test OnGround", false);
-   @SerializedName("fixRotation")
    public final BooleanValue fixRotation = new BooleanValue("Fix Rotation", true);
-   @SerializedName("randomSlow")
    public final BooleanValue randomSlow = new BooleanValue("SlowUpTelly", false);
-   @SerializedName("blockFly")
    public final BooleanValue blockFly = new BooleanValue("Block Fly", false);
-   @SerializedName("abuseRotation")
    public final BooleanValue abuseRotation = new BooleanValue("Abuse Rotation", false);
-   @SerializedName("blockSlotMode")
    public final ModeValue blockSlotMode = new ModeValue("Block Slot Mode", "Farthest", "Farthest", "Most Blocks");
-   @SerializedName("jumpMode")
    public final ModeValue jumpMode = new ModeValue("Jump Mode", "Normal", "Parkour", "Normal", "None");
-   @SerializedName("safeDistance")
    public final NumberValue safeDistance = new NumberValue("Clutch Safe Distance", 4.5, 1.0, 5.0, 0.25);
-   @SerializedName("tellyEagleTick")
    public final NumberValue tellyEagleTick = new NumberValue("EagleTick", 1, 1, 5, 1);
-   @SerializedName("keepEagleSneakTick")
    public final NumberValue keepEagleSneakTick = new NumberValue("KeepEagleTick", 1, 1, 5, 1);
-   @SerializedName("dbgV")
    public final BooleanValue dbgV = new BooleanValue("Debug", false);
-   @SerializedName("keepFoV")
    public final BooleanValue keepFoV = new BooleanValue("Keep FoV", true);
-   @SerializedName("fovValue")
    public final NumberValue fovValue = new NumberValue("Fov", 1.1, 1.0, 2.1, 0.05);
-   @SerializedName("mark")
    public final BooleanValue mark = new BooleanValue("Mark", true);
-   @SerializedName("duplicateRotPlace")
    private final BooleanValue duplicateRotPlace = new BooleanValue("DuplicateRotPlace", true);
-   @SerializedName("interactItem")
    private final BooleanValue interactItem = new BooleanValue("Interact Item Before Place", false);
-   @SerializedName("markSideColor")
    private final ColorValue markSideColor = new ColorValue("Mark Side Color", true, new OneColor(255, 255, 255, 70));
-   @SerializedName("markLineColor")
    private final ColorValue markLineColor = new ColorValue("Mark Line Color", true, new OneColor(255, 255, 255, 150));
-   @SerializedName("blockCount")
    public final BooleanValue blockCount = new BooleanValue("BlockCount", "BlockCount", true);
-   @SerializedName("blockCountStyle")
    public final ModeValue blockCountStyle = new ModeValue("BlockCount Style", "Retro", "Retro", "Old");
-   @SerializedName("blockCountOffset")
    public final NumberValue blockCountOffset = new NumberValue("BlockCount Y Offset", 0, 0, 200, 1);
    public static final List<Block> invalidBlocks = Arrays.asList(
       Blocks.ENCHANTING_TABLE,
@@ -184,43 +150,24 @@ public class Scaffold extends Module {
       Blocks.CRIMSON_HANGING_SIGN,
       Blocks.WARPED_HANGING_SIGN
    );
-   @SerializedName("slot")
    private Scaffold.Entry slot;
-   @SerializedName("blockSlot")
    private Scaffold.Entry blockSlot;
-   @SerializedName("count")
    public int count;
-   @SerializedName("lastCount")
    public int lastCount = 0;
-   @SerializedName("startHotbarCount")
    private int startHotbarCount = 1;
-   @SerializedName("canPlace")
    private boolean canPlace;
-   @SerializedName("blockData")
    private PosRecord blockData;
-   @SerializedName("lastBlockData")
    private PosRecord lastBlockData;
-   @SerializedName("rotateCount")
    private int rotateCount = 0;
-   @SerializedName("posY")
    private double posY;
-   @SerializedName("lastPlacePosition")
    private BlockPos lastPlacePosition = null;
-   @SerializedName("tellyJumpTicks")
    private int tellyJumpTicks;
-   @SerializedName("waitingForEagleSneak")
    private boolean waitingForEagleSneak;
-   @SerializedName("lastRotation")
    private Rotation lastRotation;
-   @SerializedName("rot")
    private Rotation rot;
-   @SerializedName("boxExpand")
    private double boxExpand = 0.15;
-   @SerializedName("oldSlot")
    public int oldSlot;
-   @SerializedName("placeCount")
    public int placeCount = 0;
-   @SerializedName("ups")
    public int ups = 0;
 
    public Scaffold() {

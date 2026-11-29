@@ -1,7 +1,6 @@
 package dev.southside.utils.freecookie;
 
 import cc.polyfrost.oneconfig.libs.universal.UKeyboard;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.RenderStageEvent;
@@ -25,60 +24,33 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 
 public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
-   @SerializedName("defaultText")
    protected final String defaultText;
-   @SerializedName("multiLine")
    protected final boolean multiLine;
-   @SerializedName("radius")
    private float radius;
-   @SerializedName("boarderThickness")
    private float boarderThickness = 1.0F;
-   @SerializedName("textSize")
    private float textSize = 12.0F;
-   @SerializedName("input")
    public String input;
-   @SerializedName("selectedText")
    protected String selectedText;
-   @SerializedName("password")
    protected boolean password;
-   @SerializedName("caretPos")
    public int caretPos;
-   @SerializedName("x")
    protected float x;
-   @SerializedName("y")
    protected float y;
-   @SerializedName("start")
    protected float start;
-   @SerializedName("end")
    protected float end;
-   @SerializedName("startLine")
    protected int startLine;
-   @SerializedName("endLine")
    protected int endLine;
-   @SerializedName("vg")
    protected long vg;
-   @SerializedName("prevCaret")
    public int prevCaret = 0;
-   @SerializedName("isDoubleClick")
    protected boolean isDoubleClick = false;
-   @SerializedName("onlyNums")
    public boolean onlyNums = false;
-   @SerializedName("errored")
    public boolean errored = false;
-   @SerializedName("centered")
    protected boolean centered = false;
-   @SerializedName("icon")
    protected SvgAsset icon;
-   @SerializedName("wrappedText")
    protected ArrayList<String> wrappedText = null;
-   @SerializedName("clickTimeD1")
    private long clickTimeD1;
-   @SerializedName("pendingDoubleClick")
    private boolean pendingDoubleClick;
-   @SerializedName("inputHandler")
    private InputHandler inputHandler;
    private static final long DEFAULT_LONG = 300L;
-   @SerializedName("lines")
    private int lines = 1;
    private static boolean active = false;
    public static boolean activeValue = false;

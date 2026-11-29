@@ -1,6 +1,5 @@
 package dev.southside.module.impl.render;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DrawContextEvent;
@@ -58,23 +57,14 @@ public class Detector extends Module {
       MobEffects.WEAKNESS,
       "Weak"
    );
-   @SerializedName("distanceScale")
    public final BooleanValue distanceScale = new BooleanValue("Distance Scale", false);
-   @SerializedName("customScale")
    public final BooleanValue customScale = new BooleanValue("Custom Scale", false);
-   @SerializedName("scale")
    public final NumberValue scale = new NumberValue("Scale", 1.0F, 0.1F, 10.0F, 0.1F);
-   @SerializedName("respectTargets")
    public final BooleanValue respectTargets = new BooleanValue("Respect Targets", true);
-   @SerializedName("showDistance")
    public final BooleanValue showDistance = new BooleanValue("Show Distance", true);
-   @SerializedName("showProtection")
    public final BooleanValue showProtection = new BooleanValue("Show Protection", true);
-   @SerializedName("showPotions")
    public final BooleanValue showPotions = new BooleanValue("Show Potions", true);
-   @SerializedName("range")
    public final NumberValue range = new NumberValue("Range", 40.0, 5.0, 120.0, 1.0);
-   @SerializedName("offsetY")
    public final NumberValue offsetY = new NumberValue("Offset Y", 0.0, -60.0, 120.0, 1.0);
    private static final long DEFAULT_LONG_VALUE = -7066402969486360576L;
 

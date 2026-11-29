@@ -1,27 +1,16 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public class SliderWidget extends BasicElement {
    public static final int DEFAULT_INT = 1;
    public static final int DEFAULT_INT_VALUE = 2;
-   @SerializedName("min")
    private final float min;
-   @SerializedName("max")
    private final float max;
-   @SerializedName("value")
    protected float value;
-   @SerializedName("currentDragPoint")
    public float currentDragPoint;
-   @SerializedName("dragPointerSize")
    public float dragPointerSize = 8.0F;
-   @SerializedName("dragging")
    private boolean dragging = false;
-   @SerializedName("mode")
    private final int mode;
-   @SerializedName("mouseWasDown")
    private boolean mouseWasDown = false;
-   @SerializedName("inputHandler")
    private InputHandler inputHandler;
 
    public SliderWidget(int n, float f, float f2, float f3, int n2) {

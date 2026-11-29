@@ -1,6 +1,5 @@
 package dev.southside.render.pipeline;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
@@ -16,35 +15,20 @@ import org.joml.Matrix4fStack;
 import org.lwjgl.system.MemoryUtil;
 
 public class Mesh {
-   @SerializedName("renderer")
    public final RenderPass renderer;
-   @SerializedName("matrixStack")
    public PoseStack matrixStack;
-   @SerializedName("vertexFormat")
    public final VertexFormat vertexFormat;
-   @SerializedName("drawMode")
    public final Mode drawMode;
-   @SerializedName("vertexStride")
    public final int vertexStride;
-   @SerializedName("firstVertexCount")
    public final int firstVertexCount;
-   @SerializedName("vertexData")
    public ByteBuffer vertexData;
-   @SerializedName("vertexDataAddress")
    public long vertexDataAddress;
-   @SerializedName("vertexWritePointer")
    public long vertexWritePointer;
-   @SerializedName("indexData")
    public ByteBuffer indexData;
-   @SerializedName("indexDataAddress")
    public long indexDataAddress;
-   @SerializedName("vertexCount")
    public int vertexCount;
-   @SerializedName("indexCount")
    public int indexCount;
-   @SerializedName("building")
    public boolean building;
-   @SerializedName("worldSpace")
    public boolean worldSpace;
 
    public Mesh(ShaderProgram program, VertexFormat vertexFormat2, Mode drawMode2) {

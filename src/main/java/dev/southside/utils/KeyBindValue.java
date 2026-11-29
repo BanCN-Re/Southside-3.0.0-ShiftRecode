@@ -1,14 +1,11 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.data.OptionType;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.values.Value;
 import org.jetbrains.annotations.NotNull;
 
 public class KeyBindValue extends Value<OneKeyBind> {
-   @SerializedName("description")
    private final String description;
-   @SerializedName("size")
    private final int size;
 
    @Override

@@ -1,7 +1,5 @@
 package dev.southside.module;
 
-import com.google.gson.annotations.SerializedName;
-
 public enum Category {
    Combat(Category.Mode.COMBAT),
    Movement(Category.Mode.MOVEMENT),
@@ -11,7 +9,6 @@ public enum Category {
    Render(Category.Mode.RENDER),
    Client(Category.Mode.CLIENT);
 
-   @SerializedName("moduleCategory")
    public final Category.Mode moduleCategory;
    private static boolean active;
 
@@ -42,9 +39,7 @@ public enum Category {
       LUA(true, true),
       CLIENT(true, true);
 
-      @SerializedName("showInSidebar")
       public final boolean showInSidebar;
-      @SerializedName("isHudCategory")
       public final boolean isHudCategory;
 
       Mode(boolean flag, boolean flag2) {

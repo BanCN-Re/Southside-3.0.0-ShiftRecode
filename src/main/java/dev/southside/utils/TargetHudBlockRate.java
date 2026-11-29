@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -12,13 +11,9 @@ import org.joml.Matrix3x2fStack;
 public class TargetHudBlockRate {
    private static final int DEFAULT_INT = 20;
    private static final long DEFAULT_LONG = 1048575L;
-   @SerializedName("offsetAnimation")
    public final SmoothFloat offsetAnimation = new SmoothFloat(3.0F, 0.0F);
-   @SerializedName("healthAnimation")
    public final SmoothFloat healthAnimation = new SmoothFloat(3.0F, 1.0F);
-   @SerializedName("player")
    public AbstractClientPlayer player;
-   @SerializedName("blockHistory")
    private long blockHistory;
 
    public TargetHudBlockRate(AbstractClientPlayer player2) {

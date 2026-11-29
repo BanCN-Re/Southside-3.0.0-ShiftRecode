@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import dev.southside.render.UIMatrixStack;
 import net.minecraft.client.gui.Font;
@@ -11,7 +10,6 @@ import net.minecraft.util.ARGB;
 import org.joml.Matrix4f;
 
 public class GLPlatformImpl implements IGLPlatform {
-   @SerializedName("textRenderer")
    private final Font textRenderer;
    private static final long a = 8212855494427017456L;
 

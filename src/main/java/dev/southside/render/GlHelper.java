@@ -194,7 +194,7 @@ public final class GlHelper {
          int prevProgram = GL11C.glGetInteger(GL20C.GL_CURRENT_PROGRAM);
          int prevVao = GL11C.glGetInteger(GL30C.GL_VERTEX_ARRAY_BINDING);
          int prevVbo = GL11C.glGetInteger(GL20C.GL_ARRAY_BUFFER_BINDING);
-         int prevIbo = GL11C.glGetInteger(GL20C.GL_ELEMENT_ARRAY_BUFFER_BINDING);
+         int prevIbo = prevVao != 0 ? GL11C.glGetInteger(GL20C.GL_ELEMENT_ARRAY_BUFFER_BINDING) : 0;
          int prevActiveTex = GL11C.glGetInteger(GL13C.GL_ACTIVE_TEXTURE);
          int prevSampler0 = 0;
          if (textured) {
@@ -204,66 +204,71 @@ public final class GlHelper {
          }
 
          int prog = textured ? texColorProgram : colorProgram;
-         GlStateManager._glUseProgram(prog);
+         try {
+            GlStateManager._glUseProgram(prog);
 
-         try (MemoryStack stack = MemoryStack.stackPush()) {
-            var matBuf = stack.mallocFloat(16);
-            projection.get(matBuf);
-            GL20C.glUniformMatrix4fv(textured ? texColorProjLoc : colorProjLoc, false, matBuf);
-            modelView.get(matBuf);
-            GL20C.glUniformMatrix4fv(textured ? texColorMvLoc : colorMvLoc, false, matBuf);
-         }
-         if (textured) {
-            GlStateManager._glUniform1i(texColorSamplerLoc, 0);
-         }
-
-         GlStateManager._glBindVertexArray(immediateVao);
-         ByteBuffer vertexBuffer = meshData.vertexBuffer();
-         GlStateManager._glBindBuffer(34962, immediateVbo);
-         GlStateManager._glBufferData(34962, vertexBuffer, 35048);
-         setupVertexAttributes(drawState.format());
-
-         ByteBuffer indexBuffer = meshData.indexBuffer();
-         if (indexBuffer != null) {
-            GlStateManager._glBindBuffer(34963, immediateIbo);
-            GlStateManager._glBufferData(34963, indexBuffer, 35048);
-            GlStateManager._drawElements(GlConst.toGl(drawState.mode()), indexCount, GlConst.toGl(drawState.indexType()), 0L);
-         } else {
-            var seq = RenderSystem.getSequentialBuffer(drawState.mode());
-            if (drawState.mode() == VertexFormat.Mode.QUADS) {
-               int vertexCount = drawState.vertexCount();
-               int quadCount = vertexCount / 4;
-               int quadIndices = quadCount * 6;
-               if (quadIndices > 0) {
-                  ByteBuffer idxBuf = MemoryStack.stackPush().malloc(quadIndices * 4);
-                  for (int q = 0; q < quadCount; q++) {
-                     int base = q * 4;
-                     idxBuf.putInt(base).putInt(base + 1).putInt(base + 2);
-                     idxBuf.putInt(base + 2).putInt(base + 3).putInt(base);
-                  }
-                  idxBuf.flip();
-                  GlStateManager._glBindBuffer(34963, immediateIbo);
-                  GlStateManager._glBufferData(34963, idxBuf, 35048);
-                  MemoryStack.stackPop();
-                  GlStateManager._drawElements(GL11C.GL_TRIANGLES, quadIndices, GL11C.GL_UNSIGNED_INT, 0L);
-               }
-            } else {
-               GlStateManager._drawArrays(GlConst.toGl(drawState.mode()), 0, drawState.vertexCount());
+            try (MemoryStack stack = MemoryStack.stackPush()) {
+               var matBuf = stack.mallocFloat(16);
+               projection.get(matBuf);
+               GL20C.glUniformMatrix4fv(textured ? texColorProjLoc : colorProjLoc, false, matBuf);
+               modelView.get(matBuf);
+               GL20C.glUniformMatrix4fv(textured ? texColorMvLoc : colorMvLoc, false, matBuf);
             }
-         }
+            if (textured) {
+               GlStateManager._glUniform1i(texColorSamplerLoc, 0);
+            }
 
-         if (textured) {
-            GlStateManager._activeTexture(GL13C.GL_TEXTURE0);
-            GL33C.glBindSampler(0, prevSampler0);
-            GlStateManager._activeTexture(prevActiveTex);
-         }
-         GlStateManager._glBindVertexArray(prevVao);
-         GlStateManager._glBindBuffer(34962, prevVbo);
-         GlStateManager._glBindBuffer(34963, prevIbo);
-         GlStateManager._glUseProgram(prevProgram);
-         if (reboundFbo) {
-            GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, prevDrawFbo);
-            GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, prevReadFbo);
+            GlStateManager._glBindVertexArray(immediateVao);
+            ByteBuffer vertexBuffer = meshData.vertexBuffer();
+            GlStateManager._glBindBuffer(34962, immediateVbo);
+            GlStateManager._glBufferData(34962, vertexBuffer, 35048);
+            setupVertexAttributes(drawState.format());
+
+            ByteBuffer indexBuffer = meshData.indexBuffer();
+            if (indexBuffer != null) {
+               GlStateManager._glBindBuffer(34963, immediateIbo);
+               GlStateManager._glBufferData(34963, indexBuffer, 35048);
+               GlStateManager._drawElements(GlConst.toGl(drawState.mode()), indexCount, GlConst.toGl(drawState.indexType()), 0L);
+            } else {
+               var seq = RenderSystem.getSequentialBuffer(drawState.mode());
+               if (drawState.mode() == VertexFormat.Mode.QUADS) {
+                  int vertexCount = drawState.vertexCount();
+                  int quadCount = vertexCount / 4;
+                  int quadIndices = quadCount * 6;
+                  if (quadIndices > 0) {
+                     try (MemoryStack idxStack = MemoryStack.stackPush()) {
+                        ByteBuffer idxBuf = idxStack.malloc(quadIndices * 4);
+                        for (int q = 0; q < quadCount; q++) {
+                           int base = q * 4;
+                           idxBuf.putInt(base).putInt(base + 1).putInt(base + 2);
+                           idxBuf.putInt(base + 2).putInt(base + 3).putInt(base);
+                        }
+                        idxBuf.flip();
+                        GlStateManager._glBindBuffer(34963, immediateIbo);
+                        GlStateManager._glBufferData(34963, idxBuf, 35048);
+                     }
+                     GlStateManager._drawElements(GL11C.GL_TRIANGLES, quadIndices, GL11C.GL_UNSIGNED_INT, 0L);
+                  }
+               } else {
+                  GlStateManager._drawArrays(GlConst.toGl(drawState.mode()), 0, drawState.vertexCount());
+               }
+            }
+         } finally {
+            if (textured) {
+               GlStateManager._activeTexture(GL13C.GL_TEXTURE0);
+               GL33C.glBindSampler(0, prevSampler0);
+               GlStateManager._activeTexture(prevActiveTex);
+            }
+            GlStateManager._glBindVertexArray(prevVao);
+            GlStateManager._glBindBuffer(34962, prevVbo);
+            if (prevVao != 0) {
+               GlStateManager._glBindBuffer(34963, prevIbo);
+            }
+            GlStateManager._glUseProgram(prevProgram);
+            if (reboundFbo) {
+               GlStateManager._glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, prevDrawFbo);
+               GlStateManager._glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, prevReadFbo);
+            }
          }
       } finally {
          meshData.close();

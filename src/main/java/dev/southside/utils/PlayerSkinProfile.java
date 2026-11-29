@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.authlib.GameProfile;
 import dev.southside.Southside;
 import dev.southside.module.impl.render.PlayerAppearance;
@@ -12,11 +11,8 @@ import net.minecraft.core.ClientAsset;
 import net.minecraft.world.entity.player.PlayerSkin;
 
 public final class PlayerSkinProfile {
-   @SerializedName("profile")
    private GameProfile profile;
-   @SerializedName("session")
    private User session;
-   @SerializedName("accountSkin")
    private Supplier<PlayerSkin> accountSkin;
 
    private static boolean isOfflineAccount(User user) {

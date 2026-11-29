@@ -1,21 +1,12 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public class SmoothFloat {
-   @SerializedName("timer")
    public final ElapsedTimer timer;
-   @SerializedName("progressPerSecond")
    public final float progressPerSecond;
-   @SerializedName("startValue")
    public float startValue;
-   @SerializedName("delta")
    public float delta;
-   @SerializedName("targetValue")
    public float targetValue;
-   @SerializedName("frozen")
    public boolean frozen;
-   @SerializedName("frozenValue")
    public float frozenValue;
 
    public void setTarget(float f) {

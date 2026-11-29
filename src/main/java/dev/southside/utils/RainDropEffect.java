@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -141,15 +140,10 @@ public final class RainDropEffect {
    }
 
    private static final class Inner {
-      @SerializedName("x")
       public final double x;
-      @SerializedName("y")
       public double y;
-      @SerializedName("z")
       public final double z;
-      @SerializedName("resting")
       public boolean resting;
-      @SerializedName("expiresAt")
       public long expiresAt;
 
       public Inner(double x2, double y2, double z2) {

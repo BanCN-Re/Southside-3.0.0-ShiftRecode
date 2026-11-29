@@ -1,6 +1,5 @@
 package dev.southside.module.impl.combat;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.DirectionEvent;
@@ -21,21 +20,13 @@ import net.minecraft.world.entity.player.Player;
 
 public class BalanceHitSelect extends Module {
    private static final long DEFAULT_LONG_VALUE = 750L;
-   @SerializedName("holdStartedAt")
    private long holdStartedAt;
-   @SerializedName("holdingPackets")
    private boolean holdingPackets;
-   @SerializedName("startReach")
    public NumberValue startReach = new NumberValue("Start Reach", 4.0, 0.5, 10.0, 0.01);
-   @SerializedName("attackReach")
    public NumberValue attackReach = new NumberValue("Attack Reach", 3.0, 1.0, 6.0, 0.01);
-   @SerializedName("fovCheck")
    public BooleanValue fovCheck = new BooleanValue("FOV Check", true);
-   @SerializedName("distanceCheck")
    public BooleanValue distanceCheck = new BooleanValue("Distance Check", true);
-   @SerializedName("debug")
    public BooleanValue debug = new BooleanValue("Debug", true);
-   @SerializedName("queuedPackets")
    private final List<Packet<?>> queuedPackets = new CopyOnWriteArrayList<>();
 
    public BalanceHitSelect() {

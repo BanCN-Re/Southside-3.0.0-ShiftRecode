@@ -1,7 +1,6 @@
 package dev.southside.module.impl.render;
 
 import cc.polyfrost.oneconfig.config.core.OneColor;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.values.BooleanValue;
@@ -29,29 +28,17 @@ public class Glow extends Module {
    private static final Color customPlayerColor = new Color(90, 255, 120);
    private static final Color customAnimalColor = new Color(120, 220, 255);
    private static final Color customMonsterColor = new Color(0, 210, 80);
-   @SerializedName("mode")
    public final ModeValue mode = new ModeValue("Mode", "Teams", "Teams", "Bedwars", "Custom");
-   @SerializedName("teammateColor")
    public final ColorValue teammateColor = new ColorValue("Teammate Color", new OneColor(0, 255, 140));
-   @SerializedName("enemyColor")
    public final ColorValue enemyColor = new ColorValue("Enemy Color", new OneColor(255, 70, 70));
-   @SerializedName("useArmorColor")
    public final BooleanValue useArmorColor = new BooleanValue("Use Armor Color", true);
-   @SerializedName("fallbackColor")
    public final ColorValue fallbackColor = new ColorValue("Fallback Color", new OneColor(255, 255, 255));
-   @SerializedName("playerColor")
    public final ColorValue playerColor = new ColorValue("Player Color", new OneColor(255, 255, 255));
-   @SerializedName("animalColor")
    public final ColorValue animalColor = new ColorValue("Animal Color", new OneColor(0, 255, 0));
-   @SerializedName("monsterColor")
    public final ColorValue monsterColor = new ColorValue("Monster Color", new OneColor(255, 0, 0));
-   @SerializedName("itemColor")
    public final ColorValue itemColor = new ColorValue("Item Color", new OneColor(255, 215, 0));
-   @SerializedName("itemsGlow")
    public final BooleanValue itemsGlow = new BooleanValue("Items Glow", false);
-   @SerializedName("godItems")
    public final BooleanValue godItems = new BooleanValue("God Items", true);
-   @SerializedName("bedwarsItems")
    public final BooleanValue bedwarsItems = new BooleanValue("Bedwars Items", false);
 
    public Glow() {

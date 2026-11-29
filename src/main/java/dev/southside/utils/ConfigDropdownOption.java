@@ -2,7 +2,6 @@ package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.freecookie.FreeCookieAPI;
 import java.awt.Color;
 import java.lang.reflect.Field;
@@ -12,37 +11,21 @@ import java.util.List;
 import java.util.Locale;
 
 public class ConfigDropdownOption extends BasicOption {
-   @SerializedName("originalOptions")
    private final String[] originalOptions;
-   @SerializedName("options")
    private final List<String> options;
-   @SerializedName("backgroundColor")
    private final ColorAnimation backgroundColor = new ColorAnimation(ColorPalette.INSTANCE3);
-   @SerializedName("atomColor")
    private final ColorAnimation atomColor = new ColorAnimation(new ColorPalette(OneConfigColors.PRIMARY_500, OneConfigColors.PRIMARY_400, OneConfigColors.PRIMARY_400));
-   @SerializedName("colorAnimation")
    private final ColorAnimation colorAnimation = new ColorAnimation(new ColorPalette(OneConfigColors.GRAY_400_80, OneConfigColors.GRAY_400, OneConfigColors.GRAY_400), 200);
-   @SerializedName("textInputField")
    private final FreeCookieAPI textInputField;
-   @SerializedName("opened")
    private boolean opened;
-   @SerializedName("inputScissor")
    private ScissorRect inputScissor;
-   @SerializedName("scrollAnimation")
    private UiAnimation scrollAnimation;
-   @SerializedName("scrollTarget")
    private float scrollTarget;
-   @SerializedName("scrollTime")
    private long scrollTime;
-   @SerializedName("mouseWasDown")
    private boolean mouseWasDown;
-   @SerializedName("dragging")
    private boolean dragging;
-   @SerializedName("yStart")
    private float yStart;
-   @SerializedName("scroll")
    private float scroll;
-   @SerializedName("inputHandler")
    private InputHandler inputHandler;
    private static final long DEFAULT_LONG = 1000L;
 

@@ -3,7 +3,6 @@ package cc.polyfrost.oneconfig.gui.elements;
 import cc.polyfrost.oneconfig.config.core.OneColor;
 import cc.polyfrost.oneconfig.internal.config.OneConfigConfig;
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.ArgbColorUtils;
 import dev.southside.utils.BasicButton;
 import dev.southside.utils.BasicElement;
@@ -26,12 +25,9 @@ import java.util.ArrayList;
 import org.jetbrains.annotations.NotNull;
 
 public class ColorSelector {
-   @SerializedName("color")
    public OneColor color;
    private static final BasicButton textUtil2 = new BasicButton(32, 32, OneConfigSvgs.X_CLOSE, 2, ColorPalette.INSTANCE7);
-   @SerializedName("faveBtn")
    private final BasicButton faveBtn = new BasicButton(32, 32, OneConfigSvgs.HEART_OUTLINE, 2, ColorPalette.INSTANCE3);
-   @SerializedName("recentBtn")
    private final BasicButton recentBtn = new BasicButton(32, 32, OneConfigSvgs.HISTORY, 2, ColorPalette.INSTANCE3) {
       public void execute2() {
          super.performAction();
@@ -43,7 +39,6 @@ public class ColorSelector {
       }
    };
    private static final BasicButton textUtil22 = new BasicButton(32, 32, OneConfigSvgs.PICKER, 2, ColorPalette.INSTANCE4);
-   @SerializedName("modeDropdown")
    public final DropdownButton modeDropdown = new DropdownButton(128, 36, 18, new String[]{"Solid Color", "Chroma"}, 0, ColorPalette.INSTANCE4) {
       public void execute(int n5) {
          switch (n5) {
@@ -56,7 +51,6 @@ public class ColorSelector {
          }
       }
    };
-   @SerializedName("inputTypeDropdown")
    public final DropdownButton inputTypeDropdown = new DropdownButton(90, 36, 20, new String[]{"HEX", "HSBA"}, 0, ColorPalette.INSTANCE4) {
       public void execute(int n5) {
          switch (n5) {
@@ -69,37 +63,23 @@ public class ColorSelector {
          }
       }
    };
-   @SerializedName("favoriteColors")
    private final ArrayList<ColorSelector.Inner10> favoriteColors = new ArrayList<>(6);
-   @SerializedName("recentColors")
    public final ArrayList<ColorSelector.Inner10> recentColors = new ArrayList<>(6);
-   @SerializedName("x")
    private float x;
-   @SerializedName("y")
    private float y;
-   @SerializedName("dragX")
    private float dragX;
-   @SerializedName("dragY")
    private float dragY;
-   @SerializedName("colorInput")
    @NotNull
    public ColorSelector.Inner5 colorInput;
-   @SerializedName("picker")
    @NotNull
    public ColorSelector.Inner6 picker;
    public static float factor = 296.0F;
    public static float factorValue = 398.0F;
-   @SerializedName("pickerIsActive")
    public boolean pickerIsActive;
-   @SerializedName("mouseWasDown")
    public boolean mouseWasDown;
-   @SerializedName("dragging")
    private boolean dragging;
-   @SerializedName("hasAlpha")
    public final boolean hasAlpha;
-   @SerializedName("inputScissor")
    private ScissorRect inputScissor;
-   @SerializedName("inputHandler")
    private final InputHandler inputHandler;
 
    public ColorSelector(OneColor color2, float f, float f2, boolean flag, InputHandler input) {
@@ -295,7 +275,6 @@ public class ColorSelector {
    }
 
    public static final class Inner10 extends BasicElement {
-      @SerializedName("color")
       private OneColor color;
 
       public Inner10(OneColor color2) {
@@ -331,13 +310,9 @@ public class ColorSelector {
    }
 
    private final class Inner2 implements ColorSelector.Inner6 {
-      @SerializedName("cursorX")
       private float cursorX;
-      @SerializedName("cursorY")
       private float cursorY;
-      @SerializedName("alphaSlider")
       private final ColorSelector.Inner9 alphaSlider;
-      @SerializedName("hueSlider")
       private final ColorSelector.Inner9 hueSlider;
 
       public Inner2() {
@@ -415,19 +390,16 @@ public class ColorSelector {
    }
 
    public final class Inner3 implements ColorSelector.Inner5 {
-      @SerializedName("alphaInput")
       public final FreeCookieAPI alphaInput = new FreeCookieAPI(56, 32, true, 4.0F) {
          public void execute() {
             Inner3.this.alphaInput.setInput(Math.round(ColorSelector.this.color.getHeightCustom() / 2.55F) + "%");
          }
       };
-      @SerializedName("hexInput")
       public final FreeCookieAPI hexInput = new FreeCookieAPI(80, 32, true, 4.0F) {
          public void execute() {
             Inner3.this.hexInput.setInput("#" + ColorSelector.this.color.getDisplayText());
          }
       };
-      @SerializedName("editing")
       private boolean editing = false;
 
       public Inner3() {
@@ -510,13 +482,9 @@ public class ColorSelector {
    }
 
    private final class Inner4 implements ColorSelector.Inner6 {
-      @SerializedName("cursorX")
       private float cursorX;
-      @SerializedName("cursorY")
       private float cursorY;
-      @SerializedName("alphaSlider")
       private final ColorSelector.Inner9 alphaSlider;
-      @SerializedName("speedSlider")
       public final SliderWidget speedSlider = new SliderWidget(200, 1.0F, 30.0F, 1.0F, 2);
 
       public Inner4() {
@@ -620,9 +588,7 @@ public class ColorSelector {
    }
 
    public final class Inner5Impl implements ColorSelector.Inner5 {
-      @SerializedName("inputs")
       public final FreeCookieAPI[] inputs = new FreeCookieAPI[4];
-      @SerializedName("editing")
       private boolean editing = false;
 
       public Inner5Impl() {
@@ -720,11 +686,8 @@ public class ColorSelector {
    }
 
    public static final class Inner9 extends SliderWidget {
-      @SerializedName("gradColorStart")
       private int gradColorStart;
-      @SerializedName("gradColorEnd")
       private int gradColorEnd;
-      @SerializedName("img")
       private final boolean img;
       private static final long c = 1433467398286999568L;
 

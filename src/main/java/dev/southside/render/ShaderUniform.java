@@ -1,6 +1,5 @@
 package dev.southside.render;
 
-import com.google.gson.annotations.SerializedName;
 import java.awt.Color;
 import java.nio.DoubleBuffer;
 import java.nio.FloatBuffer;
@@ -19,17 +18,11 @@ import org.lwjgl.opengl.GL45C;
 import org.lwjgl.system.MemoryUtil;
 
 public class ShaderUniform {
-   @SerializedName("program")
    public final ShaderProgram program;
-   @SerializedName("name")
    public final String name;
-   @SerializedName("location")
    public final int location;
-   @SerializedName("pendingSetter")
    public Runnable pendingSetter;
-   @SerializedName("matrix3Buffer")
    public final FloatBuffer matrix3Buffer = MemoryUtil.memAllocFloat(9);
-   @SerializedName("matrix4Buffer")
    public final FloatBuffer matrix4Buffer = MemoryUtil.memAllocFloat(16);
 
    public ShaderUniform(ShaderProgram program2, String text) {

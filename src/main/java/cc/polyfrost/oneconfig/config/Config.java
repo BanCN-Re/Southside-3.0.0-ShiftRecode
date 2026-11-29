@@ -13,7 +13,6 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonPrimitive;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.module.Module;
 import dev.southside.module.values.Value;
@@ -57,14 +56,12 @@ public class Config {
    public final transient Gson GSON = this.getGsonBuilder(new GsonBuilder()).create();
    public final transient List<Consumer<Boolean>> toggleListener = new ArrayList<>();
    public final transient ModData modData;
-   @SerializedName("enabled")
    public ConfigField<Boolean> enabled = new ConfigField<Boolean>("Enabled", false) {
       public void setValue(Boolean val2) {
          super.setValue(val2);
          Config.this.toggleListener.forEach(consumer -> consumer.accept(val2));
       }
    };
-   @SerializedName("canToggle")
    public final boolean canToggle;
    public final transient Logger LOGGER;
    private static final long i = 823716917112995968L;

@@ -2,27 +2,17 @@ package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.internal.config.OneConfigConfig;
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import com.google.gson.annotations.SerializedName;
 import org.jetbrains.annotations.NotNull;
 
 public class ModCard extends BasicElement {
-   @SerializedName("modData")
    private final ModData modData;
-   @SerializedName("favoriteButton")
    private final BasicButton favoriteButton = new BasicButton(32, 32, OneConfigSvgs.HEART_OUTLINE, 2, ColorPalette.INSTANCE4);
-   @SerializedName("colorFrame")
    private final ColorAnimation colorFrame = new ColorAnimation(ColorPalette.INSTANCE3);
-   @SerializedName("colorToggle")
    private final ColorAnimation colorToggle;
-   @SerializedName("active")
    private boolean active;
-   @SerializedName("disabled")
    private boolean disabled;
-   @SerializedName("favorite")
    private boolean favorite;
-   @SerializedName("isHoveredMain")
    private boolean isHoveredMain = false;
-   @SerializedName("page")
    private final ModsPage page;
 
    public ModCard(@NotNull ModData modData2, boolean flag, boolean flag2, boolean flag3, ModsPage modsPage) {

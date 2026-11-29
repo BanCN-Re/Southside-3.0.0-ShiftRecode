@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -8,9 +7,7 @@ import net.minecraft.client.renderer.MultiBufferSource.BufferSource;
 import org.joml.Matrix4f;
 
 public class RenderDrawBuffer {
-   @SerializedName("vertexConsumers")
    public final BufferSource vertexConsumers;
-   @SerializedName("matrix")
    public Matrix4f matrix = new Matrix4f().identity();
 
    public Matrix4f getMatrix() {

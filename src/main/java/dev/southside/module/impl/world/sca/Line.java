@@ -1,6 +1,5 @@
 package dev.southside.module.impl.world.sca;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.misc.PointRecord;
 import java.util.Arrays;
 import java.util.Comparator;
@@ -13,9 +12,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public class Line {
-   @SerializedName("origin")
    public final Vec3 origin;
-   @SerializedName("direction")
    public final Vec3 direction;
 
    public Vec3 intersectBoxFace(AABB box, Direction direction2) {
@@ -180,9 +177,7 @@ public class Line {
    }
 
    public static class Inner {
-      @SerializedName("firstPoint")
       public final Vec3 firstPoint;
-      @SerializedName("secondPoint")
       public final Vec3 secondPoint;
 
       public Inner(Vec3 vec, Vec3 vec2) {

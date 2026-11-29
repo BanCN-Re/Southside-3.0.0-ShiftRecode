@@ -1,7 +1,6 @@
 package dev.southside.utils;
 
 import com.google.gson.JsonParser;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.discordipc.Opcode;
 import dev.southside.discordipc.connection.Connection;
 import dev.southside.utils.misc.OpcodeRecord;
@@ -12,9 +11,7 @@ import java.nio.charset.Charset;
 import java.util.function.Consumer;
 
 public class WinIpcConnection extends Connection {
-   @SerializedName("pipe")
    private final RandomAccessFile pipe;
-   @SerializedName("callback")
    private final Consumer<OpcodeRecord> callback;
    private static final long DEFAULT_LONG = 100L;
 

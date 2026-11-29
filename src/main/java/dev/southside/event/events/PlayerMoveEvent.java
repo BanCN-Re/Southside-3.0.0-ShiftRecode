@@ -1,14 +1,10 @@
 package dev.southside.event.events;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.CancellableEvent;
 
 public class PlayerMoveEvent extends CancellableEvent {
-   @SerializedName("x")
    public double x;
-   @SerializedName("y")
    public double y;
-   @SerializedName("z")
    public double z;
 
    public double getZ() {

@@ -1,31 +1,19 @@
 package dev.southside.event.events;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.Stage;
 import dev.southside.utils.CancellableEvent;
 
 public class XEvent extends CancellableEvent {
-   @SerializedName("x")
    public double x;
-   @SerializedName("y")
    public double y;
-   @SerializedName("z")
    public double z;
-   @SerializedName("yaw")
    public float yaw;
-   @SerializedName("pitch")
    public float pitch;
-   @SerializedName("onGround")
    public boolean onGround;
-   @SerializedName("horizontalCollision")
    public boolean horizontalCollision;
-   @SerializedName("rotationModified")
    public boolean rotationModified = false;
-   @SerializedName("phase")
    public Stage phase;
-   @SerializedName("forceGroundPacket")
    public boolean forceGroundPacket;
-   @SerializedName("forceFullPacket")
    private boolean forceFullPacket;
 
    public boolean isForceFullPacket() {

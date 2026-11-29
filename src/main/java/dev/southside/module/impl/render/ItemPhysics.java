@@ -1,6 +1,5 @@
 package dev.southside.module.impl.render;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.southside.event.EventTarget;
@@ -18,11 +17,8 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.item.ItemEntity;
 
 public class ItemPhysics extends Module {
-   @SerializedName("randomRotation")
    public final BooleanValue randomRotation = new BooleanValue("RandomRotation", true);
-   @SerializedName("random")
    private final RandomSource random = RandomSource.createNewThreadLocalInstance();
-   @SerializedName("cancelVanillaTransform")
    private boolean cancelVanillaTransform;
 
    public ItemPhysics() {

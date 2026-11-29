@@ -1,7 +1,6 @@
 package dev.southside.module.impl.render;
 
 import com.google.gson.JsonObject;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.render.GlHelper;
@@ -10,9 +9,7 @@ import dev.southside.utils.NumberValue;
 import java.util.Map;
 
 public final class MotionBlur extends Module {
-   @SerializedName("persistence")
    public final NumberValue persistence = new NumberValue("Trail Half-Life (ms)", 35, 10, 100, 5);
-   @SerializedName("renderer")
    private final MotionBlurRenderer renderer = new MotionBlurRenderer();
 
    public MotionBlur() {

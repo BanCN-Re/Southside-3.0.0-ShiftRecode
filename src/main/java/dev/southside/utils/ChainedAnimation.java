@@ -1,13 +1,8 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public class ChainedAnimation extends UiAnimation {
-   @SerializedName("animations")
    private final UiAnimation[] animations;
-   @SerializedName("currentAnimation")
    private int currentAnimation = 0;
-   @SerializedName("value")
    private float value;
 
    public ChainedAnimation(UiAnimation... uiAnimationArray) {

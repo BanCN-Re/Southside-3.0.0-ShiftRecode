@@ -1,7 +1,6 @@
 package dev.southside.module.impl.misc;
 
 import cc.polyfrost.oneconfig.utils.Notifications;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.TransferOrigin;
@@ -37,13 +36,10 @@ public class GodItemDetector extends Module {
    public static final Set<Entity> maceHolders = new HashSet<>();
    public static final Set<Entity> endCrystalHolders = new HashSet<>();
    public static final Set<Entity> eGappleHolders = new HashSet<>();
-   @SerializedName("godItemTags")
    public final ModeValue godItemTags = new ModeValue(
       "God Item Tags", new String[]{"Disabled", "NameTag", "Detector", "Both"}, "Select which module renders God item tags", 4, 1
    );
-   @SerializedName("detectedUuids")
    private final Set<UUID> detectedUuids = new HashSet<>();
-   @SerializedName("lastHeldItems")
    private final Map<UUID, String> lastHeldItems = new HashMap<>();
    private static final long DEFAULT_LONG_VALUE = -6594822240334770272L;
 

@@ -2,16 +2,11 @@ package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.Config;
 import com.google.gson.JsonObject;
-import com.google.gson.annotations.SerializedName;
 
 public class ConfigField<V> {
-   @SerializedName("CLIENT_NAME")
    private final String label;
-   @SerializedName("clz")
    private final Class<?> clz;
-   @SerializedName("value")
    private V value;
-   @SerializedName("defaultValue")
    private V defaultValue;
 
    public ConfigField(String text, V val) {

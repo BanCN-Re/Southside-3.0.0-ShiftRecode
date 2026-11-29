@@ -1,7 +1,6 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.images.OneImage;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -13,53 +12,29 @@ public final class MusicPlayerController {
    private static final MusicPlayerController INSTANCE = new MusicPlayerController();
    private static final String DEFAULT_TEXT = "3778678";
    private static final int DEFAULT_INT = 50;
-   @SerializedName("client")
    private final OneImage client = new OneImage();
-   @SerializedName("playRequest")
    private final AtomicLong playRequest = new AtomicLong();
-   @SerializedName("defaultLoaded")
    private final AtomicBoolean defaultLoaded = new AtomicBoolean();
-   @SerializedName("results")
    private volatile List<OneImage.Entry4> results = List.of();
-   @SerializedName("keywords")
    private volatile String keywords = "";
-   @SerializedName("state")
    private volatile MusicPlayerController.Mode2 state = MusicPlayerController.Mode2.IDLE;
-   @SerializedName("error")
    private volatile String error;
-   @SerializedName("loadingMore")
    private volatile boolean loadingMore;
-   @SerializedName("hasMore")
    private volatile boolean hasMore;
-   @SerializedName("loadMoreError")
    private volatile String loadMoreError;
-   @SerializedName("listRequest")
    private long listRequest;
-   @SerializedName("nextOffset")
    private int nextOffset;
-   @SerializedName("activeQuery")
    private String activeQuery;
-   @SerializedName("playlistIds")
    private CompletableFuture<List<String>> playlistIds;
-   @SerializedName("currentIndex")
    private volatile int currentIndex = -1;
-   @SerializedName("resolvingSongId")
    private volatile String resolvingSongId;
-   @SerializedName("shuffle")
    public volatile boolean shuffle;
-   @SerializedName("loop")
    public volatile boolean loop;
-   @SerializedName("volume")
    public volatile int volume = 80;
-   @SerializedName("loginState")
    public volatile MusicPlayerController.Mode loginState = MusicPlayerController.Mode.OFF;
-   @SerializedName("nickname")
    public volatile String nickname;
-   @SerializedName("avatarUrl")
    public volatile String avatarUrl;
-   @SerializedName("qrKey")
    public volatile String qrKey;
-   @SerializedName("polling")
    private volatile boolean polling;
    private static final long DEFAULT_LONG = 2500L;
 

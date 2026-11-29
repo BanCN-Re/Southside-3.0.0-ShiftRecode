@@ -1,7 +1,6 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.hud.Hud;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.impl.render.PotionEffects;
 import dev.southside.render.UIMatrixStack;
 import java.util.ArrayList;
@@ -21,9 +20,7 @@ import org.joml.Matrix3x2fStack;
 
 public class PotionEffectsHud extends Hud {
    private static final float DEFAULT_FLOAT = 150.0F;
-   @SerializedName("effectRows")
    private final Map<String, PotionEffectsHud.Inner> effectRows = new HashMap<>();
-   @SerializedName("listHeight")
    private final SmoothFloat listHeight = new SmoothFloat(4.0F, 200.0F);
 
    public PotionEffectsHud(float x, float y, float z) {
@@ -89,11 +86,8 @@ public class PotionEffectsHud extends Hud {
    }
 
    private static final class Inner {
-      @SerializedName("slideOffset")
       public final SmoothFloat slideOffset = new SmoothFloat(3.0F, 0.0F);
-      @SerializedName("initialDuration")
       private final int initialDuration;
-      @SerializedName("effect")
       public MobEffectInstance effect;
 
       public Inner(MobEffectInstance statusEffectInstance) {

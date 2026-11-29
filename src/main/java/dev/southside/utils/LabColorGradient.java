@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,13 +13,9 @@ public class LabColorGradient {
       private static final double DEFAULT_DOUBLE_REF = 0.206896552;
       private static final double DEFAULT_DOUBLE_PRIMARY = 0.12841855;
       private static final double DEFAULT_DOUBLE_SECONDARY = 0.137931034;
-      @SerializedName("firstColor")
       public final Color firstColor;
-      @SerializedName("lastColor")
       public final Color lastColor;
-      @SerializedName("numColors")
       public final int numColors;
-      @SerializedName("colors")
       public final List<Color> colors;
 
       public Inner(Color color, Color color2, int n) {

@@ -1,15 +1,9 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public class FrameTickAccumulator {
-   @SerializedName("tickAccumulator")
    private float tickAccumulator;
-   @SerializedName("tickDelta")
    private float tickDelta;
-   @SerializedName("lastUpdateMillis")
    private long lastUpdateMillis;
-   @SerializedName("millisPerTick")
    private float millisPerTick;
 
    public FrameTickAccumulator(float f, long l) {

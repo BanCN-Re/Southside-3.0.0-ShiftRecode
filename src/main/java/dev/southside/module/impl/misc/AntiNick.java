@@ -3,7 +3,6 @@ package dev.southside.module.impl.misc;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -33,7 +32,6 @@ import net.minecraft.world.entity.player.Player;
 public class AntiNick extends Module {
    public static final Identifier S2CEVENT_ID = Identifier.fromNamespaceAndPath("heypixel", "s2cevent");
    private static final Map<String, String> stringMap = new ConcurrentHashMap<>();
-   @SerializedName("decoders")
    private final List<Function<byte[], String>> decoders = List.of(
       AntiNick::formatText, AntiNick::formatTextEx, AntiNick::formatTextAlt, AntiNick::formatTextImpl, AntiNick::formatTextDirect
    );

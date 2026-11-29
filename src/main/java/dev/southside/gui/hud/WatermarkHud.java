@@ -1,7 +1,6 @@
 package dev.southside.gui.hud;
 
 import cc.polyfrost.oneconfig.hud.Hud;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.module.impl.client.Theme;
 import dev.southside.module.impl.client.Watermark;
@@ -27,39 +26,23 @@ import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
 
 public class WatermarkHud extends Hud {
-   @SerializedName("subtitleContent")
    public final ModeValue subtitleContent = new ModeValue(
       "Subtitle Content", new String[]{"None", "FPS", "Player Role name", "Playtime", "Ping", "Hitokoto", "Auto Switch"}, "Choose the watermark subtitle", 6, 1
    );
-   @SerializedName("backgroundGlow")
    public final BooleanValue backgroundGlow = new BooleanValue("Background Glow", false);
-   @SerializedName("targetPanelWidth")
    private float targetPanelWidth;
-   @SerializedName("animatedPanelWidth")
    private float animatedPanelWidth;
-   @SerializedName("panelWidth")
    private float panelWidth;
-   @SerializedName("panelHeight")
    private float panelHeight;
-   @SerializedName("subtitleIndex")
    private int subtitleIndex = 1;
-   @SerializedName("lastSubtitleSwitch")
    private long lastSubtitleSwitch;
-   @SerializedName("subtitleFade")
    private float subtitleFade = 1.0F;
-   @SerializedName("previousSubtitle")
    private String previousSubtitle = "";
-   @SerializedName("fading")
    private boolean fading;
-   @SerializedName("startTime")
    private final long startTime = System.currentTimeMillis();
-   @SerializedName("hitokotoText")
    private volatile String hitokotoText = "曹家豪130185200910260034";
-   @SerializedName("lastHitokotoFetch")
    private volatile long lastHitokotoFetch;
-   @SerializedName("hitokotoFetching")
    private final AtomicBoolean hitokotoFetching = new AtomicBoolean();
-   @SerializedName("watermarkModule")
    private Watermark watermarkModule;
 
    @Override

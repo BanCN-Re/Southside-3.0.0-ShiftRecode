@@ -1,7 +1,6 @@
 package dev.southside.module.impl.combat;
 
 import cc.polyfrost.oneconfig.config.core.OneColor;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -45,59 +44,32 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 public class BedAura extends Module {
    private static final long DEFAULT_LONG_VALUE = 250L;
-   @SerializedName("range")
    public final NumberValue range = new NumberValue("Range", 4.5, 1.0, 8.0, 0.1);
-   @SerializedName("miningDelay")
    public final NumberValue miningDelay = new NumberValue("Rate", 0.2, 0.05, 3.0, 0.05);
-   @SerializedName("fov")
    public final NumberValue fov = new NumberValue("FOV", 360, 30, 360, 5);
-   @SerializedName("breakMode")
    public final ModeValue breakMode = new ModeValue("Break Mode", "BreakNearBlock", "BreakNearBlock", "Full", "OnlyBed");
-   @SerializedName("autoTool")
    public final BooleanValue autoTool = new BooleanValue("Auto Tool", true);
-   @SerializedName("ignoreSelf")
    public final BooleanValue ignoreSelf = new BooleanValue("Ignore Self", false);
-   @SerializedName("pauseForKillAura")
    public final BooleanValue pauseForKillAura = new BooleanValue("Pause KillAura", true);
-   @SerializedName("renderBox")
    public final BooleanValue renderBox = new BooleanValue("Render Box", true);
-   @SerializedName("bedSideColor")
    public final ColorValue bedSideColor = new ColorValue("Bed Side Color", true, new OneColor(80, 255, 80, 60));
-   @SerializedName("bedLineColor")
    public final ColorValue bedLineColor = new ColorValue("Bed Line Color", true, new OneColor(80, 255, 80, 170));
-   @SerializedName("currentBreakSideColor")
    public final ColorValue currentBreakSideColor = new ColorValue("Current Break Side Color", true, new OneColor(255, 90, 90, 90));
-   @SerializedName("currentBreakLineColor")
    public final ColorValue currentBreakLineColor = new ColorValue("Current Break Line Color", true, new OneColor(255, 90, 90, 180));
-   @SerializedName("pathSideColor")
    public final ColorValue pathSideColor = new ColorValue("Path Side Color", true, new OneColor(80, 220, 255, 55));
-   @SerializedName("pathLineColor")
    public final ColorValue pathLineColor = new ColorValue("Path Line Color", true, new OneColor(80, 220, 255, 160));
-   @SerializedName("targetBed")
    private BedAura.Entry targetBed;
-   @SerializedName("currentBreakPos")
    private BlockPos currentBreakPos;
-   @SerializedName("lastMinedPos")
    private BlockPos lastMinedPos;
-   @SerializedName("breakProgress")
    private float breakProgress;
-   @SerializedName("breaking")
    private boolean breaking;
-   @SerializedName("nextTargetTime")
    private long nextTargetTime;
-   @SerializedName("lastTargetSearchTime")
    private long lastTargetSearchTime;
-   @SerializedName("nextMineTime")
    private long nextMineTime;
-   @SerializedName("bestToolSlot")
    private int bestToolSlot;
-   @SerializedName("previousToolSlot")
    private int previousToolSlot = -1;
-   @SerializedName("toolSwitched")
    private boolean toolSwitched;
-   @SerializedName("progressHandle")
    private ProgressBarOverlay.Inner progressHandle;
-   @SerializedName("breakPath")
    private final List<BlockPos> breakPath = new ArrayList<>();
 
    public BedAura() {

@@ -1,17 +1,12 @@
 package dev.southside.render;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.render.shader.ShaderType;
 import org.lwjgl.opengl.GL45C;
 
 public class GlShader {
-   @SerializedName("type")
    public final ShaderType type;
-   @SerializedName("glShaderId")
    public int glShaderId;
-   @SerializedName("name")
    public final String name;
-   @SerializedName("source")
    public final String source;
 
    public GlShader(ShaderType shaderType, int n, String text, String text2) {

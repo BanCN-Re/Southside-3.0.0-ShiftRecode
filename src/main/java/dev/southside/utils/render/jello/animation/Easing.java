@@ -1,6 +1,5 @@
 package dev.southside.utils.render.jello.animation;
 
-import com.google.gson.annotations.SerializedName;
 import java.util.function.Function;
 
 public enum Easing {
@@ -35,7 +34,6 @@ public enum Easing {
    EASE_IN_OUT_BOUNCE(Easing::getDoubleV19),
    EASE_IN_OUT_BACK(Easing::getDoubleV20);
 
-   @SerializedName("function")
    public final Function<Double, Double> function;
 
    Easing(Function<Double, Double> fn) {

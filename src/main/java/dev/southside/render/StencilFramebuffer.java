@@ -1,6 +1,5 @@
 package dev.southside.render;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -14,17 +13,11 @@ import org.lwjgl.opengl.GL30C;
 public class StencilFramebuffer {
    public static final StencilFramebuffer INSTANCE = new StencilFramebuffer();
    public static final List<StencilFramebuffer> stencilFramebuffers = new ArrayList<>();
-   @SerializedName("width")
    public int width = -1;
-   @SerializedName("height")
    public int height = -1;
-   @SerializedName("frameBufferId")
    public int frameBufferId = -1;
-   @SerializedName("colorTextureId")
    public int colorTextureId = -1;
-   @SerializedName("depthStencilRenderbuffer")
    public int depthStencilRenderbuffer = -1;
-   @SerializedName("active")
    public boolean active;
 
    public void unbindWrite() {

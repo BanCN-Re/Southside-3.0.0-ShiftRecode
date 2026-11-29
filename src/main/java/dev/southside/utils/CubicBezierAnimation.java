@@ -1,16 +1,10 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public class CubicBezierAnimation extends UiAnimation {
    private static final float DEFAULT_FLOAT = 0.001F;
-   @SerializedName("P0")
    protected final float P0;
-   @SerializedName("P1")
    protected final float P1;
-   @SerializedName("P2")
    protected final float P2;
-   @SerializedName("P3")
    protected final float P3;
 
    public CubicBezierAnimation(float f, float f2, float f3, float f4, float f5, float f6, float f7, boolean flag) {

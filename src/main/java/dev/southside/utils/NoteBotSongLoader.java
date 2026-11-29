@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.misc.NotesRecord;
 import java.io.IOException;
 import java.io.InterruptedIOException;
@@ -20,15 +19,12 @@ import java.util.stream.Stream;
 
 public final class NoteBotSongLoader {
    private static final int DEFAULT_INT = 1024;
-   @SerializedName("executor")
    private final ExecutorService executor = Executors.newSingleThreadExecutor(action -> {
       Thread thread = new Thread(action, "Southside-NoteBot-Loader");
       thread.setDaemon(true);
       return thread;
    });
-   @SerializedName("pending")
    private Future<NoteBotSongLoader.Entry> pending;
-   @SerializedName("playlist")
    private Future<List<String>> playlist;
    private static final long DEFAULT_LONG = 1025L;
 

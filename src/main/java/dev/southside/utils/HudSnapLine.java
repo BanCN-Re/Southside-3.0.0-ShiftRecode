@@ -1,15 +1,11 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import java.awt.Color;
 
 public class HudSnapLine {
    private static final int DEFAULT_INT;
-   @SerializedName("line")
    private final float line;
-   @SerializedName("distance")
    private final float distance;
-   @SerializedName("position")
    private final float position;
    private static String label;
 

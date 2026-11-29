@@ -1,6 +1,5 @@
 package dev.southside.module.impl.movement;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.TransferOrigin;
@@ -25,23 +24,14 @@ import net.minecraft.network.protocol.game.ServerboundPlayerInputPacket;
 import net.minecraft.world.entity.player.Input;
 
 public class InventoryMove extends Module {
-   @SerializedName("clickQueue")
    private final LinkedBlockingQueue<Packet<?>> clickQueue = new LinkedBlockingQueue<>();
-   @SerializedName("screenCloseTimer")
    private final NanoTimer screenCloseTimer = new NanoTimer();
-   @SerializedName("sprintRestoreTimer")
    private final NanoTimer sprintRestoreTimer = new NanoTimer();
-   @SerializedName("inHandledScreen")
    private boolean inHandledScreen;
-   @SerializedName("closeIntercepted")
    private boolean closeIntercepted;
-   @SerializedName("closePending")
    private boolean closePending;
-   @SerializedName("interceptInputPackets")
    private boolean interceptInputPackets;
-   @SerializedName("wasSprintingOnClose")
    private boolean wasSprintingOnClose;
-   @SerializedName("sprintKeyHeldOnClose")
    private boolean sprintKeyHeldOnClose;
 
    public InventoryMove() {

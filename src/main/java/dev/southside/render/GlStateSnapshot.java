@@ -1,6 +1,5 @@
 package dev.southside.render;
 
-import com.google.gson.annotations.SerializedName;
 import java.nio.ByteBuffer;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL;
@@ -16,37 +15,21 @@ import org.lwjgl.opengl.GL32C;
 import org.lwjgl.opengl.GL33C;
 
 public final class GlStateSnapshot {
-   @SerializedName("glVersion")
    private final int glVersion;
-   @SerializedName("activeTexture")
    private final int[] activeTexture = new int[1];
-   @SerializedName("currentProgram")
    private final int[] currentProgram;
-   @SerializedName("textureBinding")
    private final int[] textureBinding;
-   @SerializedName("samplerBinding")
    private final int[] samplerBinding;
-   @SerializedName("arrayBufferBinding")
    private final int[] arrayBufferBinding;
-   @SerializedName("vertexArrayBinding")
    private final int[] vertexArrayBinding;
-   @SerializedName("polygonMode")
    private final int[] polygonMode;
-   @SerializedName("viewport")
    private final int[] viewport;
-   @SerializedName("scissorBox")
    private final int[] scissorBox;
-   @SerializedName("blendSrcRgb")
    private final int[] blendSrcRgb;
-   @SerializedName("blendDstRgb")
    private final int[] blendDstRgb;
-   @SerializedName("blendSrcAlpha")
    private final int[] blendSrcAlpha;
-   @SerializedName("blendDstAlpha")
    private final int[] blendDstAlpha;
-   @SerializedName("blendEquationRgb")
    private final int[] blendEquationRgb;
-   @SerializedName("blendEquationAlpha")
    private final int[] blendEquationAlpha;
    private final int drawFramebuffer;
    private final int readFramebuffer;
@@ -68,19 +51,12 @@ public final class GlStateSnapshot {
    private final long uboSlot0Start;
    private final long uboSlot0Size;
    private final ByteBuffer colorMask;
-   @SerializedName("blendEnabled")
    private final boolean blendEnabled;
-   @SerializedName("cullFaceEnabled")
    private final boolean cullFaceEnabled;
-   @SerializedName("depthTestEnabled")
    private final boolean depthTestEnabled;
-   @SerializedName("stencilTestEnabled")
    private final boolean stencilTestEnabled;
-   @SerializedName("scissorTestEnabled")
    private final boolean scissorTestEnabled;
-   @SerializedName("primitiveRestartEnabled")
    private final boolean primitiveRestartEnabled;
-   @SerializedName("depthWriteEnabled")
    private final boolean depthWriteEnabled;
 
    public GlStateSnapshot(int n) {

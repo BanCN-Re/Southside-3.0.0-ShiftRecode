@@ -1,28 +1,19 @@
 package dev.southside.utils;
 
 import com.google.gson.JsonObject;
-import com.google.gson.annotations.SerializedName;
 import java.util.Objects;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Style;
 
 public class IrcTextStyle {
    public static final IrcTextStyle INSTANCE = new IrcTextStyle(null, false, false, false, false, false, null, null);
-   @SerializedName("color")
    public IrcTextColor color;
-   @SerializedName("bold")
    public Boolean bold;
-   @SerializedName("italic")
    public Boolean italic;
-   @SerializedName("underlined")
    public Boolean underlined;
-   @SerializedName("strikethrough")
    public Boolean strikethrough;
-   @SerializedName("obfuscated")
    public Boolean obfuscated;
-   @SerializedName("clickEvent")
    public IrcClickEvent clickEvent;
-   @SerializedName("hoverEvent")
    public IrcHoverEvent hoverEvent;
 
    public static IrcTextStyle getIrcTextStyle() {
@@ -285,9 +276,7 @@ public class IrcTextStyle {
    }
 
    private static final class Inner {
-      @SerializedName("hasEntries")
       private boolean hasEntries;
-      @SerializedName("builder")
       private final StringBuilder builder;
 
       public Inner(StringBuilder sb) {

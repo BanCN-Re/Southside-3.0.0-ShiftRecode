@@ -1,21 +1,14 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.events.ForwardEvent;
 import net.minecraft.client.player.ClientInput;
 
 public class MovementInputState {
-   @SerializedName("forward")
    public boolean forward;
-   @SerializedName("backward")
    public boolean backward;
-   @SerializedName("left")
    public boolean left;
-   @SerializedName("right")
    public boolean right;
-   @SerializedName("sneak")
    public boolean sneak;
-   @SerializedName("jump")
    public boolean jump;
 
    public boolean isLeft() {

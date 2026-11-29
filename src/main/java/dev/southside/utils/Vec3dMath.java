@@ -1,15 +1,11 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
 public class Vec3dMath {
-   @SerializedName("x")
    public double x;
-   @SerializedName("y")
    public double y;
-   @SerializedName("z")
    public double z;
 
    public Vec3dMath getVec3dMath(Vec3dMath other) {

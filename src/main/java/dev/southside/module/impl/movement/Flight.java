@@ -1,6 +1,5 @@
 package dev.southside.module.impl.movement;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.TransferOrigin;
 import dev.southside.event.events.ClientWorldEvent;
@@ -33,27 +32,16 @@ import net.minecraft.world.entity.Entity.RemovalReason;
 import net.minecraft.world.phys.Vec3;
 
 public class Flight extends Module {
-   @SerializedName("mode")
    public final ModeValue mode = new ModeValue("Mode", "Vanilla", "Vanilla", "Cubecraft", "CubeZoom");
-   @SerializedName("horizontal")
    public final NumberValue horizontal = new NumberValue("Horizontal", 1.0F, 0.0F, 10.0F);
-   @SerializedName("vertical")
    public final NumberValue vertical = new NumberValue("Vertical", 0.78F, 0.0F, 5.0F);
-   @SerializedName("speed")
    public final NumberValue speed = new NumberValue("Speed", 0.33, 0.1, 0.34, 0.01);
-   @SerializedName("releaseDelay")
    public final NumberValue releaseDelay = new NumberValue("Release Delay", 300, 100, 2000, 50);
-   @SerializedName("viewBobbing")
    public final BooleanValue viewBobbing = new BooleanValue("View Bobbing", true);
-   @SerializedName("releaseTimer")
    private final MillisTimer releaseTimer = new MillisTimer();
-   @SerializedName("idleTimer")
    private final MillisTimer idleTimer = new MillisTimer();
-   @SerializedName("jumpCooldownSet")
    private boolean jumpCooldownSet;
-   @SerializedName("holdingPackets")
    private boolean holdingPackets;
-   @SerializedName("fakePlayer")
    private FakePlayerEntity fakePlayer;
    private static final long n = 3000L;
 

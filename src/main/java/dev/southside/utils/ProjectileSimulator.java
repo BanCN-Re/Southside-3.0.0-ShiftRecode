@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos.MutableBlockPos;
 import net.minecraft.util.Mth;
@@ -49,15 +48,10 @@ public class ProjectileSimulator {
    public static final MutableBlockPos mutable = new MutableBlockPos();
    public static final Vector3d vector = new Vector3d();
    public static final Vector3d vectorValue = new Vector3d();
-   @SerializedName("position")
    public final Vector3d position = new Vector3d();
-   @SerializedName("velocity")
    public final Vector3d velocity = new Vector3d();
-   @SerializedName("gravity")
    public double gravity;
-   @SerializedName("drag")
    public double drag;
-   @SerializedName("waterDrag")
    public double waterDrag;
 
    public Vector3d getVector3d(Vec3 vec) {

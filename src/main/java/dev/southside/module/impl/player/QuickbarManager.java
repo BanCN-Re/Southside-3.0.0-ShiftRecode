@@ -1,6 +1,5 @@
 package dev.southside.module.impl.player;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -22,25 +21,15 @@ import net.minecraft.world.item.ShearsItem;
 
 public class QuickbarManager extends Module {
    private static final int DEFAULT_INT = 5;
-   @SerializedName("swordSlot")
    public final NumberValue swordSlot = new NumberValue("Sword Slot", 1.0F, 1.0F, 9.0F, 1.0F);
-   @SerializedName("pickaxeSlot")
    public final NumberValue pickaxeSlot = new NumberValue("Pickaxe Slot", 2.0F, 1.0F, 9.0F, 1.0F);
-   @SerializedName("axeSlot")
    public final NumberValue axeSlot = new NumberValue("Axe Slot", 3.0F, 1.0F, 9.0F, 1.0F);
-   @SerializedName("shearsSlot")
    public final NumberValue shearsSlot = new NumberValue("Shears Slot", 4.0F, 1.0F, 9.0F, 1.0F);
-   @SerializedName("goldenAppleSlot")
    public final NumberValue goldenAppleSlot = new NumberValue("Golden Apple Slot", 5.0F, 1.0F, 9.0F, 1.0F);
-   @SerializedName("fireballSlot")
    public final NumberValue fireballSlot = new NumberValue("Fireball Slot", 6.0F, 1.0F, 9.0F, 1.0F);
-   @SerializedName("swapDelayMs")
    public final NumberValue swapDelayMs = new NumberValue("Swap Delay (ms)", 120.0F, 0.0F, 500.0F, 10.0F);
-   @SerializedName("swapCooldown")
    private final MillisTimer swapCooldown = new MillisTimer();
-   @SerializedName("useCooldownTicks")
    private int useCooldownTicks;
-   @SerializedName("autoOffhand")
    private AutoOffhand autoOffhand;
 
    public QuickbarManager() {

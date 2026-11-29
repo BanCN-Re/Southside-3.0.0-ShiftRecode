@@ -1,31 +1,19 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import com.google.gson.annotations.SerializedName;
 import org.jetbrains.annotations.NotNull;
 
 public class BasicButton extends BasicElement {
-   @SerializedName("text")
    public String text;
-   @SerializedName("icon1")
    protected SvgAsset icon1;
-   @SerializedName("icon2")
    protected SvgAsset icon2;
-   @SerializedName("alignment")
    private final int alignment;
-   @SerializedName("fontSize")
    private final float fontSize;
-   @SerializedName("cornerRadius")
    private final float cornerRadius;
-   @SerializedName("xSpacing")
    private final float xSpacing;
-   @SerializedName("xPadding")
    private final float xPadding;
-   @SerializedName("iconSize")
    private final int iconSize;
-   @SerializedName("x")
    public float x;
-   @SerializedName("y")
    public float y;
    public static final int DEFAULT_INT = 0;
    public static final int DEFAULT_INT_VALUE = 2;
@@ -34,11 +22,8 @@ public class BasicButton extends BasicElement {
    public static final int DEFAULT_INT_PRIMARY = 36;
    public static final int DEFAULT_INT_SECONDARY = 40;
    public static final int DEFAULT_INT_TERTIARY = 48;
-   @SerializedName("toggleable")
    private boolean toggleable = false;
-   @SerializedName("page")
    private GuiPage page;
-   @SerializedName("runnable")
    private Runnable runnable;
 
    public BasicButton(int n, int n2, int n3, int n4, int n5, String text2, SvgAsset svg, SvgAsset svg2, int n6, @NotNull ColorPalette palette) {

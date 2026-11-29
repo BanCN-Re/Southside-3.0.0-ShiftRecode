@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.InputConstants.Key;
 import com.mojang.blaze3d.platform.InputConstants.Type;
@@ -15,7 +14,6 @@ import org.lwjgl.glfw.GLFW;
 
 public class KeyBindHandler {
    public static final KeyBindHandler INSTANCE = new KeyBindHandler();
-   @SerializedName("keyBinds")
    private final ConcurrentHashMap<KeyBindHandler.Inner, OneKeyBind> keyBinds = new ConcurrentHashMap<>();
 
    public static boolean isValid(KeyMapping keyBinding) {
@@ -69,9 +67,7 @@ public class KeyBindHandler {
    }
 
    private static final class Inner {
-      @SerializedName("field")
       public final Field field;
-      @SerializedName("owner")
       public final Object owner;
 
       public Inner(Field field2, Object obj) {

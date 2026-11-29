@@ -1,6 +1,5 @@
 package dev.southside.module.impl.render;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DrawContextEvent;
@@ -25,11 +24,8 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix3x2fStack;
 
 public class ItemTag extends Module {
-   @SerializedName("scale")
    public final NumberValue scale = new NumberValue("Scale", 0.8F, 0.2F, 3.0F, 0.1F);
-   @SerializedName("mergeRadius")
    public final NumberValue mergeRadius = new NumberValue("Merge Radius", 1.0F, 0.0F, 5.0F, 0.5F);
-   @SerializedName("backgroundAlpha")
    public final NumberValue backgroundAlpha = new NumberValue("Background Alpha", 0.15F, 0.05F, 1.0F, 0.05F);
 
    public ItemTag() {
@@ -146,11 +142,8 @@ public class ItemTag extends Module {
    }
 
    private static final class Inner {
-      @SerializedName("name")
       public final String name;
-      @SerializedName("count")
       public int count;
-      @SerializedName("color")
       public int color;
 
       public Inner(String text, int n) {
@@ -160,15 +153,10 @@ public class ItemTag extends Module {
    }
 
    private static final class Inner2 {
-      @SerializedName("sumX")
       private double sumX;
-      @SerializedName("sumY")
       private double sumY;
-      @SerializedName("sumZ")
       private double sumZ;
-      @SerializedName("sampleCount")
       private int sampleCount;
-      @SerializedName("entries")
       private final Map<String, ItemTag.Inner> entries = new LinkedHashMap<>();
 
       public Inner2() {

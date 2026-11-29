@@ -1,6 +1,5 @@
 package dev.southside.module.impl.combat;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DirectionEvent;
@@ -28,11 +27,8 @@ import dev.southside.utils.BlockLookUtils;
 import dev.southside.utils.Rotation;
 
 public class GrimFull extends Module {
-   @SerializedName("knockbackPending")
    private boolean knockbackPending;
-   @SerializedName("supportFound")
    private boolean supportFound;
-   @SerializedName("discardQueuedVelocity")
    private boolean discardQueuedVelocity;
    private static final long DEFAULT_LONG_VALUE = 7116577687098884095L;
 

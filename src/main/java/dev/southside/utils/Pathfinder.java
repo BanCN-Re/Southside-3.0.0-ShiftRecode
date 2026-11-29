@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -403,9 +402,7 @@ public class Pathfinder {
    }
 
    public static class Inner {
-      @SerializedName("world")
       public final Level world;
-      @SerializedName("loadedChunks")
       public final Map<ChunkPos, Boolean> loadedChunks = new ConcurrentHashMap<>();
 
       public boolean isValid(ChunkPos chunkPos) {
@@ -423,50 +420,29 @@ public class Pathfinder {
    }
 
    public static class Inner2 {
-      @SerializedName("maxFallDistance")
       public int maxFallDistance = 3;
-      @SerializedName("maxJumpHeight")
       public int maxJumpHeight = 1;
-      @SerializedName("allowSwim")
       public boolean allowSwim = true;
-      @SerializedName("maxSwimDepth")
       public int maxSwimDepth = 3;
-      @SerializedName("allowLadder")
       public boolean allowLadder = true;
-      @SerializedName("avoidHazards")
       public boolean avoidHazards = true;
-      @SerializedName("entityHeight")
       public double entityHeight = 1.8;
-      @SerializedName("headClearance")
       public double headClearance = 0.6;
-      @SerializedName("nearestSearchRadius")
       public int nearestSearchRadius = 8;
-      @SerializedName("maxSearchIterations")
       public int maxSearchIterations = 20000;
-      @SerializedName("requireLoadedChunks")
       public boolean requireLoadedChunks = true;
-      @SerializedName("allowUnloadedChunks")
       public boolean allowUnloadedChunks = true;
-      @SerializedName("unloadedChunkPenalty")
       public double unloadedChunkPenalty = 8.0;
-      @SerializedName("allowDiagonal")
       public boolean allowDiagonal = true;
-      @SerializedName("allowParkour")
       public boolean allowParkour = false;
-      @SerializedName("allowBreakBlocks")
       public boolean allowBreakBlocks = false;
    }
 
    public static class Inner3 {
-      @SerializedName("blockPos")
       public BlockPos blockPos;
-      @SerializedName("parent")
       public Pathfinder.Inner3 parent;
-      @SerializedName("gCost")
       public double gCost = Double.MAX_VALUE;
-      @SerializedName("hCost")
       public double hCost;
-      @SerializedName("fCost")
       public double fCost;
 
       public Inner3(BlockPos pos) {
@@ -481,13 +457,9 @@ public class Pathfinder {
    }
 
    public static class Inner5 {
-      @SerializedName("blockPath")
       public final List<BlockPos> blockPath;
-      @SerializedName("reachedTarget")
       public final boolean reachedTarget;
-      @SerializedName("endPos")
       public final BlockPos endPos;
-      @SerializedName("iterations")
       public final int iterations;
 
       public Inner5(List<BlockPos> list, boolean flag, BlockPos pos, int n) {
@@ -499,13 +471,9 @@ public class Pathfinder {
    }
 
    public static class Inner6 {
-      @SerializedName("executorService")
       public final ExecutorService executorService = Executors.newSingleThreadExecutor(Pathfinder.Inner6::getThread);
-      @SerializedName("future")
       public Future<?> future;
-      @SerializedName("cancelled")
       public final AtomicBoolean cancelled = new AtomicBoolean(false);
-      @SerializedName("result")
       public Pathfinder.Inner5 result;
       private static final long DEFAULT_LONG = -3064269920847003642L;
 

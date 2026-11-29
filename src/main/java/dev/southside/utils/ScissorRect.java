@@ -1,15 +1,9 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public class ScissorRect {
-   @SerializedName("x")
    public float x;
-   @SerializedName("y")
    public float y;
-   @SerializedName("width")
    public float width;
-   @SerializedName("height")
    public float height;
 
    public ScissorRect(float x2, float y2, float width2, float height2) {

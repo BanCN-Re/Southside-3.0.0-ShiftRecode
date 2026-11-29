@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.PlayerFaceRenderer;
 import net.minecraft.client.player.AbstractClientPlayer;
@@ -14,11 +13,8 @@ public class TargetHudSimple {
    private static final int DEFAULT_INT_VALUE = 520093695;
    private static final int DEFAULT_INT_DATA = -587202561;
    private static final int DEFAULT_INT_REF = -4934476;
-   @SerializedName("offsetAnimation")
    public final SmoothFloat offsetAnimation = new SmoothFloat(3.0F, 0.0F);
-   @SerializedName("healthAnimation")
    public final SmoothFloat healthAnimation = new SmoothFloat(3.0F, 1.0F);
-   @SerializedName("player")
    public AbstractClientPlayer player;
 
    public TargetHudSimple(AbstractClientPlayer player2) {

@@ -1,6 +1,5 @@
 package dev.southside.module.impl.combat;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -16,11 +15,8 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
 
 public class AntiFireball extends Module {
-   @SerializedName("antiVelocity")
    public final BooleanValue antiVelocity = new BooleanValue("Anti Velocity", false);
-   @SerializedName("ignoreSelf")
    public final BooleanValue ignoreSelf = new BooleanValue("Ignore Self", true);
-   @SerializedName("velocityEnabledByModule")
    private boolean velocityEnabledByModule;
 
    public AntiFireball() {

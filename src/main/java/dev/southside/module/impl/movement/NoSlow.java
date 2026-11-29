@@ -1,6 +1,5 @@
 package dev.southside.module.impl.movement;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -39,23 +38,14 @@ import dev.southside.utils.MovementUtils;
 
 public class NoSlow extends Module {
    public static boolean activeValue;
-   @SerializedName("old")
    public final BooleanValue old = new BooleanValue("Old", false);
-   @SerializedName("bowNoSlow")
    public final BooleanValue bowNoSlow = new BooleanValue("BowNoSlow", true);
-   @SerializedName("useBlink")
    public final BooleanValue useBlink = new BooleanValue("Use Blink", true);
-   @SerializedName("flushPending")
    private boolean flushPending;
-   @SerializedName("skipNext")
    private boolean skipNext;
-   @SerializedName("swapPending")
    private boolean swapPending;
-   @SerializedName("lagTicks")
    private int lagTicks;
-   @SerializedName("bypassPrimed")
    private boolean bypassPrimed;
-   @SerializedName("holdingPackets")
    private boolean holdingPackets;
 
    public NoSlow() {

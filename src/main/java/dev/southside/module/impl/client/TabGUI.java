@@ -1,6 +1,5 @@
 package dev.southside.module.impl.client;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ClientPlayerEntityEvent;
@@ -35,7 +34,6 @@ public class TabGUI extends Module {
    private static final float DEFAULT_FLOAT_VALUE = 15.0F;
    private static final String SLECTOR = "/assets/southside/textures/gui/hud/tabgui/slector.png";
    private static final Color top;
-   @SerializedName("state")
    private TabGUI.Inner2 state;
 
    public TabGUI() {
@@ -187,13 +185,9 @@ public class TabGUI extends Module {
    }
 
    private static final class Inner {
-      @SerializedName("category")
       public final Category category;
-      @SerializedName("highlight")
       public final InterpolatedFloat highlight = new InterpolatedFloat(0.0F);
-      @SerializedName("moduleSelector")
       public final InterpolatedFloat moduleSelector = new InterpolatedFloat(0.0F);
-      @SerializedName("selectedModule")
       public int selectedModule;
 
       public Inner(Category category2) {
@@ -206,7 +200,6 @@ public class TabGUI extends Module {
    }
 
    private static final class Inner2 {
-      @SerializedName("categories")
       public final List<TabGUI.Inner> categories = List.of(
          new TabGUI.Inner(Category.Combat),
          new TabGUI.Inner(Category.Misc),
@@ -214,17 +207,11 @@ public class TabGUI extends Module {
          new TabGUI.Inner(Category.Player),
          new TabGUI.Inner(Category.World)
       );
-      @SerializedName("moduleOffsets")
       private final Map<Module, InterpolatedFloat> moduleOffsets = new HashMap<>();
-      @SerializedName("selectorAnimation")
       public final InterpolatedFloat selectorAnimation = new InterpolatedFloat(0.0F);
-      @SerializedName("categoryPanel")
       public final TabGUI.Inner3 categoryPanel = new TabGUI.Inner3();
-      @SerializedName("modulePanel")
       public final TabGUI.Inner3 modulePanel = new TabGUI.Inner3();
-      @SerializedName("selectedCategory")
       public int selectedCategory;
-      @SerializedName("moduleListOpen")
       public boolean moduleListOpen;
 
       public Inner2() {
@@ -265,23 +252,14 @@ public class TabGUI extends Module {
    }
 
    private static final class Inner3 {
-      @SerializedName("top")
       private Color top = Color.BLACK;
-      @SerializedName("bottom")
       private Color bottom = Color.BLACK;
-      @SerializedName("previousTop")
       private Color previousTop = Color.BLACK;
-      @SerializedName("previousBottom")
       private Color previousBottom = Color.BLACK;
-      @SerializedName("pixels")
       private IntBuffer pixels;
-      @SerializedName("x")
       public int x;
-      @SerializedName("y")
       public int y;
-      @SerializedName("width")
       public int width;
-      @SerializedName("height")
       public int height;
 
       public Inner3() {

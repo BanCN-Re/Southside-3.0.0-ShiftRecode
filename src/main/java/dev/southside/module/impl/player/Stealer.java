@@ -1,6 +1,5 @@
 package dev.southside.module.impl.player;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -71,39 +70,22 @@ public class Stealer extends Module {
    private static final MillisTimer lastTimeUtil2 = new MillisTimer();
    private static final MillisTimer lastTimeUtil3 = new MillisTimer();
    private static final long DEFAULT_LONG_VALUE = 150L;
-   @SerializedName("useSwap")
    public final BooleanValue useSwap = new BooleanValue("Use Swap", false);
-   @SerializedName("silentlyStealing")
    public final BooleanValue silentlyStealing = new BooleanValue("Silently Stealing", false);
-   @SerializedName("instant")
    public final BooleanValue instant = new BooleanValue("Instant", false);
-   @SerializedName("smart")
    public final BooleanValue smart = new BooleanValue("Smart", false);
-   @SerializedName("doubleClick")
    public final BooleanValue doubleClick = new BooleanValue("DoubleClick", false);
-   @SerializedName("doubleClickHalf")
    public final BooleanValue doubleClickHalf = new BooleanValue("DoubleClickHalf", false);
-   @SerializedName("invManage")
    public final BooleanValue invManage = new BooleanValue("InvManage", false);
-   @SerializedName("invManagerBoost")
    public final BooleanValue invManagerBoost = new BooleanValue("InvManager Boost", false);
-   @SerializedName("startDelay")
    public final NumberValue startDelay = new NumberValue("Start Delay", 350, 0, 600, 1);
-   @SerializedName("closeDelay")
    public final NumberValue closeDelay = new NumberValue("Close Delay", 350, 0, 600, 1);
-   @SerializedName("minDelay")
    public final NumberValue minDelay = new NumberValue("Min Delay", 80, 0, 200, 1);
-   @SerializedName("maxDelay")
    public final NumberValue maxDelay = new NumberValue("Max Delay", 100, 0, 200, 1);
-   @SerializedName("multiStackDelay")
    public final NumberValue multiStackDelay = new NumberValue("Multi Stack Delay", 130, 0, 200, 1);
-   @SerializedName("enderChest")
    public final BooleanValue enderChest = new BooleanValue("Ender Chest", false);
-   @SerializedName("autoDisable")
    public final BooleanValue autoDisable = new BooleanValue("Auto Disable", false);
-   @SerializedName("nextClickDelay")
    private long nextClickDelay;
-   @SerializedName("previousScreen")
    private Screen previousScreen;
 
    public Stealer() {

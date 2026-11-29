@@ -1,23 +1,15 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
 
 public final class WorldTimeController {
-   @SerializedName("world")
    private ClientLevel world;
-   @SerializedName("serverTimeOfDay")
    private long serverTimeOfDay;
-   @SerializedName("serverTicksTimeOfDay")
    private boolean serverTicksTimeOfDay;
-   @SerializedName("fastTime")
    private long fastTime;
-   @SerializedName("lastFastTickMillis")
    private long lastFastTickMillis;
-   @SerializedName("fastMode")
    private boolean fastMode;
-   @SerializedName("active")
    private boolean active;
 
    public void performAction(ClientLevel world2) {

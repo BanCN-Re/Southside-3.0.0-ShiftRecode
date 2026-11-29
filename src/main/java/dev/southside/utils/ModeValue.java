@@ -1,18 +1,14 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.data.OptionType;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.values.Value;
 import java.util.Arrays;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.NotNull;
 
 public class ModeValue extends Value<Integer> {
-   @SerializedName("options")
    public final String[] options;
-   @SerializedName("description")
    private final String description;
-   @SerializedName("size")
    private final int size;
 
    public ModeValue(@NotNull String text, String[] textArray, String text2, int n, @NotNull Integer integer) {

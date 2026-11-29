@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventBus;
 import dev.southside.event.EventTarget;
 import java.lang.reflect.Method;
@@ -13,13 +12,9 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 public class OrbitEventBus implements EventBus {
-   @SerializedName("listenersByTarget")
    public final Map<Object, List<IEventListener>> listenersByTarget = Collections.synchronizedMap(new IdentityHashMap<>());
-   @SerializedName("sharedListenersByClass")
    public final Map<Class<?>, List<IEventListener>> sharedListenersByClass = new ConcurrentHashMap<>();
-   @SerializedName("listenersByEventClass")
    public final Map<Class<?>, List<IEventListener>> listenersByEventClass = new ConcurrentHashMap<>();
-   @SerializedName("lambdaEntries")
    public final List<OrbitEventBus.Inner> lambdaEntries = new ArrayList<>();
 
    @Override
@@ -176,9 +171,7 @@ public class OrbitEventBus implements EventBus {
    }
 
    public static class Inner {
-      @SerializedName("classPrefix")
       public final String classPrefix;
-      @SerializedName("lookupProvider")
       public final LambdaEventListener.Inner lookupProvider;
 
       public Inner(String text, LambdaEventListener.Inner inner) {

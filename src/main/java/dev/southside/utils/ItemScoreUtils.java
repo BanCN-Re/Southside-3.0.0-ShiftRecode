@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.utils.misc.SlotIndexRecord;
 import java.util.function.Predicate;
 import net.minecraft.core.component.DataComponents;
@@ -169,17 +168,11 @@ public class ItemScoreUtils {
    }
 
    public static class Inner {
-      @SerializedName("slotActionType")
       public ClickType slotActionType;
-      @SerializedName("clickBothSlots")
       public boolean clickBothSlots;
-      @SerializedName("primarySlot")
       public int primarySlot = -1;
-      @SerializedName("secondarySlot")
       public int secondarySlot = -1;
-      @SerializedName("button")
       public int button;
-      @SerializedName("clickInProgress")
       public boolean clickInProgress;
 
       public ItemScoreUtils.Inner getInnerEx(int n) {

@@ -1,6 +1,5 @@
 package dev.southside.module.impl.render;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DrawContextEvent;
 import dev.southside.module.Category;
@@ -29,31 +28,18 @@ import net.minecraft.world.phys.Vec3;
 public class ESP2D extends Module {
    private static final int DEFAULT_INT = -1778384896;
    private static final int DEFAULT_INT_VALUE = -1;
-   @SerializedName("players")
    public final BooleanValue players = new BooleanValue("Players", true);
-   @SerializedName("animals")
    public final BooleanValue animals = new BooleanValue("Animals", true);
-   @SerializedName("mobs")
    public final BooleanValue mobs = new BooleanValue("Mobs", false);
-   @SerializedName("invisible")
    public final BooleanValue invisible = new BooleanValue("Invisible", false);
-   @SerializedName("passives")
    public final BooleanValue passives = new BooleanValue("Passives", true);
-   @SerializedName("droppedItems")
    public final BooleanValue droppedItems = new BooleanValue("Dropped Items", false);
-   @SerializedName("healthBar")
    public final BooleanValue healthBar = new BooleanValue("Health Bar", true);
-   @SerializedName("tags")
    public final BooleanValue tags = new BooleanValue("Tags", true);
-   @SerializedName("filled")
    public final BooleanValue filled = new BooleanValue("Filled", true);
-   @SerializedName("box")
    public final BooleanValue box = new BooleanValue("Box", true);
-   @SerializedName("boxMode")
    public final ModeValue boxMode = new ModeValue("BoxMode", "Box", "Box", "Corners");
-   @SerializedName("tagSize")
    public final NumberValue tagSize = new NumberValue("Tag Size", 5.0, 1.0, 20.0, 0.1);
-   @SerializedName("thickness")
    public final NumberValue thickness = new NumberValue("Thickness", 1.5F, 0.25F, 5.0F, 0.25F);
 
    public ESP2D() {

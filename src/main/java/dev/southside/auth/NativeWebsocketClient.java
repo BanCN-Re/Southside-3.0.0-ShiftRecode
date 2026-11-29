@@ -1,6 +1,5 @@
 package dev.southside.auth;
 
-import com.google.gson.annotations.SerializedName;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -33,41 +32,25 @@ public final class NativeWebsocketClient extends IrcClient {
    private static final int DEFAULT_INT = 3;
    private static final int DEFAULT_INT_VALUE = 5;
    private static final int DEFAULT_INT_DATA = 30;
-   @SerializedName("windowOpen")
    private final AtomicBoolean windowOpen = new AtomicBoolean();
-   @SerializedName("publicHttp")
    private final HttpClient publicHttp = HttpClient.newHttpClient();
-   @SerializedName("privateHttp")
    private HttpClient privateHttp;
-   @SerializedName("maintenance")
    private final ScheduledExecutorService maintenance = Executors.newSingleThreadScheduledExecutor(action -> {
       Thread thread = new Thread(action, "Southside IRC connection");
       thread.setDaemon(true);
       return thread;
    });
-   @SerializedName("receiveLock")
    public final Object receiveLock = new Object();
-   @SerializedName("transportLock")
    public final Object transportLock = new Object();
-   @SerializedName("nativeHandle")
    public volatile long nativeHandle = this.create0();
-   @SerializedName("socket")
    public volatile WebSocket socket;
-   @SerializedName("activeListener")
    public NativeWebsocketClient.ListenerImpl activeListener;
-   @SerializedName("pendingSend")
    public CompletableFuture<WebSocket> pendingSend = CompletableFuture.completedFuture(null);
-   @SerializedName("transportState")
    public volatile TransportState transportState = TransportState.DISCONNECTED;
-   @SerializedName("keepConnected")
    private volatile boolean keepConnected;
-   @SerializedName("lastReceived")
    public long lastReceived;
-   @SerializedName("reconnecting")
    private boolean reconnecting;
-   @SerializedName("retryAt")
    private long retryAt;
-   @SerializedName("retrySeconds")
    private int retrySeconds = 3;
 
    private native long create0();
@@ -424,9 +407,7 @@ public final class NativeWebsocketClient extends IrcClient {
    }
 
    private final class ListenerImpl implements Listener {
-      @SerializedName("handle")
       private final long handle;
-      @SerializedName("fragments")
       private final StringBuilder fragments = new StringBuilder();
 
       public ListenerImpl(long l) {

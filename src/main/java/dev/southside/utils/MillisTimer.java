@@ -1,9 +1,6 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public final class MillisTimer {
-   @SerializedName("lastTime")
    public long lastTime;
    private static final long a;
 

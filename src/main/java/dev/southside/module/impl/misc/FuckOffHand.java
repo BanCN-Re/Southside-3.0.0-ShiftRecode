@@ -1,6 +1,5 @@
 package dev.southside.module.impl.misc;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.ItemUseEvent;
@@ -20,7 +19,6 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.HitResult.Type;
 
 public class FuckOffHand extends Module {
-   @SerializedName("pendingSwapBack")
    private boolean pendingSwapBack;
 
    public FuckOffHand() {

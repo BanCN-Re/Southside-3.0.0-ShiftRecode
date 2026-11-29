@@ -1,11 +1,7 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public class MutablePair<A, B> {
-   @SerializedName("first")
    public A first;
-   @SerializedName("second")
    public B second;
 
    public MutablePair(A val, B val2) {

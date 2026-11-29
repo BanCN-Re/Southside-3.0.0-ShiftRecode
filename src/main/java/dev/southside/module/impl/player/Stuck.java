@@ -1,6 +1,5 @@
 package dev.southside.module.impl.player;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ClientPlayerEntityEvent;
@@ -14,9 +13,7 @@ import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action
 import dev.southside.utils.MovementFreezeManager;
 
 public class Stuck extends Module {
-   @SerializedName("disableScaffold")
    public final BooleanValue disableScaffold = new BooleanValue("Disable Scaffold", false);
-   @SerializedName("infinite")
    public final BooleanValue infinite = new BooleanValue("Infnite", false);
 
    public Stuck() {

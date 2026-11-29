@@ -1,11 +1,7 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public class OneConfigIcon {
-   @SerializedName("icon")
    private final Object icon;
-   @SerializedName("type")
    public final OneConfigIcon.Mode type;
 
    public OneConfigIcon(String text) {
@@ -56,9 +52,7 @@ public class OneConfigIcon {
    }
 
    public enum Mode {
-      @SerializedName("0")
       SVG,
-      @SerializedName("1")
       IMAGE;
    }
 }

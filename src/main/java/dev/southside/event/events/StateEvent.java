@@ -1,10 +1,8 @@
 package dev.southside.event.events;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.Stage;
 
 public class StateEvent {
-   @SerializedName("state")
    public Stage state;
 
    public void setState(Stage stage) {

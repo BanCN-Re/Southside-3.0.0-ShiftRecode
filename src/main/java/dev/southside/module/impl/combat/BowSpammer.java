@@ -1,6 +1,5 @@
 package dev.southside.module.impl.combat;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -32,25 +31,15 @@ import net.minecraft.world.phys.Vec3;
 
 public class BowSpammer extends Module {
    private static final int DEFAULT_INT = 3;
-   @SerializedName("minRange")
    public final NumberValue minRange = new NumberValue("Min Range", 10, 1, 100, 0.1F);
-   @SerializedName("maxRange")
    public final NumberValue maxRange = new NumberValue("Max Range", 50, 1, 100, 0.1F);
-   @SerializedName("predictMovement")
    public final BooleanValue predictMovement = new BooleanValue("Predict Movement", true);
-   @SerializedName("fieldOfView")
    public final NumberValue fieldOfView = new NumberValue("Fov", 360, 10, 360);
-   @SerializedName("priority")
    public final ModeValue priority = new ModeValue("Priority", "Distance", "Distance", "Health");
-   @SerializedName("state")
    private BowSpammer.Mode2 state = BowSpammer.Mode2.IDLE;
-   @SerializedName("weaponType")
    private BowSpammer.Mode weaponType = BowSpammer.Mode.NONE;
-   @SerializedName("target")
    private LivingEntity target;
-   @SerializedName("aimTicks")
    private int aimTicks;
-   @SerializedName("previousSlot")
    private int previousSlot = -1;
    public static boolean activeValue;
 

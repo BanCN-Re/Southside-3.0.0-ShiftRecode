@@ -1,6 +1,5 @@
 package dev.southside.module.impl.combat;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DirectionEvent;
@@ -40,33 +39,19 @@ public class AutoRod extends Module {
    private static final double DEFAULT_DOUBLE_VALUE = 0.03;
    private static final int DEFAULT_INT = -1;
    private static final int DEFAULT_INT_VALUE = -2;
-   @SerializedName("delay")
    public final NumberValue delay = new NumberValue("Delay", 500, 100, 1000, 10);
-   @SerializedName("minRange")
    public final NumberValue minRange = new NumberValue("MinRange", 3.5, 3, 20, 0.1);
-   @SerializedName("maxRange")
    public final NumberValue maxRange = new NumberValue("MaxRange", 12, 3, 20, 0.1);
-   @SerializedName("fov")
    public final NumberValue fov = new NumberValue("Fov", 180.0F, 0.0F, 180.0F, 1.0F);
-   @SerializedName("predictTicks")
    public final NumberValue predictTicks = new NumberValue("Predict Ticks", 2, 0, 5, 1);
-   @SerializedName("keepTime")
    public final NumberValue keepTime = new NumberValue("KeepTime", 500, 100, 2000, 10);
-   @SerializedName("targetRotation")
    private Rotation targetRotation;
-   @SerializedName("rodTimer")
    private final MillisTimer rodTimer = new MillisTimer();
-   @SerializedName("rodThrown")
    public boolean rodThrown;
-   @SerializedName("retractAt")
    private long retractAt;
-   @SerializedName("previousSlot")
    private int previousSlot = -1;
-   @SerializedName("rodHand")
    private InteractionHand rodHand;
-   @SerializedName("target")
    private Player target;
-   @SerializedName("castPending")
    private boolean castPending;
 
    public AutoRod() {

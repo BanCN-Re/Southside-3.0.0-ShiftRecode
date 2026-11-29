@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.impl.client.Theme;
 import java.awt.Color;
 import java.math.BigDecimal;
@@ -11,11 +10,8 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import org.joml.Matrix3x2fStack;
 
 public class TargetHudCompact {
-   @SerializedName("offsetAnimation")
    public final SmoothFloat offsetAnimation = new SmoothFloat(3.0F, 0.0F);
-   @SerializedName("healthAnimation")
    public final SmoothFloat healthAnimation = new SmoothFloat(3.0F, 1.0F);
-   @SerializedName("player")
    public AbstractClientPlayer player;
 
    public TargetHudCompact(AbstractClientPlayer player2) {

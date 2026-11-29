@@ -3,7 +3,6 @@ package dev.southside.module.impl.player;
 import cc.polyfrost.oneconfig.config.core.ConfigUtils;
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import com.google.gson.JsonObject;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -65,85 +64,45 @@ public final class NoteBot extends Module {
    private static final long DEFAULT_LONG_DATA = 5000000000L;
    private static final int DEFAULT_INT_DATA = -100;
    private static final String DEFAULT_TEXT = "First available";
-   @SerializedName("autoRefresh")
    public final BooleanValue autoRefresh = new BooleanValue("Auto Refresh", true);
-   @SerializedName("songFile")
    public ModeValue songFile = new ModeValue("Song", new String[]{"First available"}, "Choose a song from Southside-nextgen/notebot", 2, 0);
-   @SerializedName("refreshSongs")
    public final ButtonValue refreshSongs = new ButtonValue("Refresh Songs", "Refresh", "Refresh the NBS playlist", 2, this::performActionAlt);
-   @SerializedName("radius")
    public final NumberValue radius = new NumberValue("Radius", 5, 3, 10, 1);
-   @SerializedName("autoTune")
    public final BooleanValue autoTune = new BooleanValue("Auto Tune", true);
-   @SerializedName("autoNext")
    public final BooleanValue autoNext = new BooleanValue("Auto Next", false);
-   @SerializedName("lookAt")
    public final BooleanValue lookAt = new BooleanValue("Look At Note Blocks", true);
-   @SerializedName("wallCheck")
    public final BooleanValue wallCheck = new BooleanValue("Wall Check", "Skip note blocks obstructed by other blocks", true);
-   @SerializedName("keepTempo")
    public final BooleanValue keepTempo = new BooleanValue("Keep Tempo", true);
-   @SerializedName("swing")
    public final BooleanValue swing = new BooleanValue("Swing", true);
-   @SerializedName("rotationSpeed")
    public final NumberValue rotationSpeed = new NumberValue("Rotation Speed", 120, 10, 365, 5);
-   @SerializedName("maxNotesPerTick")
    public final NumberValue maxNotesPerTick = new NumberValue("Max Notes Per Tick", 1, 1, 1024, 1);
-   @SerializedName("loader")
    private final NoteBotSongLoader loader = new NoteBotSongLoader();
-   @SerializedName("pendingWrites")
    private final Set<Packet<?>> pendingWrites = Collections.newSetFromMap(new IdentityHashMap<>());
-   @SerializedName("unavailableKeys")
    private final Set<Integer> unavailableKeys = new HashSet<>();
-   @SerializedName("playlist")
    private List<String> playlist = List.of();
-   @SerializedName("playlistError")
    private String playlistError = "";
-   @SerializedName("nextPlaylistRefresh")
    private long nextPlaylistRefresh;
-   @SerializedName("current")
    private NoteBotSongLoader.Entry current;
-   @SerializedName("phase")
    private NoteBot.Mode phase = NoteBot.Mode.IDLE;
-   @SerializedName("observedSongName")
    private String observedSongName = "";
-   @SerializedName("songNameChangedAt")
    private long songNameChangedAt;
-   @SerializedName("selectionPending")
    private boolean selectionPending;
-   @SerializedName("sessionWorld")
    private ClientLevel sessionWorld;
-   @SerializedName("sessionPlayer")
    private LocalPlayer sessionPlayer;
-   @SerializedName("mapping")
    private NoteBlockTuner mapping;
-   @SerializedName("layout")
    private NoteBlockTuner.Entry3 layout;
-   @SerializedName("tuneIndex")
    private int tuneIndex;
-   @SerializedName("noteCursor")
    private int noteCursor;
-   @SerializedName("songPosition")
    private double songPosition;
-   @SerializedName("requestedRotation")
    private Rotation requestedRotation;
-   @SerializedName("writeDeadline")
    private long writeDeadline;
-   @SerializedName("nextPrime")
    private long nextPrime;
-   @SerializedName("synchronizePose")
    private boolean synchronizePose;
-   @SerializedName("tuningPos")
    private BlockPos tuningPos;
-   @SerializedName("tuningPitch")
    private int tuningPitch;
-   @SerializedName("tuningSequence")
    private int tuningSequence = -1;
-   @SerializedName("tuningStateReceived")
    private boolean tuningStateReceived;
-   @SerializedName("tuningAcknowledged")
    private boolean tuningAcknowledged;
-   @SerializedName("observedWallCheck")
    private boolean observedWallCheck;
 
    public NoteBot() {

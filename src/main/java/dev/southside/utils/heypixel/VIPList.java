@@ -1,7 +1,6 @@
 package dev.southside.utils.heypixel;
 
 import cc.polyfrost.oneconfig.config.core.OneColor;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.auth.IrcUser;
 import dev.southside.event.EventTarget;
@@ -204,7 +203,6 @@ public final class VIPList implements IMinecraft {
    }
 
    public static final class Class5481Impl implements FormattedCharSequence {
-      @SerializedName("glyphs")
       private final List<VIPList.Entry3> glyphs = new ArrayList<>();
 
       public Class5481Impl(FormattedCharSequence orderedText) {

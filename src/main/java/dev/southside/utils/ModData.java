@@ -1,31 +1,22 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.Config;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.Category;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 public class ModData implements Comparable<ModData> {
-   @SerializedName("name")
    @NotNull
    public final String name;
-   @SerializedName("modType")
    public final Category modType;
-   @SerializedName("modIcon")
    @Nullable
    public final String modIcon;
-   @SerializedName("iconWidth")
    public final int iconWidth;
-   @SerializedName("iconHeight")
    public final int iconHeight;
-   @SerializedName("migrator")
    @Nullable
    public final IConfigMigrator migrator;
-   @SerializedName("defaultPage")
    @NotNull
    public final OptionPage defaultPage;
-   @SerializedName("config")
    public Config config;
 
    public ModData(@NotNull String text, Category category, @Nullable String text2, int n, int n2, @Nullable IConfigMigrator iconfigmigrator) {

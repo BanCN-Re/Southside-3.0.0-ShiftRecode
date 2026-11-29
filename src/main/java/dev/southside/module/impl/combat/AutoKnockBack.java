@@ -1,6 +1,5 @@
 package dev.southside.module.impl.combat;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -35,29 +34,17 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.Vec3;
 
 public class AutoKnockBack extends Module {
-   @SerializedName("minRange")
    public NumberValue minRange = new NumberValue("Min Range", 3, 2, 10, 0.1F);
-   @SerializedName("maxRange")
    public NumberValue maxRange = new NumberValue("Max Range", 8, 2, 16, 0.1F);
-   @SerializedName("delay")
    public NumberValue delay = new NumberValue("Delay", 500, 0, 1000, 50);
-   @SerializedName("autoSwitchOnlyMainHand")
    public BooleanValue autoSwitchOnlyMainHand = new BooleanValue("AutoSwitch(OnlyMainHand)", true);
-   @SerializedName("noSpecialItems")
    public BooleanValue noSpecialItems = new BooleanValue("No Special Items", true);
-   @SerializedName("prediction")
    public BooleanValue prediction = new BooleanValue("Prediction", true);
-   @SerializedName("predictTicks")
    public NumberValue predictTicks = new NumberValue("Predict Ticks", 4, 1, 10, 1);
-   @SerializedName("wallCheck")
    public BooleanValue wallCheck = new BooleanValue("Wall Check", true);
-   @SerializedName("throwTimer")
    public NanoTimer throwTimer = new NanoTimer();
-   @SerializedName("target")
    public Player target;
-   @SerializedName("previousSlot")
    public int previousSlot = -1;
-   @SerializedName("throwQueued")
    public boolean throwQueued;
 
    public AutoKnockBack() {

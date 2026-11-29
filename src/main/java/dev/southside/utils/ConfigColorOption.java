@@ -3,7 +3,6 @@ package dev.southside.utils;
 import cc.polyfrost.oneconfig.config.core.OneColor;
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import cc.polyfrost.oneconfig.gui.elements.ColorSelector;
-import com.google.gson.annotations.SerializedName;
 import java.lang.reflect.Field;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.ChatComponent;
@@ -11,13 +10,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
 public class ConfigColorOption extends BasicOption {
-   @SerializedName("element")
    private final BasicElement element = new BasicElement(64, 32, false);
-   @SerializedName("allowAlpha")
    private final boolean allowAlpha;
-   @SerializedName("colorSelector")
    private ColorSelector colorSelector;
-   @SerializedName("open")
    private boolean open;
 
    public ConfigColorOption(Field field, Object obj, String text, String text2, String text3, String text4, int n, boolean flag) {

@@ -1,7 +1,6 @@
 package cc.polyfrost.oneconfig.hud;
 
 import cc.polyfrost.oneconfig.config.Config;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.render.UIMatrixStack;
 import dev.southside.utils.HudPosition;
@@ -14,26 +13,16 @@ import dev.southside.utils.OneConfigGui;
 import dev.southside.utils.ButtonValue;
 
 public abstract class Hud implements IMinecraft {
-   @SerializedName("resetPosition")
    public ButtonValue resetPosition = new ButtonValue("Reset Position", "Reset", "Reset HUD to default position", 1, this::resetPosition);
-   @SerializedName("locked")
    public BooleanValue locked = new BooleanValue("Locked", "If the position is locked", 2, false);
-   @SerializedName("position")
    public ConfigField<HudPosition> position = new ConfigField<>("HUD Position", new HudPosition(null, 0.0F, 0.0F, 0.0F, 0.0F));
-   @SerializedName("scale")
    public NumberValue scale = new NumberValue("Scale", 0.2F, 10.0F, "The scale of the HUD", false, 1);
    private transient Config config;
-   @SerializedName("deltaTicks")
    public float deltaTicks;
-   @SerializedName("defaultScale")
    private float defaultScale;
-   @SerializedName("defaultPosition")
    private HudPosition defaultPosition;
-   @SerializedName("showInChat")
    public BooleanValue showInChat = new BooleanValue("Show in Chat", true);
-   @SerializedName("showInDebug")
    public BooleanValue showInDebug = new BooleanValue("Show in F3 (Debug)", false);
-   @SerializedName("showInGuis")
    public BooleanValue showInGuis = new BooleanValue("Show in GUIs", true);
 
    public Hud(float f, float f2, int n, float f3) {

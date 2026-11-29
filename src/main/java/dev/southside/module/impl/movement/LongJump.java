@@ -1,6 +1,5 @@
 package dev.southside.module.impl.movement;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -32,35 +31,20 @@ import net.minecraft.world.item.Items;
 import org.lwjgl.glfw.GLFW;
 
 public class LongJump extends Module {
-   @SerializedName("packetLock")
    private final Object packetLock = new Object();
-   @SerializedName("bufferedPackets")
    private final ArrayDeque<LongJump.Entry> bufferedPackets = new ArrayDeque<>();
-   @SerializedName("knockbackMagnitudes")
    private final List<Double> knockbackMagnitudes = new ArrayList<>();
-   @SerializedName("intercepting")
    private boolean intercepting;
-   @SerializedName("captureReady")
    private boolean captureReady;
-   @SerializedName("releasedCount")
    private int releasedCount;
-   @SerializedName("rotation")
    private Rotation rotation;
-   @SerializedName("checkInitialMovement")
    private boolean checkInitialMovement;
-   @SerializedName("startedWithoutMovement")
    private boolean startedWithoutMovement;
-   @SerializedName("mouse4WasPressed")
    private boolean mouse4WasPressed;
-   @SerializedName("mouse5WasPressed")
    private boolean mouse5WasPressed;
-   @SerializedName("usingFireCharge")
    private boolean usingFireCharge;
-   @SerializedName("previousHotbarSlot")
    private int previousHotbarSlot = -1;
-   @SerializedName("fireChargeStage")
    private LongJump.Mode fireChargeStage = LongJump.Mode.IDLE;
-   @SerializedName("fireChargesBeforeUse")
    private int fireChargesBeforeUse;
 
    public LongJump() {

@@ -1,7 +1,6 @@
 package cc.polyfrost.oneconfig.internal.gui.impl;
 
 import cc.polyfrost.oneconfig.internal.config.Preferences;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.RenderStageEvent;
@@ -30,21 +29,13 @@ public class BlurHandlerImpl implements IBlurHandler {
    private static final float DEFAULT_FLOAT_TERTIARY = 0.01F;
    private static final long DEFAULT_LONG = 1000000000L;
    private static final long DEFAULT_LONG_VALUE = 3000L;
-   @SerializedName("logger")
    public final Logger logger = LogManager.getLogger("OneConfig - Blur");
-   @SerializedName("blurRequested")
    public boolean blurRequested;
-   @SerializedName("currentRadius")
    public float currentRadius;
-   @SerializedName("appliedRadius")
    public float appliedRadius = -1.0F;
-   @SerializedName("appliedSampleRate")
    public float appliedSampleRate = -1.0F;
-   @SerializedName("postEffectProcessor")
    public PostChain postEffectProcessor;
-   @SerializedName("lastFrameNanos")
    public long lastFrameNanos = Long.MIN_VALUE;
-   @SerializedName("nextLogMillis")
    public long nextLogMillis;
 
    public float computeFloat(long l) {

@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.patch.McAccess;
 import dev.southside.utils.MousePositionHelper.Inner;
 import net.minecraft.client.MouseHandler;
@@ -8,7 +7,6 @@ import net.minecraft.client.ScrollWheelHandler;
 import org.lwjgl.glfw.GLFW;
 
 public class MousePlatformImpl implements IMousePlatform {
-   @SerializedName("lastScrollValue")
    private double lastScrollValue;
 
    @Override

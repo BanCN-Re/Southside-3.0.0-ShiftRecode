@@ -1,13 +1,11 @@
 package dev.southside.module.impl.client;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.gui.hud.ArrayListHud;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.utils.HudValue;
 
 public class ArrayList extends Module {
-   @SerializedName("hudSetting")
    public final HudValue hudSetting = new HudValue("ArrayList", new ArrayListHud(0.0F, 0.0F, 1.0F));
 
    public ArrayList() {

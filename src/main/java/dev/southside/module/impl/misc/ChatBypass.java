@@ -1,6 +1,5 @@
 package dev.southside.module.impl.misc;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
@@ -12,7 +11,6 @@ import java.awt.image.BufferedImage;
 
 public class ChatBypass extends Module {
    private static final int DEFAULT_INT = 4;
-   @SerializedName("addComma")
    public final BooleanValue addComma = new BooleanValue("Add Comma", true);
 
    public static boolean getAddComma() {

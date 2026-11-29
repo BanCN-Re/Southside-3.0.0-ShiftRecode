@@ -1,7 +1,6 @@
 package dev.southside.utils;
 
 import com.google.gson.JsonParser;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.discordipc.Opcode;
 import dev.southside.discordipc.connection.Connection;
 import dev.southside.utils.misc.OpcodeRecord;
@@ -14,11 +13,8 @@ import java.nio.charset.Charset;
 import java.util.function.Consumer;
 
 public class UnixIpcConnection extends Connection {
-   @SerializedName("selector")
    private final Selector selector = Selector.open();
-   @SerializedName("socketChannel")
    private final SocketChannel socketChannel;
-   @SerializedName("callback")
    private final Consumer<OpcodeRecord> callback;
 
    @Override

@@ -1,17 +1,13 @@
 package dev.southside.event.events;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.TransferOrigin;
 import dev.southside.utils.CancellableEvent;
 import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.Packet;
 
 public class DirectionEvent extends CancellableEvent {
-   @SerializedName("direction")
    public TransferOrigin direction;
-   @SerializedName("packet")
    public Packet packet;
-   @SerializedName("clientConnection")
    public Connection clientConnection;
 
    public DirectionEvent(TransferOrigin transferOrigin, Packet<?> packet2, Connection connection) {

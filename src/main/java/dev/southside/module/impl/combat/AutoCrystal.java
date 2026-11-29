@@ -1,6 +1,5 @@
 package dev.southside.module.impl.combat;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DisableRotationEvent;
 import dev.southside.module.Category;
@@ -23,7 +22,6 @@ import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
 import net.minecraft.world.phys.Vec3;
 
 public class AutoCrystal extends Module {
-   @SerializedName("range")
    public NumberValue range = new NumberValue("Range", 3.0, 1.0, 8.0, 0.01);
    private static final long DEFAULT_LONG_VALUE = -217141941484125708L;
 

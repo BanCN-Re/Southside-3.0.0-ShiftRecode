@@ -1,15 +1,12 @@
 package cc.polyfrost.oneconfig.config.core;
 
-import com.google.gson.annotations.SerializedName;
 import java.awt.Color;
 import java.io.Serializable;
 import org.jetbrains.annotations.NotNull;
 
 public final class OneColor implements Serializable, Cloneable, Comparable<OneColor> {
    private transient Integer argb = null;
-   @SerializedName(value = "hsba", alternate = "shortValueArray")
    public short[] hsba;
-   @SerializedName(value = "dataBit", alternate = "chromaPeriodMillis")
    public int dataBit = -1;
 
    public OneColor(String text) {

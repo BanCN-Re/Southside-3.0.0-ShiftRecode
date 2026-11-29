@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.southside.Southside;
@@ -21,7 +20,6 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 
 public class WingsFeatureRenderer extends RenderLayer<AvatarRenderState, PlayerModel> {
-   @SerializedName("wingsModel")
    public final WingsModel wingsModel = new WingsModel();
    public static final Identifier TEXTURE_ID;
 

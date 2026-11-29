@@ -1,6 +1,5 @@
 package dev.southside.module.impl.combat;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ClientPlayerEntityEvent;
@@ -11,7 +10,6 @@ import dev.southside.module.Module;
 import net.minecraft.world.entity.LivingEntity;
 
 public class SuperKnockBack extends Module {
-   @SerializedName("forwardKeyState")
    private SuperKnockBack.Mode forwardKeyState = SuperKnockBack.Mode.IDLE;
 
    public SuperKnockBack() {

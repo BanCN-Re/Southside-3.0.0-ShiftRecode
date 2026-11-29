@@ -1,16 +1,13 @@
 package dev.southside.utils;
 
 import com.google.gson.JsonObject;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.auth.IrcMessage;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.HoverEvent;
 import net.minecraft.network.chat.HoverEvent.Action;
 
 public class IrcHoverEvent {
-   @SerializedName("action")
    public IrcHoverEvent.Mode action;
-   @SerializedName("content")
    public IrcMessage content;
 
    public IrcHoverEvent(IrcHoverEvent.Mode mode, IrcMessage ircMessage) {
@@ -31,13 +28,9 @@ public class IrcHoverEvent {
    public enum Mode {
       SHOW_TEXT(true, Action.SHOW_TEXT);
 
-      @SerializedName("name")
       public final String name = "SHOW_TEXT";
-      @SerializedName("id")
       public final int id = 0;
-      @SerializedName("enabled")
       public final boolean enabled;
-      @SerializedName("hoverEventAction")
       public final Action hoverEventAction;
 
       public static IrcHoverEvent.Mode getMode(int n) {

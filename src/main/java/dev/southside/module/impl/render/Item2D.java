@@ -1,6 +1,5 @@
 package dev.southside.module.impl.render;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.southside.event.EventTarget;
@@ -16,9 +15,7 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 
 public class Item2D extends Module {
-   @SerializedName("scale")
    public final NumberValue scale = new NumberValue("Scale", 1.0F, 0.3F, 3.0F, 0.1F);
-   @SerializedName("bobbing")
    public final BooleanValue bobbing = new BooleanValue("Bobbing", true);
 
    public Item2D() {

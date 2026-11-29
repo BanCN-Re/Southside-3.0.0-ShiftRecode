@@ -1,16 +1,11 @@
 package dev.southside.discordipc;
 
 import com.google.gson.JsonObject;
-import com.google.gson.annotations.SerializedName;
 
 public class RichPresence {
-   @SerializedName("details")
    private String details;
-   @SerializedName("state")
    private String state;
-   @SerializedName("assets")
    private RichPresence.Inner2 assets;
-   @SerializedName("timestamps")
    private RichPresence.Inner timestamps;
 
    public void applyText(String text, String text2) {
@@ -103,20 +98,14 @@ public class RichPresence {
    }
 
    public static class Inner {
-      @SerializedName("start")
       public Long start;
-      @SerializedName("end")
       public Long end;
    }
 
    public static class Inner2 {
-      @SerializedName("largeImage")
       public String largeImage;
-      @SerializedName("largeText")
       public String largeText;
-      @SerializedName("smallImage")
       public String smallImage;
-      @SerializedName("smallText")
       public String smallText;
    }
 }

@@ -1,6 +1,5 @@
 package dev.southside.module.impl.player;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ClientPlayerEntityEvent;
 import dev.southside.event.events.ClientWorldEvent;
@@ -24,17 +23,11 @@ public class NoFall extends Module {
    private static final double DEFAULT_DOUBLE = 1.0E-8;
    private static final int DEFAULT_INT = 40;
    private static final int DEFAULT_INT_VALUE = 20;
-   @SerializedName("fallDistance")
    public final NumberValue fallDistance = new NumberValue("Fall Distance", 3.0F, 1.0F, 15.0F, 1.0F);
-   @SerializedName("trackedPlayer")
    private LocalPlayer trackedPlayer;
-   @SerializedName("state")
    private volatile NoFall.Mode state = NoFall.Mode.IDLE;
-   @SerializedName("stateTicks")
    private int stateTicks;
-   @SerializedName("correctionId")
    private int correctionId;
-   @SerializedName("forcePositionUpdate")
    private boolean forcePositionUpdate;
 
    public NoFall() {

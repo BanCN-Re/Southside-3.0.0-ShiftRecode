@@ -1,6 +1,5 @@
 package dev.southside.module.impl.render;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.EntityEvent;
@@ -10,9 +9,7 @@ import dev.southside.utils.NumberValue;
 import dev.southside.utils.ModeValue;
 
 public class CriticalParticle extends Module {
-   @SerializedName("mode")
    public final ModeValue mode = new ModeValue("Mode", "Both", "Crit", "Enchant", "Both");
-   @SerializedName("multiplier")
    public final NumberValue multiplier;
    private static final long DEFAULT_LONG_VALUE = -4210329789996728310L;
 

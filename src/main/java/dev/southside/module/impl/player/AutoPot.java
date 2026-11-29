@@ -1,6 +1,5 @@
 package dev.southside.module.impl.player;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DisableRotationEvent;
@@ -33,33 +32,19 @@ import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
 
 public class AutoPot extends Module {
-   @SerializedName("health")
    public final NumberValue health = new NumberValue("Health", 15, 0, 20, 1);
-   @SerializedName("healing")
    public final BooleanValue healing = new BooleanValue("Healing", true);
-   @SerializedName("speed")
    public final BooleanValue speed = new BooleanValue("Speed", false);
-   @SerializedName("jumpBoost")
    public final BooleanValue jumpBoost = new BooleanValue("Jump Boost", false);
-   @SerializedName("fireResistance")
    public final BooleanValue fireResistance = new BooleanValue("Fire Resistance", false);
-   @SerializedName("onlyGround")
    public final BooleanValue onlyGround = new BooleanValue("Only Ground", true);
-   @SerializedName("autoRefill")
    public final BooleanValue autoRefill = new BooleanValue("Auto Refill", false);
-   @SerializedName("delay")
    public final NumberValue delay = new NumberValue("Delay", 500, 100, 2000, 50);
-   @SerializedName("throwTimer")
    private final ElapsedTimer throwTimer = new ElapsedTimer();
-   @SerializedName("refillTimer")
    private final ElapsedTimer refillTimer = new ElapsedTimer();
-   @SerializedName("refillSlots")
    private final Map<AutoPot.Mode, Integer> refillSlots = new EnumMap<>(AutoPot.Mode.class);
-   @SerializedName("throwPending")
    private boolean throwPending;
-   @SerializedName("potionSlot")
    private int potionSlot = -1;
-   @SerializedName("postThrowTicks")
    private int postThrowTicks = -1;
    private static final long n = 50L;
 
@@ -217,9 +202,7 @@ public class AutoPot extends Module {
       JUMP_BOOST(MobEffects.JUMP_BOOST, List.of(Potions.LEAPING, Potions.LONG_LEAPING, Potions.STRONG_LEAPING)),
       FIRE_RESISTANCE(MobEffects.FIRE_RESISTANCE, List.of(Potions.FIRE_RESISTANCE, Potions.LONG_FIRE_RESISTANCE));
 
-      @SerializedName("effect")
       public final Holder<MobEffect> effect;
-      @SerializedName("variants")
       private final List<Holder<Potion>> variants;
 
       Mode(Holder<MobEffect> registryEntry, List<Holder<Potion>> list) {

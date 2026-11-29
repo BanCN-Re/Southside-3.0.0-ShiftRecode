@@ -1,7 +1,6 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.hud.Hud;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.render.UIMatrixStack;
 import net.minecraft.client.gui.GuiGraphics;
@@ -16,9 +15,7 @@ public final class PaperDollHud extends Hud {
    private static final float DEFAULT_FLOAT = 64.0F;
    private static final float DEFAULT_FLOAT_VALUE = 60.0F;
    private static final Quaternionf orientation = new Quaternionf().rotationZ((float) Math.PI).rotateX((float) (-Math.PI / 18));
-   @SerializedName("alwaysShow")
    public final BooleanValue alwaysShow = new BooleanValue("Always Show", true);
-   @SerializedName("renderState")
    private final AvatarRenderState renderState = new AvatarRenderState();
 
    public PaperDollHud() {

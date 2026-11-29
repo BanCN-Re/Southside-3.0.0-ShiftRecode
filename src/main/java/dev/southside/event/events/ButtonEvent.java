@@ -1,13 +1,8 @@
 package dev.southside.event.events;
 
-import com.google.gson.annotations.SerializedName;
-
 public class ButtonEvent {
-   @SerializedName("button")
    public int button;
-   @SerializedName("action")
    public int action;
-   @SerializedName("modifiers")
    public int modifiers;
 
    public ButtonEvent(int n, int n2, int n3) {

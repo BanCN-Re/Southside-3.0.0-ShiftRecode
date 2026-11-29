@@ -1,6 +1,5 @@
 package dev.southside.gui;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.render.UIMatrixStack;
 import dev.southside.utils.IPauseControlScreen;
 import dev.southside.utils.WindowMetrics;
@@ -16,15 +15,10 @@ import dev.southside.utils.MinecraftAccess;
 
 public abstract class CustomScreen extends Screen implements IPauseControlScreen {
    public static final CustomScreen.Inner INNER = new CustomScreen.Inner();
-   @SerializedName("restoreCurrentGuiOnClose")
    private final boolean restoreCurrentGuiOnClose;
-   @SerializedName("newGuiScale")
    private int newGuiScale;
-   @SerializedName("unlocalizedName")
    private String unlocalizedName;
-   @SerializedName("guiScaleToRestore")
    private int guiScaleToRestore;
-   @SerializedName("screenToRestore")
    private final Screen screenToRestore;
    private int lastMouseModifiers = 0;
 

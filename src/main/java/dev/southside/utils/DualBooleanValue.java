@@ -1,18 +1,13 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.data.OptionType;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.values.Value;
 import org.jetbrains.annotations.NotNull;
 
 public class DualBooleanValue extends Value<Boolean> {
-   @SerializedName("left")
    private final String left;
-   @SerializedName("right")
    private final String right;
-   @SerializedName("description")
    private final String description;
-   @SerializedName("size")
    private final int size;
 
    public String getRight() {

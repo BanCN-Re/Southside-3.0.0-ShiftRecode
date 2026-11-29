@@ -1,12 +1,9 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import java.nio.FloatBuffer;
 
 public class Vec2fMath {
-   @SerializedName("x")
    public float x;
-   @SerializedName("y")
    public float y;
 
    public Vec2fMath getVec2fMath(float f) {

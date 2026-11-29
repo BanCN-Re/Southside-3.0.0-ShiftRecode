@@ -1,21 +1,12 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
-
 public class NanoSmoothFloat {
-   @SerializedName("timer")
    private final NanoTimer timer;
-   @SerializedName("speed")
    private final float speed;
-   @SerializedName("prevValue")
    private float prevValue;
-   @SerializedName("scale")
    private float scale;
-   @SerializedName("target")
    public float target;
-   @SerializedName("frozen")
    private boolean frozen;
-   @SerializedName("frozenValue")
    private float frozenValue;
 
    public NanoSmoothFloat(float x, float y) {

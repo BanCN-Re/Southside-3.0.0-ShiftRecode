@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventBus;
 import dev.southside.event.events.CustomEvent;
@@ -10,7 +9,6 @@ import org.apache.logging.log4j.Logger;
 public final class OneConfigEventManager {
    public static final OneConfigEventManager INSTANCE;
    public static final Logger LOGGER;
-   @SerializedName("eventBus")
    public final EventBus eventBus = Southside.INSTANCE.getEventBus();
 
    public void unregister(Object obj) {

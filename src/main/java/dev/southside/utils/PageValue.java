@@ -2,14 +2,11 @@ package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.data.OptionType;
 import cc.polyfrost.oneconfig.config.data.PageLocation;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.values.Value;
 import org.jetbrains.annotations.NotNull;
 
 public class PageValue extends Value<Object> {
-   @SerializedName("location")
    private final PageLocation location;
-   @SerializedName("description")
    private final String description;
 
    public String getDescription() {

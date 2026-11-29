@@ -1,6 +1,5 @@
 package dev.southside.module.impl.client;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ButtonEvent;
@@ -16,9 +15,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.EntityHitResult;
 
 public class MCF extends Module {
-   @SerializedName("clickTimer")
    private final NanoTimer clickTimer = new NanoTimer();
-   @SerializedName("middleClickPending")
    private boolean middleClickPending;
 
    public MCF() {

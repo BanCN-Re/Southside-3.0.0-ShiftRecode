@@ -1,6 +1,5 @@
 package dev.southside.module.impl.player;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ClientPlayerEntityEvent;
 import dev.southside.module.Category;
@@ -15,11 +14,8 @@ import net.minecraft.world.item.Items;
 import dev.southside.utils.NumberValue;
 
 public class AutoTotem extends Module {
-   @SerializedName("health")
    public final NumberValue health = new NumberValue("Health", 3, 0, 20);
-   @SerializedName("previousSlot")
    private int previousSlot = -1;
-   @SerializedName("swapPending")
    private boolean swapPending;
 
    public AutoTotem() {

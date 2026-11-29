@@ -1,6 +1,5 @@
 package dev.southside.module.impl.render;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.utils.NumberValue;
@@ -15,21 +14,13 @@ public final class MotionCamera extends Module {
    private static final double DEFAULT_DOUBLE_DATA = 64.0;
    private static final double DEFAULT_DOUBLE_REF = 5.0;
    private static final float DEFAULT_FLOAT = 0.001F;
-   @SerializedName("followSpeed")
    public final NumberValue followSpeed = new NumberValue("Follow Speed", 0.12F, 0.0F, 1.0F, 0.01F);
-   @SerializedName("distance")
    public final NumberValue distance = new NumberValue("Camera Distance", 4.0F, 1.0F, 8.0F, 0.1F);
-   @SerializedName("world")
    private BlockGetter world;
-   @SerializedName("focus")
    private Entity focus;
-   @SerializedName("lastEyePosition")
    private Vec3 lastEyePosition;
-   @SerializedName("anchor")
    private Vec3 anchor;
-   @SerializedName("lastFrame")
    private long lastFrame;
-   @SerializedName("currentDistance")
    private float currentDistance;
 
    public MotionCamera() {

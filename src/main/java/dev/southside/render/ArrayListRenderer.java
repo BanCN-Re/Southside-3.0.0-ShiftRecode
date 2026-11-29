@@ -1,6 +1,5 @@
 package dev.southside.render;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
@@ -23,7 +22,6 @@ import org.lwjgl.nanovg.NanoVG;
 public class ArrayListRenderer implements IMinecraft {
    private static final String SHADOW = "/assets/southside/textures/gui/hud/arraylist/shadow.png";
    public static OneConfigFont oneConfigFont = OneConfigFonts.REGULAR;
-   @SerializedName("entries")
    private final List<ArrayListRenderer.Inner> entries = new ArrayList<>();
 
    public ArrayListRenderer() {
@@ -129,19 +127,12 @@ public class ArrayListRenderer implements IMinecraft {
    }
 
    public static class Inner {
-      @SerializedName("module")
       public final Module module;
-      @SerializedName("owner")
       private final ArrayListRenderer owner;
-      @SerializedName("fadeAnim")
       public final SmoothEasing fadeAnim = new SmoothEasing(Easing.EASE_OUT_EXPO, 500L);
-      @SerializedName("slideAnim")
       private final SmoothEasing slideAnim = new SmoothEasing(Easing.EASE_OUT_EXPO, 500L);
-      @SerializedName("entryX")
       private float entryX;
-      @SerializedName("entryY")
       private float entryY;
-      @SerializedName("textWidth")
       public float textWidth;
 
       public Inner(Module module2, ArrayListRenderer arrayListRenderer) {

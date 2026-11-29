@@ -1,6 +1,5 @@
 package dev.southside.module.impl.render;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -24,19 +23,12 @@ import org.joml.Matrix3x2fStack;
 
 public class TNTips extends Module {
    private static final int DEFAULT_INT = 40;
-   @SerializedName("tntWarning")
    public final BooleanValue tntWarning = new BooleanValue("TNT Warning", true);
-   @SerializedName("warningRange")
    public final NumberValue warningRange = new NumberValue("Warning Range", 30.0F, 1.0F, 10.0F, 1.0F);
-   @SerializedName("warningSound")
    public final BooleanValue warningSound = new BooleanValue("Warning Sound", true);
-   @SerializedName("tntCountdown")
    public final BooleanValue tntCountdown = new BooleanValue("TNT Countdown", true);
-   @SerializedName("countdownScale")
    public final NumberValue countdownScale = new NumberValue("Countdown Scale", 1.5F, 0.5F, 5.0F, 0.1F);
-   @SerializedName("warningTicks")
    private int warningTicks;
-   @SerializedName("warnedTntIds")
    private final Set<Integer> warnedTntIds = new HashSet<>();
 
    public TNTips() {

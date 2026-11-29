@@ -1,6 +1,5 @@
 package dev.southside.render;
 
-import com.google.gson.annotations.SerializedName;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.texture.AbstractTexture;
@@ -10,11 +9,8 @@ import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.nanovg.NanoVGGL3;
 
 public final class PlayerAvatarRenderer {
-   @SerializedName("imageHandle")
    private int imageHandle = -1;
-   @SerializedName("cachedTextureId")
    private int cachedTextureId = -1;
-   @SerializedName("cachedImageSize")
    private int cachedImageSize = -1;
 
    public void drawImage(long l, AbstractClientPlayer player, float f, float f2, float f3, float f4) {

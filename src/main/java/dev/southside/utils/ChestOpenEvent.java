@@ -1,13 +1,10 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.player.Player;
 
 public class ChestOpenEvent {
-   @SerializedName("player")
    public Player player;
-   @SerializedName("pos")
    public BlockPos pos;
 
    public BlockPos getPos() {

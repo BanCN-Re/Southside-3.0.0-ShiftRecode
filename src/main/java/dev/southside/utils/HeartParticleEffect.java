@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import java.util.Arrays;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -11,9 +10,7 @@ import org.joml.Matrix3x2fStack;
 public final class HeartParticleEffect {
    private static final Identifier HEART_ID;
    private static final int DEFAULT_INT;
-   @SerializedName("particles")
    private final HeartParticleEffect.Entry[] particles = new HeartParticleEffect.Entry[24];
-   @SerializedName("next")
    private int next;
    private static long timestamp;
 

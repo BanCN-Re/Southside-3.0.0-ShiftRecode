@@ -1,6 +1,5 @@
 package cc.polyfrost.oneconfig.utils;
 
-import com.google.gson.annotations.SerializedName;
 import java.awt.Image;
 import java.awt.Toolkit;
 import java.awt.datatransfer.DataFlavor;
@@ -117,7 +116,6 @@ public final class IOUtils {
    }
 
    public static class TransferableImpl implements Transferable {
-      @SerializedName("image")
       public final Image image;
 
       @NotNull

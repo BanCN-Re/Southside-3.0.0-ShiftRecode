@@ -1,6 +1,5 @@
 package dev.southside.module.impl.player;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DisableRotationEvent;
@@ -32,11 +31,8 @@ import net.minecraft.world.phys.Vec3;
 
 public class AutoTrap extends Module {
    private static final List<Item> TRAPS = List.of(Items.COBWEB, Items.LAVA_BUCKET);
-   @SerializedName("range")
    public final NumberValue range = new NumberValue("Range", 3.0, 3.0, 4.0, 0.01);
-   @SerializedName("lavaRetrieve")
    public final NumberValue lavaRetrieve = new NumberValue("LavaRetrieve", 30, 2, 30, 1);
-   @SerializedName("placedLavaTicks")
    private final Map<BlockPos, Integer> placedLavaTicks = new HashMap<>();
 
    public AutoTrap() {

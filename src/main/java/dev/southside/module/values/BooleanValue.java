@@ -1,12 +1,9 @@
 package dev.southside.module.values;
 
 import cc.polyfrost.oneconfig.config.data.OptionType;
-import com.google.gson.annotations.SerializedName;
 
 public class BooleanValue extends Value<Boolean> {
-   @SerializedName("description")
    private final String description;
-   @SerializedName("size")
    private final int size;
 
    public BooleanValue(String text, boolean flag) {

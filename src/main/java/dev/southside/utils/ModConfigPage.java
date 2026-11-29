@@ -2,24 +2,17 @@ package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import com.google.gson.annotations.SerializedName;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map.Entry;
 import java.util.function.Consumer;
 
 public class ModConfigPage extends GuiPage {
-   @SerializedName("page")
    private final OptionPage page;
-   @SerializedName("categories")
    private final List<BasicButton> categories = new ArrayList<>();
-   @SerializedName("selectedCategory")
    private String selectedCategory;
-   @SerializedName("totalSize")
    private int totalSize = 724;
-   @SerializedName("base")
    private final boolean base;
-   @SerializedName("categoryY")
    private int categoryY;
 
    public ModConfigPage(OptionPage optionPage) {

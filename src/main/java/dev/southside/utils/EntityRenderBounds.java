@@ -1,22 +1,14 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import net.minecraft.world.entity.LivingEntity;
 
 public class EntityRenderBounds {
-   @SerializedName("entity")
    public LivingEntity entity;
-   @SerializedName("value1")
    public float value1;
-   @SerializedName("value2")
    public float value2;
-   @SerializedName("value3")
    public float value3;
-   @SerializedName("value4")
    public float value4;
-   @SerializedName("value5")
    public float value5;
-   @SerializedName("value6")
    public float value6;
 
    public EntityRenderBounds(LivingEntity living, float f, float f2, float f3, float f4, float f5, float f6) {

@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -12,23 +11,14 @@ import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
 
 public final class PacketBlockBreaker implements IMinecraft {
-   @SerializedName("targetPos")
    private BlockPos targetPos;
-   @SerializedName("targetFace")
    private Direction targetFace = Direction.UP;
-   @SerializedName("progress")
    private float progress;
-   @SerializedName("breaking")
    private boolean breaking;
-   @SerializedName("cooldownMillis")
    private long cooldownMillis;
-   @SerializedName("nextBreakTime")
    private long nextBreakTime;
-   @SerializedName("listener")
    private PacketBlockBreaker.Inner listener;
-   @SerializedName("minimumCooldownMillis")
    private long minimumCooldownMillis;
-   @SerializedName("swung")
    private boolean swung;
 
    private static boolean isValid() {

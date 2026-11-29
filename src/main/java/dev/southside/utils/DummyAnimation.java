@@ -1,12 +1,9 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import java.util.concurrent.Callable;
 
 public class DummyAnimation extends UiAnimation {
-   @SerializedName("value")
    protected final float value;
-   @SerializedName("done")
    protected Callable<Boolean> done = null;
 
    public DummyAnimation(float f, Callable<Boolean> callable) {

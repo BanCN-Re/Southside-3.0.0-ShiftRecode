@@ -2,15 +2,12 @@ package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import com.google.gson.annotations.SerializedName;
 import java.awt.Color;
 import java.io.PrintStream;
 import java.lang.reflect.Field;
 
 public class ConfigCheckboxOption extends BasicOption {
-   @SerializedName("color")
    private final ColorAnimation color = new ColorAnimation(ColorPalette.INSTANCE3);
-   @SerializedName("animation")
    private UiAnimation animation;
 
    public ConfigCheckboxOption(Field field, Object obj, String text, String text2, String text3, String text4, int n) {

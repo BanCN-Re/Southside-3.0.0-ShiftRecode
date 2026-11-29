@@ -1,11 +1,9 @@
 package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.libs.universal.UKeyboard;
-import com.google.gson.annotations.SerializedName;
 import java.util.ArrayList;
 
 public class OneKeyBind {
-   @SerializedName("keyBinds")
    public final ArrayList<Integer> keyBinds = new ArrayList<>();
    protected transient Runnable runnable;
    protected transient boolean active;

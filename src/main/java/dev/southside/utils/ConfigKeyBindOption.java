@@ -2,18 +2,13 @@ package dev.southside.utils;
 
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
-import com.google.gson.annotations.SerializedName;
 import java.lang.reflect.Field;
 import org.lwjgl.glfw.GLFW;
 
 public class ConfigKeyBindOption extends BasicOption implements IFocusableOption {
-   @SerializedName("button")
    private final BasicButton button;
-   @SerializedName("mouseButtons")
    private final boolean[] mouseButtons = new boolean[8];
-   @SerializedName("recordedKeys")
    private final OneKeyBind recordedKeys = new OneKeyBind();
-   @SerializedName("recordingScreen")
    private OneConfigGui recordingScreen;
 
    public ConfigKeyBindOption(Field field, Object obj, String text, String text2, String text3, String text4, int n) {

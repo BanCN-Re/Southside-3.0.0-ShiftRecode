@@ -1,7 +1,6 @@
 package dev.southside.module.impl.render;
 
 import cc.polyfrost.oneconfig.hud.Hud;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ClientWorldEvent;
 import dev.southside.event.events.DisableRotationEvent;
@@ -39,15 +38,10 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.Entity;
 
 public class TargetHUD extends Module {
-   @SerializedName("mode")
    public final ModeValue mode = new ModeValue("Mode", "Vanilla", "Vanilla", "Retro", "ModernVanilla", "Old", "Plus", "Myau", "New", "Southside", "Simple");
-   @SerializedName("multipleTargets")
    public final BooleanValue multipleTargets = new BooleanValue("Multiple Targets", true);
-   @SerializedName("targetHUD")
    public final HudValue targetHUD = new HudValue("Target HUD", new TargetHUD.Inner(100.0F, 0.0F, HudPosition.Mode.MIDDLE_CENTER.ordinal(), 1.0F));
-   @SerializedName("targets")
    private final Map<UUID, TargetHUD.Inner2> targets = new HashMap<>();
-   @SerializedName("selectionOffset")
    public final SmoothFloat selectionOffset = new SmoothFloat(4.0F, 0.0F);
 
    public TargetHUD() {
@@ -209,27 +203,16 @@ public class TargetHUD extends Module {
    }
 
    private static final class Inner2 {
-      @SerializedName("player")
       public AbstractClientPlayer player;
-      @SerializedName("lastUpdate")
       public final NanoTimer lastUpdate = new NanoTimer();
-      @SerializedName("vanilla")
       private final TargetHudCard vanilla;
-      @SerializedName("retro")
       private final TargetHudModern retro;
-      @SerializedName("modernVanilla")
       private final TargetHudRounded modernVanilla;
-      @SerializedName("old")
       private final TargetHudPill old;
-      @SerializedName("plus")
       private final TargetHudCompact plus;
-      @SerializedName("myau")
       private final TargetHudRect myau;
-      @SerializedName("newStyle")
       private final TargetHudLarge newStyle;
-      @SerializedName("southside")
       private final TargetHudBlockRate southside;
-      @SerializedName("simple")
       private final TargetHudSimple simple;
 
       public Inner2(AbstractClientPlayer player2) {
@@ -343,13 +326,9 @@ public class TargetHUD extends Module {
       SOUTHSIDE(120.0F, 42.0F, 50.0F, 50.0F),
       SIMPLE(170.0F, 44.0F, 48.0F, 50.0F);
 
-      @SerializedName("width")
       public final float width;
-      @SerializedName("height")
       public final float height;
-      @SerializedName("rowSpacing")
       public final float rowSpacing;
-      @SerializedName("exitDistance")
       public final float exitDistance;
 
       Mode(float x, float y, float width2, float height2) {

@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.ClientWorldEvent;
@@ -14,7 +13,6 @@ public final class BedTracker {
    public static final BedTracker INSTANCE = new BedTracker();
    private static final Minecraft mc = Minecraft.getInstance();
    private static final int DEFAULT_INT = 20;
-   @SerializedName("bedPosition")
    private BlockPos bedPosition;
 
    private BedTracker() {

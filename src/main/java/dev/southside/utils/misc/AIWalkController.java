@@ -1,6 +1,5 @@
 package dev.southside.utils.misc;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.CameraEvent;
@@ -43,21 +42,13 @@ public class AIWalkController {
    public static int count = 8;
    public static long timestampData = 120L;
    public static int countValue = 3;
-   @SerializedName("executorService")
    public final ExecutorService executorService = Executors.newSingleThreadExecutor(AIWalkController::walkTo);
-   @SerializedName("cancelled")
    public final AtomicBoolean cancelled = new AtomicBoolean(false);
-   @SerializedName("targetPos")
    public volatile BlockPos targetPos = null;
-   @SerializedName("pathTask")
    public volatile Future<?> pathTask = null;
-   @SerializedName("lastPosition")
    public Vec3 lastPosition = null;
-   @SerializedName("lastMovedTime")
    public long lastMovedTime = 0L;
-   @SerializedName("lastRepathTime")
    public long lastRepathTime = 0L;
-   @SerializedName("followInProgress")
    public final AtomicBoolean followInProgress = new AtomicBoolean(false);
 
    public void performAction() {

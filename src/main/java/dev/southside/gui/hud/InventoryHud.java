@@ -1,7 +1,6 @@
 package dev.southside.gui.hud;
 
 import cc.polyfrost.oneconfig.hud.Hud;
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.module.impl.render.InventoryHUD;
 import dev.southside.module.values.BooleanValue;
@@ -21,13 +20,9 @@ public class InventoryHud extends Hud {
    private static final int DEFAULT_INT_SECONDARY = 3;
    private static final int DEFAULT_INT_TERTIARY = 168;
    private static final int DEFAULT_INT_EXTRA = 60;
-   @SerializedName("background")
    public final BooleanValue background = new BooleanValue("Background", true);
-   @SerializedName("backgroundAlpha")
    public final NumberValue backgroundAlpha = new NumberValue("Background Alpha", 120, 0, 255, 1);
-   @SerializedName("showTitle")
    public final BooleanValue showTitle = new BooleanValue("Show Title", true);
-   @SerializedName("bindToTab")
    public final BooleanValue bindToTab = new BooleanValue("Bind to Tab", false);
 
    @Override

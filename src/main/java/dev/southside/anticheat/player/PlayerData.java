@@ -1,7 +1,6 @@
 package dev.southside.anticheat.player;
 
 import cc.polyfrost.oneconfig.utils.Notifications;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.module.Module;
 import dev.southside.module.impl.client.Notification;
@@ -19,51 +18,28 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 public class PlayerData {
-   @SerializedName("player")
    private final Player player;
-   @SerializedName("violationLevel")
    private float violationLevel;
-   @SerializedName("flagAnnouncementReady")
    private boolean flagAnnouncementReady = true;
-   @SerializedName("lastPosition")
    private Vec3 lastPosition;
-   @SerializedName("blinkCounter")
    private int blinkCounter;
-   @SerializedName("stutterCounter")
    private int stutterCounter;
-   @SerializedName("lastBlinkTick")
    private int lastBlinkTick = -1000;
-   @SerializedName("fastWebCounter")
    private int fastWebCounter;
-   @SerializedName("lastFastWebFlagTick")
    private int lastFastWebFlagTick = -1000;
-   @SerializedName("yawHistory")
    private final LinkedList<Float> yawHistory = new LinkedList<>();
-   @SerializedName("rotationSnapCounter")
    private int rotationSnapCounter;
-   @SerializedName("rotationSumFlags")
    private int rotationSumFlags;
-   @SerializedName("rotationVarianceFlags")
    private int rotationVarianceFlags;
-   @SerializedName("rotationSwitchCounter")
    private int rotationSwitchCounter;
-   @SerializedName("towerJumpCount")
    private int towerJumpCount;
-   @SerializedName("towerDecayTicks")
    private int towerDecayTicks;
-   @SerializedName("lastTowerRiseTick")
    private int lastTowerRiseTick = -1000;
-   @SerializedName("lastTowerFlagTick")
    private int lastTowerFlagTick = -1000;
-   @SerializedName("placementTimestamps")
    private final List<Long> placementTimestamps = new ArrayList<>();
-   @SerializedName("placementSneaking")
    private final List<Boolean> placementSneaking = new ArrayList<>();
-   @SerializedName("targetBlockPos")
    private BlockPos targetBlockPos;
-   @SerializedName("lastTargetBlockY")
    private int lastTargetBlockY = -1;
-   @SerializedName("lastScaffoldSpeedFlagTick")
    private int lastScaffoldSpeedFlagTick = -1000;
 
    public PlayerData(Player player2) {

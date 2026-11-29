@@ -1,6 +1,5 @@
 package dev.southside.module.impl.player;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ClientPlayerEntityEvent;
 import dev.southside.event.events.DirectionEvent;
@@ -15,7 +14,6 @@ import net.minecraft.world.scores.DisplaySlot;
 import net.minecraft.world.scores.Objective;
 
 public class HealthBypass extends Module {
-   @SerializedName("smooth")
    public final BooleanValue smooth = new BooleanValue("Smooth", false);
    private static final Map<String, Integer> HEALTHS = new HashMap<>();
    private static final Map<String, Float> SMOOTH_HEALTHS = new HashMap<>();

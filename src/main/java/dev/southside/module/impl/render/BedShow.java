@@ -1,6 +1,5 @@
 package dev.southside.module.impl.render;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DrawContextEvent;
@@ -35,11 +34,8 @@ public class BedShow extends Module {
    private static final int DEFAULT_INT_REF = 16;
    private static final int DEFAULT_INT_PRIMARY = 2;
    private static final int DEFAULT_INT_SECONDARY = 4;
-   @SerializedName("searchRadius")
    public final NumberValue searchRadius = new NumberValue("Search Radius", 18.0F, 6.0F, 48.0F, 1.0F);
-   @SerializedName("scale")
    public final NumberValue scale = new NumberValue("Scale", 1.0F, 0.5F, 2.5F, 0.05F);
-   @SerializedName("backgroundAlpha")
    public final NumberValue backgroundAlpha = new NumberValue("Background Alpha", 0.2F, 0.0F, 1.0F, 0.05F);
 
    public BedShow() {

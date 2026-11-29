@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.StateEvent;
@@ -69,9 +68,7 @@ public class CustomPayloadHelper implements IMinecraft {
    }
 
    public static class Class8710Impl implements CustomPacketPayload {
-      @SerializedName("channel")
       public Identifier channel;
-      @SerializedName("data")
       public FriendlyByteBuf data;
 
       public static CustomPayloadHelper.Class8710Impl getClass8710Impl2(Identifier id, FriendlyByteBuf buf) {

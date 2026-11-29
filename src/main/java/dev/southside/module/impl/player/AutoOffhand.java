@@ -1,6 +1,5 @@
 package dev.southside.module.impl.player;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -31,15 +30,10 @@ import net.minecraft.world.item.alchemy.Potions;
 
 public class AutoOffhand extends Module {
    private static final List<Item> THROWABLE_PRIORITY = List.of(Items.SNOWBALL, Items.EGG);
-   @SerializedName("minHealth")
    public final NumberValue minHealth = new NumberValue("Min Health", 8.0F, 1.0F, 24.0F, 0.5F);
-   @SerializedName("healItem")
    public final ModeValue healItem = new ModeValue("Heal Item", "Golden Apple", "Golden Apple", "Healing Potion");
-   @SerializedName("bedwars")
    public final BooleanValue bedwars = new BooleanValue("Bedwars", false);
-   @SerializedName("swapCooldownTicks")
    private int swapCooldownTicks;
-   @SerializedName("sprintBlocked")
    private boolean sprintBlocked;
 
    public AutoOffhand() {

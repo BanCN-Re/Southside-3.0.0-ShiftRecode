@@ -3,7 +3,6 @@ package dev.southside.gui.hud;
 import cc.polyfrost.oneconfig.config.core.OneColor;
 import cc.polyfrost.oneconfig.hud.Hud;
 import cc.polyfrost.oneconfig.internal.gui.HudGui;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
@@ -40,35 +39,21 @@ public class ArrayListHud extends Hud {
    public static final BooleanValue roundBackground = new BooleanValue("Round Background", true);
    public static final String[] DEFAULT_NAMES = new String[]{"Default", "Inter", "Jello-Light", "Vanilla"};
    public static final ModeValue font = new ModeValue("Font", DEFAULT_NAMES, "Choose which font will show", DEFAULT_NAMES.length, 0);
-   @SerializedName("noRenderModules")
    public final BooleanValue noRenderModules = new BooleanValue("No Render Modules", true);
-   @SerializedName("onlyBoundModules")
    public final BooleanValue onlyBoundModules = new BooleanValue("Only Bound Modules", false);
-   @SerializedName("color")
    public final ModeValue color = new ModeValue(
       "Color", new String[]{"Custom", "Rainbow", "LightRainbow", "Astolfo", "Weird", "Valentine"}, "Choose which color will show in the Arraylist", 5, 1
    );
-   @SerializedName("customColorA")
    public final ColorValue customColorA = new ColorValue("Custom Color A", new OneColor(Color.WHITE));
-   @SerializedName("customColorB")
    public final ColorValue customColorB = new ColorValue("Custom Color B", new OneColor(Color.WHITE));
-   @SerializedName("customSpeed")
    public final NumberValue customSpeed = new NumberValue("Custom Speed", 10.0, 5.0, 20.0);
-   @SerializedName("entryRenderer")
    private ArrayListRenderer entryRenderer;
-   @SerializedName("gradient")
    private LabColorGradient.Inner gradient;
-   @SerializedName("entries")
    public CopyOnWriteArrayList<ArrayListHud.Inner> entries = new CopyOnWriteArrayList<>();
-   @SerializedName("entryCache")
    private final Map<Module, ArrayListHud.Inner> entryCache = new HashMap<>();
-   @SerializedName("renderScale")
    private float renderScale = 1.0F;
-   @SerializedName("unscaledHeight")
    private float unscaledHeight = 50.0F;
-   @SerializedName("unscaledWidth")
    private float unscaledWidth = 50.0F;
-   @SerializedName("lastModuleCount")
    private int lastModuleCount = -1;
 
    public ArrayListHud(float x, float y, float z) {
@@ -283,27 +268,16 @@ public class ArrayListHud extends Hud {
    private static final class Inner {
       private static final float DEFAULT_FLOAT = 2.1000001F;
       private static final float DEFAULT_FLOAT_VALUE = 30.000002F;
-      @SerializedName("parent")
       private final ArrayListHud parent;
-      @SerializedName("module")
       public final Module module;
-      @SerializedName("slideX")
       public final SmoothFloat slideX = new SmoothFloat(3.0F, 0.0F);
-      @SerializedName("slideY")
       public final SmoothFloat slideY = new SmoothFloat(3.0F, 0.0F);
-      @SerializedName("entryHeight")
       public float entryHeight;
-      @SerializedName("textX")
       private float textX;
-      @SerializedName("textY")
       private float textY;
-      @SerializedName("textScale")
       private float textScale;
-      @SerializedName("textColor")
       private int textColor;
-      @SerializedName("text")
       private String text = "";
-      @SerializedName("textDirty")
       private boolean textDirty;
 
       public Inner(ArrayListHud arrayListHud, Module module2) {

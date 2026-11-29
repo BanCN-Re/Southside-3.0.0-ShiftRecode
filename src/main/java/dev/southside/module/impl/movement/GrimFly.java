@@ -1,6 +1,5 @@
 package dev.southside.module.impl.movement;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.TransferOrigin;
@@ -25,33 +24,19 @@ import net.minecraft.world.entity.PositionMoveRotation;
 import net.minecraft.world.phys.Vec3;
 
 public class GrimFly extends Module {
-   @SerializedName("mode")
    public final ModeValue mode = new ModeValue("Mode", new String[]{"1平", "2随意", "3一直"}, "Mode", 1, 0);
-   @SerializedName("velocityHUD")
    public final BooleanValue velocityHUD = new BooleanValue("Velocity HUD", "Velocity HUD", true);
-   @SerializedName("selectMaxVelocity")
    public final BooleanValue selectMaxVelocity = new BooleanValue("Select Max Velocity", "Select Max Velocity", false);
-   @SerializedName("tickCounter")
    public int tickCounter;
-   @SerializedName("pendingPings")
    private final LinkedBlockingQueue<Packet<?>> pendingPings = new LinkedBlockingQueue<>();
-   @SerializedName("shouldFly")
    private boolean shouldFly;
-   @SerializedName("reachedPeak")
    private boolean reachedPeak;
-   @SerializedName("peakY")
    private double peakY;
-   @SerializedName("wasCustomHeightMode")
    private boolean wasCustomHeightMode;
-   @SerializedName("jumpWasPressed")
    private boolean jumpWasPressed;
-   @SerializedName("sneakWasPressed")
    private boolean sneakWasPressed;
-   @SerializedName("waitingForDescent")
    private boolean waitingForDescent;
-   @SerializedName("maxJumpY")
    private double maxJumpY;
-   @SerializedName("risingPhase")
    private boolean risingPhase;
 
    public GrimFly() {

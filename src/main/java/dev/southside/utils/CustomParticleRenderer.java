@@ -1,6 +1,5 @@
 package dev.southside.utils;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.PoseStack.Pose;
 import com.mojang.blaze3d.vertex.VertexConsumer;
@@ -142,25 +141,15 @@ public final class CustomParticleRenderer {
    }
 
    private static final class Inner {
-      @SerializedName("x")
       public double x;
-      @SerializedName("y")
       public double y;
-      @SerializedName("z")
       public double z;
-      @SerializedName("vx")
       public double vx;
-      @SerializedName("vy")
       public double vy;
-      @SerializedName("vz")
       public double vz;
-      @SerializedName("life")
       public int life;
-      @SerializedName("size")
       public final float size;
-      @SerializedName("u")
       public final int u;
-      @SerializedName("v")
       public final int v;
 
       public Inner(double d, double d2, double d3, double d4, double d5, double d6, int n, float f, int n2, int n3) {

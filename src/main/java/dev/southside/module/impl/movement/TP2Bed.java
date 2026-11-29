@@ -1,6 +1,5 @@
 package dev.southside.module.impl.movement;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ClientWorldEvent;
 import dev.southside.event.events.DisableRotationEvent;
@@ -32,27 +31,16 @@ import net.minecraft.world.phys.Vec3;
 public class TP2Bed extends Module {
    private static final int DEFAULT_INT = 5;
    private static TP2Bed INSTANCE;
-   @SerializedName("autoDisable")
    public final BooleanValue autoDisable = new BooleanValue("Auto Disable", true);
-   @SerializedName("ignoreOwnBed")
    public final BooleanValue ignoreOwnBed = new BooleanValue("Ignore Own Bed", true);
-   @SerializedName("debug")
    public final BooleanValue debug = new BooleanValue("Debug", false);
-   @SerializedName("session")
    private TP2Bed.Entry session;
-   @SerializedName("targetPosition")
    private Vec3 targetPosition;
-   @SerializedName("graceTicks")
    private int graceTicks;
-   @SerializedName("wasFlying")
    private boolean wasFlying;
-   @SerializedName("wasSpectating")
    private boolean wasSpectating;
-   @SerializedName("awaitingRespawnPosition")
    private boolean awaitingRespawnPosition;
-   @SerializedName("skippedOwnBeds")
    private int skippedOwnBeds;
-   @SerializedName("lastOwnTeam")
    private REDType lastOwnTeam;
 
    public TP2Bed() {

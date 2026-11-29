@@ -1,6 +1,5 @@
 package dev.southside.utils.render.jello;
 
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.platform.Window;
 import dev.southside.Southside;
 import dev.southside.utils.IMinecraft;
@@ -14,7 +13,6 @@ import net.minecraft.server.packs.resources.Resource;
 import org.lwjgl.opengl.GL20;
 
 public class ShaderUtil implements IMinecraft {
-   @SerializedName("programId")
    public final int programId;
    private static final String DEFAULT_TEXT = "float continuousRectDistance(vec2 center, vec2 halfSize, float radius) {\n    float span = clamp(radius * 1.25, 0.0, max(0.0, min(halfSize.x, halfSize.y)));\n    vec2 d = abs(center) - halfSize + span;\n    vec2 q = max(d, 0.0);\n    q *= q;\n    return sqrt(sqrt(dot(q, q))) + min(max(d.x, d.y), 0.0) - span;\n}\n";
 

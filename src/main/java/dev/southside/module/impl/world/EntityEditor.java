@@ -1,6 +1,5 @@
 package dev.southside.module.impl.world;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
@@ -13,15 +12,11 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 
 public class EntityEditor extends Module {
-   @SerializedName("model")
    public final ModeValue model = new ModeValue(
       "Model", "Pig", "Pig", "Sheep", "Wolf", "Camel", "Donkey", "Creeper", "Skeleton", "Zombie", "Blaze", "Iron Golem"
    );
-   @SerializedName("allEntities")
    public final BooleanValue allEntities = new BooleanValue("All Entities", false);
-   @SerializedName("players")
    public final BooleanValue players = new BooleanValue("Players", true);
-   @SerializedName("mobs")
    public final BooleanValue mobs = new BooleanValue("Mobs", false);
 
    public EntityEditor() {

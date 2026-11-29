@@ -2,7 +2,6 @@ package dev.southside;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
-import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat.Mode;
@@ -87,28 +86,17 @@ public class Southside implements IMinecraft {
       return new File(".", CLIENT_NAME);
    }
    public static Gson GSON = new GsonBuilder().setPrettyPrinting().create();
-   @SerializedName("eventBus")
    public EventBus eventBus = new Southside.Inner(this);
-   @SerializedName("moduleManager")
    public ModuleManager moduleManager;
-   @SerializedName("commandManager")
    public CommandManager commandManager;
-   @SerializedName("configManager")
    public ConfigManager configManager;
-   @SerializedName("friendManager")
    public FriendManager friendManager;
-   @SerializedName("progressBarOverlay")
    public ProgressBarOverlay progressBarOverlay;
-   @SerializedName("initialized")
    public boolean initialized = false;
    private volatile boolean runtimeReady = false;
-   @SerializedName("chestTracker")
    public ChestTracker chestTracker;
-   @SerializedName("stickerManager")
    public StickerManager stickerManager;
-   @SerializedName("scheduler")
    public ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
-   @SerializedName("shutdownStarted")
    public AtomicBoolean shutdownStarted = new AtomicBoolean(false);
 
    public void performAction() {

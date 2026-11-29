@@ -1,7 +1,6 @@
 package dev.southside.module.impl.client;
 
 import cc.polyfrost.oneconfig.utils.Notifications;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.utils.EaseInOutCubicAnimation;
@@ -19,7 +18,6 @@ public class Notification extends Module {
    public static final OneConfigIcon iconUtil3 = new OneConfigIcon(OneConfigSvgs.INFO_ARROW);
    public static final OneConfigIcon iconUtil4 = new OneConfigIcon(OneConfigSvgs.WARNING);
    public static final OneConfigIcon iconUtil5 = new OneConfigIcon(OneConfigSvgs.ERROR);
-   @SerializedName("keepTime")
    public final NumberValue keepTime = new NumberValue("Keep Time", 1, 0, 5, 0.1);
 
    public Notification() {

@@ -1,6 +1,5 @@
 package dev.southside.module.impl.combat;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.CameraEvent;
@@ -17,7 +16,6 @@ import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.world.phys.AABB;
 
 public class BackTrack extends Module {
-   @SerializedName("backtracking")
    private boolean backtracking;
 
    public BackTrack() {

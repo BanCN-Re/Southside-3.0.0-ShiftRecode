@@ -1,6 +1,5 @@
 package dev.southside.module.impl.misc;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.ClientWorldEvent;
@@ -29,28 +28,19 @@ public class AutoPixelParty extends Module {
    private static final int DEFAULT_INT = 10;
    private static final long DEFAULT_LONG_VALUE = 8L;
    private static final long DEFAULT_LONG_DATA = 3000L;
-   @SerializedName("searchChunkRadius")
    public final NumberValue searchChunkRadius = new NumberValue("Search Chunk Radius", 6, 5, 10);
-   @SerializedName("hotbarIndex")
    public final NumberValue hotbarIndex = new NumberValue("HotBar Index", 5, 1, 9, 1);
-   @SerializedName("searchExecutor")
    private final ExecutorService searchExecutor = Executors.newSingleThreadExecutor(action -> {
       Thread thread = new Thread(action, "AutoPixelParty-Search");
       thread.setDaemon(true);
       thread.setPriority(1);
       return thread;
    });
-   @SerializedName("activeSearch")
    public volatile AutoPixelParty.RunnableImpl activeSearch;
-   @SerializedName("searchFuture")
    private Future<?> searchFuture;
-   @SerializedName("targetBlock")
    private Block targetBlock;
-   @SerializedName("hasTarget")
    private boolean hasTarget;
-   @SerializedName("pathStopDeadline")
    private long pathStopDeadline = -1L;
-   @SerializedName("pathStopGeneration")
    private int pathStopGeneration;
 
    public AutoPixelParty() {
@@ -184,23 +174,14 @@ public class AutoPixelParty extends Module {
    }
 
    private final class RunnableImpl implements Runnable {
-      @SerializedName("world")
       public final ClientLevel world;
-      @SerializedName("origin")
       private final Vec3 origin;
-      @SerializedName("block")
       private final Block block;
-      @SerializedName("radius")
       private final int radius;
-      @SerializedName("minY")
       private final int minY;
-      @SerializedName("maxY")
       private final int maxY;
-      @SerializedName("cursor")
       private final MutableBlockPos cursor = new MutableBlockPos();
-      @SerializedName("closest")
       private BlockPos closest;
-      @SerializedName("closestDistanceSquared")
       private double closestDistanceSquared = Double.MAX_VALUE;
       private static final long DEFAULT_LONG = 8L;
 

@@ -1,6 +1,5 @@
 package dev.southside.module.impl.combat;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.TransferOrigin;
@@ -47,33 +46,20 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public class Velocity extends Module {
-   @SerializedName("debug")
    public final BooleanValue debug = new BooleanValue("Debug", false);
-   @SerializedName("debugFails")
    public final BooleanValue debugFails = new BooleanValue("Debug Fails", false);
-   @SerializedName("showDelayHud")
    public final BooleanValue showDelayHud = new BooleanValue("Delay HUD", false);
-   @SerializedName("fireballCooldown")
    public final BooleanValue fireballCooldown = new BooleanValue("Fireball Cooldown", true);
-   @SerializedName("modernCombat")
    public final BooleanValue modernCombat = new BooleanValue("1.9+", false);
-   @SerializedName("partialReplay")
    public final BooleanValue partialReplay = new BooleanValue("Test Mode", true);
-   @SerializedName("waitForGround")
    public final BooleanValue waitForGround = new BooleanValue("Delay Till Ground", false);
-   @SerializedName("targetHorizontalSpeed")
    public final NumberValue targetHorizontalSpeed = new NumberValue("Target Motion", 0.15, 0.05, 0.5, 0.05);
-   @SerializedName("multiTarget")
    public final BooleanValue multiTarget = new BooleanValue("Multi Target", true);
-   @SerializedName("releaseDistance")
    public final NumberValue releaseDistance = new NumberValue("Release Distance", 1.6, 0.1, 3.0, 0.1);
    public static boolean activeValue;
    public static int count;
-   @SerializedName("fireballCooldownTicks")
    private int fireballCooldownTicks;
-   @SerializedName("reductionTarget")
    private Entity reductionTarget;
-   @SerializedName("heldVelocityPacket")
    private ClientboundSetEntityMotionPacket heldVelocityPacket;
 
    public Velocity() {

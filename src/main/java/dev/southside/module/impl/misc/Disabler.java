@@ -1,7 +1,6 @@
 package dev.southside.module.impl.misc;
 
 import com.google.gson.JsonObject;
-import com.google.gson.annotations.SerializedName;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.TransferOrigin;
@@ -40,57 +39,34 @@ import net.minecraft.world.inventory.ClickType;
 import net.minecraft.world.phys.Vec3;
 
 public class Disabler extends Module {
-   @SerializedName("badPacketsA")
    public final BooleanValue badPacketsA = getBooleanValue("Grim", "Bad Packets A", "Filter duplicate selected-slot packets", true);
-   @SerializedName("badPacketsB")
    public final BooleanValue badPacketsB = getBooleanValue("Grim", "Bad Packets B", "Filter interactions with your own entity", false);
-   @SerializedName("badPacketsD")
    public final BooleanValue badPacketsD = getBooleanValue("Grim", "Bad Packets D", "Filter pitch outside the valid range", false);
-   @SerializedName("badPacketsF")
    public final BooleanValue badPacketsF = getBooleanValue("Grim", "Bad Packets F", "Filter repeated sprint-state commands", false);
-   @SerializedName("badPacketsP")
    public final BooleanValue badPacketsP = getBooleanValue("Grim", "Bad Packets P", "Filter invalid inventory click buttons", false);
-   @SerializedName("badPacketsW")
    public final BooleanValue badPacketsW = getBooleanValue("Grim", "Bad Packets W", "Filter interactions with missing entities", false);
-   @SerializedName("badPacketsX")
    public final BooleanValue badPacketsX = getBooleanValue("Grim", "Bad Packets X", "Filter additional sprint commands", false);
-   @SerializedName("badPacketsY")
    public final BooleanValue badPacketsY = getBooleanValue("Grim", "Bad Packets Y", "Filter invalid slot-state updates", false);
-   @SerializedName("inventory")
    public final BooleanValue inventory = getBooleanValue("Grim", "Inventory Sprint", "Suspend sprinting around inventory actions", false);
-   @SerializedName("aimDuplicateLook")
    public final BooleanValue aimDuplicateLook = getBooleanValue("Grim", "Duplicate Look", "Adjust duplicate look packets", false);
    public static final BooleanValue BOOLEAN_VALUE = getBooleanValue("Grim", "Grim Post", "Delay incoming packets until the movement update", false);
-   @SerializedName("showLogging")
    public final BooleanValue showLogging = getBooleanValue("Grim", "Show Logging", "Show adjustment messages for both Grim and ACA", true);
-   @SerializedName("loggingLag")
    public final BooleanValue loggingLag = getBooleanValue("Grim", "Log Corrections", "Log server position and velocity corrections", false);
-   @SerializedName("fastSwitch")
    public final BooleanValue fastSwitch = getBooleanValue("ACA", "Fast Switch", "Send intermediate hotbar selections", false);
-   @SerializedName("aimStep")
    public final BooleanValue aimStep = getBooleanValue("ACA", "Aim Step", "Adjust isolated yaw or pitch steps", true);
-   @SerializedName("equalRotation")
    public final BooleanValue equalRotation = getBooleanValue("ACA", "Equal Rotation", "Adjust identical consecutive rotations", false);
-   @SerializedName("perfectRotation")
    public final BooleanValue perfectRotation = getBooleanValue("ACA", "Perfect Rotation", "Adjust exact 0.1 or 0.25 degree rotation multiples", true);
    private static final List<Packet<?>> storedPackets = new CopyOnWriteArrayList<>();
    private static boolean activeValue;
    private static boolean activeData;
    private static boolean activeRef;
    private static float factor;
-   @SerializedName("sprintCommandSeen")
    private boolean sprintCommandSeen;
-   @SerializedName("previousSelectedSlot")
    private int previousSelectedSlot;
-   @SerializedName("lastSelectedSlot")
    private int lastSelectedSlot;
-   @SerializedName("lastYaw")
    private float lastYaw;
-   @SerializedName("lastPitch")
    private float lastPitch;
-   @SerializedName("perfectRotationInitialized")
    private boolean perfectRotationInitialized;
-   @SerializedName("teleportRotationPending")
    private boolean teleportRotationPending;
 
    public Disabler() {

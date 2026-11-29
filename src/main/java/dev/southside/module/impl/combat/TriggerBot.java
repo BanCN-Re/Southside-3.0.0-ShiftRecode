@@ -1,6 +1,5 @@
 package dev.southside.module.impl.combat;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.StateEvent;
 import dev.southside.module.Category;
@@ -21,15 +20,11 @@ import net.minecraft.world.phys.HitResult.Type;
 import net.minecraft.world.phys.Vec3;
 
 public class TriggerBot extends Module {
-   @SerializedName("minCps")
    public NumberValue minCps = new NumberValue("Min CPS", 8, 0, 20, 1);
-   @SerializedName("maxCps")
    public NumberValue maxCps = new NumberValue("Max CPS", 10, 0, 20, 1);
-   @SerializedName("useAttackCooldown")
    public final BooleanValue useAttackCooldown = new BooleanValue("Attack 1.9+", false);
    private static final MillisTimer lastTimeUtil = new MillisTimer();
    private static Entity target;
-   @SerializedName("attackDelay")
    private long attackDelay;
    private static final long n = 100L;
 
