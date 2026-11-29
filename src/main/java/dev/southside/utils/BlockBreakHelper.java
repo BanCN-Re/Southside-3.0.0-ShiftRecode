@@ -19,7 +19,7 @@ public final class BlockBreakHelper implements IMinecraft {
 
    private static void sendSequencedPacket(Action action, BlockPos pos, Direction direction2) {
       if (mc.gameMode != null && mc.level != null) {
-         mc.gameMode.startPrediction(mc.level, n -> new ServerboundPlayerActionPacket(action, pos, direction2, n));
+         dev.southside.patch.McAccess.startPrediction(mc.gameMode, mc.level, n -> new ServerboundPlayerActionPacket(action, pos, direction2, n));
       }
    }
 

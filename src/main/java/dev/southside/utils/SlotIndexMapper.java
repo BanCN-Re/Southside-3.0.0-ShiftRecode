@@ -1,7 +1,7 @@
 package dev.southside.utils;
 
-import dev.southside.mixin.accessors.ICreativeInventoryScreen;
-import dev.southside.mixin.accessors.IHorseScreenHandler;
+import dev.southside.patch.McAccess;
+import net.minecraft.world.inventory.AbstractMountInventoryMenu;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen.ItemPickerMenu;
 import net.minecraft.core.BlockPos;
@@ -213,7 +213,7 @@ public class SlotIndexMapper implements IMinecraft {
 
    public static int computeIntV2(int n) {
       return mc.screen instanceof CreativeModeInventoryScreen
-            && ICreativeInventoryScreen.getSelectedTab() == BuiltInRegistries.CREATIVE_MODE_TAB.getValue(CreativeModeTabs.INVENTORY)
+            && McAccess.getStaticObject(CreativeModeInventoryScreen.class, "selectedTab") == BuiltInRegistries.CREATIVE_MODE_TAB.getValue(CreativeModeTabs.INVENTORY)
          ? computeIntAlt(n)
          : -1;
    }
@@ -239,7 +239,7 @@ public class SlotIndexMapper implements IMinecraft {
    }
 
    public static int computeInt(AbstractContainerMenu handler, int n) {
-      LivingEntity mount = ((IHorseScreenHandler)handler).getMount();
+      LivingEntity mount = McAccess.getObject(AbstractMountInventoryMenu.class, handler, "mount");
       AbstractHorse entity = mount instanceof AbstractHorse horse ? horse : null;
       if (entity instanceof Llama llamaEntity) {
          return computeInt(n, 3 + 3 * llamaEntity.getStrength());

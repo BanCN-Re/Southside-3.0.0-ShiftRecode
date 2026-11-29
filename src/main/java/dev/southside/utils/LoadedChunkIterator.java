@@ -1,17 +1,16 @@
 package dev.southside.utils;
 
 import com.google.gson.annotations.SerializedName;
-import dev.southside.mixin.accessors.ClientChunkManagerAccessor;
-import dev.southside.mixin.misc.MixinClientChunkManager_ClientChunkMap;
+import dev.southside.patch.McAccess;
 import java.util.Iterator;
-import net.minecraft.client.multiplayer.ClientChunkCache.Storage;
+import java.util.concurrent.atomic.AtomicReferenceArray;
+import net.minecraft.client.multiplayer.ClientChunkCache;
 import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 public class LoadedChunkIterator implements Iterator<ChunkAccess> {
-   @SerializedName("chunkMap")
-   public final MixinClientChunkManager_ClientChunkMap chunkMap = getMixinClientChunkManager_ClientChunkMap(
-      ((ClientChunkManagerAccessor)IMinecraft.mc.level.getChunkSource()).getChunks()
-   );
+   @SerializedName("chunks")
+   public final AtomicReferenceArray<LevelChunk> chunks = resolveChunks();
    @SerializedName("requireLoadedNeighbors")
    public final boolean requireLoadedNeighbors;
    @SerializedName("index")
@@ -19,8 +18,9 @@ public class LoadedChunkIterator implements Iterator<ChunkAccess> {
    @SerializedName("currentChunk")
    public ChunkAccess currentChunk;
 
-   public static MixinClientChunkManager_ClientChunkMap getMixinClientChunkManager_ClientChunkMap(Storage clientChunkMap) {
-      return (MixinClientChunkManager_ClientChunkMap)(Object)clientChunkMap;
+   private static AtomicReferenceArray<LevelChunk> resolveChunks() {
+      Object storage = McAccess.getObject(ClientChunkCache.class, IMinecraft.mc.level.getChunkSource(), "storage");
+      return McAccess.getObject(storage, "chunks");
    }
 
    public ChunkAccess next() {
@@ -40,8 +40,8 @@ public class LoadedChunkIterator implements Iterator<ChunkAccess> {
       ChunkAccess currentChunk2 = this.currentChunk;
       this.currentChunk = null;
 
-      while (this.index < this.chunkMap.getChunks().length()) {
-         this.currentChunk = (ChunkAccess)this.chunkMap.getChunks().get(this.index++);
+      while (this.index < this.chunks.length()) {
+         this.currentChunk = this.chunks.get(this.index++);
          if (this.currentChunk != null && (!this.requireLoadedNeighbors || this.isValid(this.currentChunk))) {
             break;
          }

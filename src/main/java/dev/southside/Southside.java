@@ -42,7 +42,6 @@ import dev.southside.utils.RainDropEffect;
 import dev.southside.utils.RenderContextHolder;
 import dev.southside.utils.RenderDrawBuffer;
 import dev.southside.utils.RotationManager;
-import dev.southside.utils.SkyblockPreviewWorld;
 import dev.southside.utils.SouthsideSounds;
 import dev.southside.utils.heypixel.VIPList;
 import dev.southside.utils.misc.AIWalkController;
@@ -53,13 +52,11 @@ import java.lang.invoke.MethodHandles.Lookup;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
+import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.fml.loading.FMLPaths;
 import net.neoforged.neoforge.client.event.ConfigureMainRenderTargetEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -72,8 +69,23 @@ public class Southside implements IMinecraft {
    public static String CLIENT_NAME = "Southside";
    public static String CLIENT_VERSION = "896.3";
    public static Logger LOGGER = LogManager.getLogger(Southside.class);
-   public static File FOLDER = new File(FMLPaths.GAMEDIR.get().toFile(),CLIENT_NAME);
+   public static File FOLDER = resolveGameFolder();
    public static Southside INSTANCE;
+
+   private static File resolveGameFolder() {
+      try {
+         Minecraft mcInst = Minecraft.getInstance();
+         if (mcInst != null && mcInst.gameDirectory != null) {
+            return new File(mcInst.gameDirectory, CLIENT_NAME);
+         }
+      } catch (Throwable ignored) {
+      }
+      try {
+         return new File(net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().toFile(), CLIENT_NAME);
+      } catch (Throwable ignored) {
+      }
+      return new File(".", CLIENT_NAME);
+   }
    public static Gson GSON = new GsonBuilder().setPrettyPrinting().create();
    @SerializedName("eventBus")
    public EventBus eventBus = new Southside.Inner(this);
@@ -89,6 +101,7 @@ public class Southside implements IMinecraft {
    public ProgressBarOverlay progressBarOverlay;
    @SerializedName("initialized")
    public boolean initialized = false;
+   private volatile boolean runtimeReady = false;
    @SerializedName("chestTracker")
    public ChestTracker chestTracker;
    @SerializedName("stickerManager")
@@ -125,12 +138,28 @@ public class Southside implements IMinecraft {
       return this.friendManager;
    }
 
-   private void onClientSetup(FMLClientSetupEvent event) {
+   private void registerClientSystems() {
       info("Loading Southside");
       AntiNick.register();
       CustomParticleRenderer.register();
       RainDropEffect.register();
-      SkyblockPreviewWorld.register();
+   }
+
+   public static boolean isRuntimeReady() {
+      Southside inst = INSTANCE;
+      return inst != null && inst.runtimeReady && inst.eventBus != null && inst.moduleManager != null;
+   }
+
+   public synchronized void bootstrapRuntime() {
+      if (this.runtimeReady) {
+         return;
+      }
+      if (!FOLDER.exists()) {
+         FOLDER.mkdirs();
+      }
+      this.performActionEx();
+      this.registerClientSystems();
+      this.runtimeReady = true;
    }
 
    public StickerManager getStickerManager() {
@@ -214,16 +243,15 @@ public class Southside implements IMinecraft {
       return this.initialized;
    }
 
-   public Southside(IEventBus modEventBus, ModContainer modContainer) {
+   public Southside(IEventBus modEventBus) {
       INSTANCE = this;
       if (!FOLDER.exists()) {
          FOLDER.mkdirs();
       }
-
-      modEventBus.addListener(SouthsideSounds::onRegister);
-      modEventBus.addListener(HiddenItemsKit::onRegister);
-      modEventBus.addListener(this::onClientSetup);
-      modEventBus.addListener((ConfigureMainRenderTargetEvent event) -> event.enableStencil());
+      if (modEventBus != null) {
+         modEventBus.addListener((ConfigureMainRenderTargetEvent event) -> event.enableStencil());
+         modEventBus.addListener(SouthsideSounds::onRegister);
+      }
    }
 
    public void setInitialized(boolean flag) {

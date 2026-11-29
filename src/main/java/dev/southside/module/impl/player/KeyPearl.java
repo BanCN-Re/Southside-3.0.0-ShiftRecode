@@ -76,11 +76,11 @@ public class KeyPearl extends Module {
    }
 
    private void performActionAlt() {
-      this.previousSlot = mc2.player.getInventory().selected;
+      this.previousSlot = dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory());
 
       for (int i = 0; i < (int)DEFAULT_LONG_VALUE; i++) {
          if (mc2.player.getInventory().getItem(i).getItem() == Items.ENDER_PEARL) {
-            mc2.player.getInventory().selected = i;
+            dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), i);
             this.pearlSelected = true;
             return;
          }
@@ -95,7 +95,7 @@ public class KeyPearl extends Module {
                mc2.player.swing(InteractionHand.MAIN_HAND);
             }
          } finally {
-            mc2.player.getInventory().selected = this.previousSlot;
+            dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), this.previousSlot);
             this.pearlSelected = false;
             this.previousSlot = -1;
          }

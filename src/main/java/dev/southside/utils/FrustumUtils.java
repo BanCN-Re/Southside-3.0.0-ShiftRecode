@@ -8,7 +8,7 @@ import net.minecraft.world.phys.Vec3;
 
 public final class FrustumUtils {
    public static Frustum getFrustum() {
-      return ((WorldRendererAccessor)IMinecraft.mc.levelRenderer).getFrustum();
+      return dev.southside.patch.StateStore.levelRendererFrustum;
    }
 
    private FrustumUtils() {
@@ -16,7 +16,7 @@ public final class FrustumUtils {
    }
 
    public static boolean isValidTarget(Entity entity) {
-      Vec3 pos = IMinecraft.mc.cameraEntity.position();
+      Vec3 pos = dev.southside.patch.McAccess.getCameraEntity(IMinecraft.mc).position();
       return isBoxVisible(entity.getBoundingBox()) || entity.shouldRender(pos.x, pos.y, pos.z);
    }
 

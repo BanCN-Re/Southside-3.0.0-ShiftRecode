@@ -69,7 +69,7 @@ public class ProjectileSimulator {
    }
 
    public boolean isValid(Entity entity, boolean flag, float f) {
-      if (entity instanceof AbstractArrow persistentProjectileEntity && persistentProjectileEntity.isInGround()) {
+      if (entity instanceof AbstractArrow persistentProjectileEntity && dev.southside.patch.McAccess.isArrowInGround(persistentProjectileEntity)) {
          return false;
       } else {
          if (entity instanceof Arrow) {
@@ -165,7 +165,7 @@ public class ProjectileSimulator {
          }
 
          double d2 = CrossbowItem.isCharged(stack) ? 0.0 : 0.05F;
-         this.updateEntity(entity, 0.0, CrossbowItem.getShootingPower(ChargedProjectiles.of(stack)), d, d2, 0.6, flag, flag3, f);
+         this.updateEntity(entity, 0.0, dev.southside.patch.McAccess.getCrossbowShootingPower(ChargedProjectiles.of(stack)), d, d2, 0.6, flag, flag3, f);
       } else if (item instanceof FishingRodItem) {
          this.updateEntity(entity, f);
       } else if (item instanceof TridentItem) {

@@ -6,11 +6,10 @@ import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.RenderStageEvent;
 import dev.southside.event.events.ScreenEvent;
-import dev.southside.mixin.accessors.IGameRenderer;
-import dev.southside.mixin.accessors.IPostChain;
-import dev.southside.utils.IPostPassUniforms;
+import dev.southside.patch.McAccess;
 import dev.southside.utils.MinecraftAccess;
 import java.util.List;
+import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.LevelTargetBundle;
 import net.minecraft.client.renderer.PostChain;
 import net.minecraft.client.renderer.PostPass;
@@ -78,7 +77,7 @@ public class BlurHandlerImpl implements IBlurHandler {
    public void applyText(String text) {
       if (this.isValid()) {
          try {
-            ((IGameRenderer)MinecraftAccess.getMc().gameRenderer).invokeClearPostProcessor();
+            McAccess.invoke0(GameRenderer.class, MinecraftAccess.getMc().gameRenderer, "clearPostEffect");
             this.postEffectProcessor = null;
             this.appliedRadius = -1.0F;
             this.appliedSampleRate = -1.0F;
@@ -114,7 +113,7 @@ public class BlurHandlerImpl implements IBlurHandler {
             if (!this.isValidEx()) {
                try {
                   this.logger.info("Attempting to load blur shader: {}", SOUTHSIDE_BLUR_ID);
-                  ((IGameRenderer)MinecraftAccess.getMc().gameRenderer).invokeSetPostProcessor(SOUTHSIDE_BLUR_ID);
+                  McAccess.invoke(GameRenderer.class, MinecraftAccess.getMc().gameRenderer, "setPostEffect", new Class<?>[]{Identifier.class}, SOUTHSIDE_BLUR_ID);
                   this.postEffectProcessor = null;
                   this.appliedRadius = -1.0F;
                   this.appliedSampleRate = -1.0F;
@@ -145,11 +144,11 @@ public class BlurHandlerImpl implements IBlurHandler {
             }
 
             if (postEffectProcessor2 != null) {
-               List<PostPass> passes = ((IPostChain)postEffectProcessor2).getPasses();
+               List<PostPass> passes = McAccess.getObject(PostChain.class, postEffectProcessor2, "passes");
                for (int i = 0; i < passes.size(); i++) {
                   float dirX = i % 2 == 0 ? 1.0F : 0.0F;
                   float dirY = i % 2 == 0 ? 0.0F : 1.0F;
-                  ((IPostPassUniforms)passes.get(i)).southside$setBlurConfig(dirX, dirY, x, 1.0F, y);
+                  McAccess.setPostPassBlurConfig(passes.get(i), dirX, dirY, x, 1.0F, y);
                }
                this.appliedRadius = x;
                this.appliedSampleRate = y;
@@ -204,7 +203,7 @@ public class BlurHandlerImpl implements IBlurHandler {
                }
             } else if (!this.isValidEx()) {
                try {
-                  ((IGameRenderer)MinecraftAccess.getMc().gameRenderer).invokeSetPostProcessor(SOUTHSIDE_BLUR_ID);
+                  McAccess.invoke(GameRenderer.class, MinecraftAccess.getMc().gameRenderer, "setPostEffect", new Class<?>[]{Identifier.class}, SOUTHSIDE_BLUR_ID);
                   this.postEffectProcessor = null;
                   this.appliedRadius = -1.0F;
                   this.appliedSampleRate = -1.0F;

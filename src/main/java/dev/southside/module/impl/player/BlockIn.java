@@ -341,9 +341,9 @@ public class BlockIn extends Module {
                BlockLookUtils.vector = mc2.player.getEyePosition();
                BlockHitResult hitResult = BlockLookUtils.raycast(currentRotation.yaw, currentRotation.pitch, BlockLookUtils::isValidBlock);
                if (hitResult != null && this.placement.support.equals(hitResult.getBlockPos()) && this.placement.face == hitResult.getDirection()) {
-                  int selectedSlot = mc2.player.getInventory().selected;
+                  int selectedSlot = dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory());
                   BlockPos target = this.placement.target;
-                  mc2.player.getInventory().selected = n2;
+                  dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), n2);
 
                   boolean flag;
                   try {
@@ -352,7 +352,7 @@ public class BlockIn extends Module {
                         mc2.player.swing(InteractionHand.MAIN_HAND);
                      }
                   } finally {
-                     mc2.player.getInventory().selected = selectedSlot;
+                     dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), selectedSlot);
                   }
 
                   if (flag) {

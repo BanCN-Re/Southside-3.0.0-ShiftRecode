@@ -172,7 +172,7 @@ public class Blink extends Module {
    }
 
    private boolean isValidTarget(Entity entity) {
-      return (Boolean)this.arrow.getValue() && entity instanceof Arrow arrowEntity && !arrowEntity.isInGround()
+      return (Boolean)this.arrow.getValue() && entity instanceof Arrow arrowEntity && !dev.southside.patch.McAccess.isArrowInGround(arrowEntity)
          || (Boolean)this.projectile.getValue() && (entity instanceof Snowball || entity instanceof ThrownEgg)
          || (Boolean)this.tnt.getValue() && entity instanceof PrimedTnt
          || (Boolean)this.player.getValue()
@@ -250,18 +250,18 @@ public class Blink extends Module {
    private void handlePacket(Packet<?> packet) {
       if (this.fakePlayer != null) {
          if (packet instanceof Pos positionAndOnGround) {
-            this.fakePlayer.setPos(positionAndOnGround.x, positionAndOnGround.y, positionAndOnGround.z);
+            this.fakePlayer.setPos(dev.southside.patch.McAccess.getMoveX(positionAndOnGround), dev.southside.patch.McAccess.getMoveY(positionAndOnGround), dev.southside.patch.McAccess.getMoveZ(positionAndOnGround));
             this.fakePlayer.setOnGround(positionAndOnGround.isOnGround());
          } else if (packet instanceof Rot lookAndOnGround) {
             this.fakePlayer.setYHeadRot(lookAndOnGround.getYRot(this.fakePlayer.getYRot()));
             this.fakePlayer.setYRot(lookAndOnGround.getYRot(this.fakePlayer.getYRot()));
-            this.fakePlayer.setXRot(lookAndOnGround.xRot);
+            this.fakePlayer.setXRot(dev.southside.patch.McAccess.getMoveXRot(lookAndOnGround));
             this.fakePlayer.setOnGround(lookAndOnGround.isOnGround());
          } else if (packet instanceof PosRot full) {
-            this.fakePlayer.setPos(full.x, full.y, full.z);
-            this.fakePlayer.setYRot(full.yRot);
+            this.fakePlayer.setPos(dev.southside.patch.McAccess.getMoveX(full), dev.southside.patch.McAccess.getMoveY(full), dev.southside.patch.McAccess.getMoveZ(full));
+            this.fakePlayer.setYRot(dev.southside.patch.McAccess.getMoveYRot(full));
             this.fakePlayer.setYHeadRot(full.getYRot(this.fakePlayer.getYRot()));
-            this.fakePlayer.setXRot(full.xRot);
+            this.fakePlayer.setXRot(dev.southside.patch.McAccess.getMoveXRot(full));
             this.fakePlayer.setOnGround(full.isOnGround());
          } else if (packet instanceof ServerboundPlayerCommandPacket clientCommandC2SPacket) {
             switch (clientCommandC2SPacket.getAction()) {

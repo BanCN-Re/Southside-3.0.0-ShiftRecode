@@ -135,7 +135,7 @@ public class AutoBucket extends Module {
             }
          }
 
-         if (mc2.player.getInventory().getItem(mc2.player.getInventory().selected).is(Items.BUCKET)) {
+         if (mc2.player.getInventory().getItem(dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory())).is(Items.BUCKET)) {
             this.collectWaterPending = true;
          }
 
@@ -168,7 +168,7 @@ public class AutoBucket extends Module {
                   }
 
                   AutoBucket.Entry entry = getEntry(list);
-                  this.previousSlot = mc2.player.getInventory().selected;
+                  this.previousSlot = dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory());
                   this.performAction(n, entry.position);
                   this.collectWaterPending = true;
                   return;
@@ -256,7 +256,7 @@ public class AutoBucket extends Module {
    private void performActionAlt() {
       int n = HotbarItemFinder.computeInt(0, 9, Items.BUCKET);
       if (n != -1 && this.collectWaterPending) {
-         this.previousSlot = mc2.player.getInventory().selected;
+         this.previousSlot = dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory());
          int n2 = (int)Math.ceil(mc2.player.blockInteractionRange());
          BlockPos blockPos = mc2.player.blockPosition();
          ArrayList<BlockPos> list = new ArrayList<>();
@@ -283,7 +283,7 @@ public class AutoBucket extends Module {
 
    private void performAction(int n, BlockPos pos) {
       Rotation rotation = computeRotation(pos);
-      mc2.player.getInventory().selected = n;
+      dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), n);
       RotationManager.requestRotation(rotation, this.getHeightAlt());
       this.rotationPending = true;
    }
@@ -310,7 +310,7 @@ public class AutoBucket extends Module {
 
    private void performActionImpl() {
       if (this.previousSlot != -1 && mc2.player != null) {
-         mc2.player.getInventory().selected = this.previousSlot;
+         dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), this.previousSlot);
          this.previousSlot = -1;
       }
    }

@@ -47,7 +47,7 @@ public class TriggerBot extends Module {
 
          if (target instanceof LivingEntity living && this.isValidTarget(living) && lastTimeUtil.hasElapsed(this.attackDelay)) {
             if (!(Boolean)this.useAttackCooldown.getValue() || Module.mc.player.getAttackStrengthScale(0.0F) >= 1.0) {
-               ((IMinecraftClientExt)Module.mc).attack();
+               dev.southside.patch.McAccess.invoke0(net.minecraft.client.Minecraft.class, Module.mc, "startAttack");
                AttackTracker.INSTANCE.performAction();
             }
 

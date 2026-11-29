@@ -132,7 +132,7 @@ public class AutoRod extends Module {
    private void performActionImpl() {
       Module.mc.gameMode.useItem(Module.mc.player, this.rodHand);
       if (this.previousSlot != -1) {
-         Module.mc.player.getInventory().selected = this.previousSlot;
+         dev.southside.patch.McAccess.setSelectedSlot(Module.mc.player.getInventory(), this.previousSlot);
          this.previousSlot = -1;
       }
 
@@ -150,8 +150,8 @@ public class AutoRod extends Module {
          InteractionHand hand = n == -2 ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
          this.rodHand = hand;
          if (n != -2) {
-            this.previousSlot = Module.mc.player.getInventory().selected;
-            Module.mc.player.getInventory().selected = n;
+            this.previousSlot = dev.southside.patch.McAccess.getSelectedSlot(Module.mc.player.getInventory());
+            dev.southside.patch.McAccess.setSelectedSlot(Module.mc.player.getInventory(), n);
          }
 
          Module.mc.gameMode.useItem(Module.mc.player, hand);

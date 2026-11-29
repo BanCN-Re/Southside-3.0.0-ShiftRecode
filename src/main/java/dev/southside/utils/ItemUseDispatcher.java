@@ -23,7 +23,7 @@ public class ItemUseDispatcher implements IMinecraft {
 
    public static void performAction() {
       if (!isValid() && !mc.gameMode.isDestroying()) {
-         mc.rightClickDelay = 4;
+         dev.southside.patch.McAccess.setRightClickDelay(mc, 4);
          if (!mc.player.isHandsBusy()) {
             for (InteractionHand hand : InteractionHand.values()) {
                ItemStack stackInHand = mc.player.getItemInHand(hand);

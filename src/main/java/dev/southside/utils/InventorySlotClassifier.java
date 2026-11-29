@@ -323,7 +323,7 @@ public class InventorySlotClassifier {
    }
 
    public static int computeInt(Item item) {
-      NonNullList main = mc.player.getInventory().items;
+      NonNullList main = dev.southside.patch.McAccess.getInventoryItems(mc.player.getInventory());
 
       for (int i = 0; i < main.size(); i++) {
          if (((ItemStack)main.get(i)).getItem() == item) {

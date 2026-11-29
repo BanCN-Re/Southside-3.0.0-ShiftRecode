@@ -69,17 +69,17 @@ public class AntiWeb extends Module {
 
    private boolean isKeyDown(int n) {
       if (mc2.player != null && mc2.gameMode != null) {
-         int selectedSlot = mc2.player.getInventory().selected;
+         int selectedSlot = dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory());
          float pitch = mc2.player.getXRot();
 
          try {
-            mc2.player.getInventory().selected = n;
+            dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), n);
             mc2.player.setXRot(90.0F);
-            mc2.startUseItem();
+            dev.southside.patch.McAccess.startUseItem(mc2);
             return true;
          } finally {
             mc2.player.setXRot(pitch);
-            mc2.player.getInventory().selected = selectedSlot;
+            dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), selectedSlot);
          }
       } else {
          return false;

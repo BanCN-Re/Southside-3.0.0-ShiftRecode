@@ -88,7 +88,7 @@ public final class IOUtils {
       } else {
          File file = new File(text);
 
-         try (InputStream in = file.exists() && file.isFile() ? Files.newInputStream(file.toPath()) : clazz.getResourceAsStream(text)) {
+         try (InputStream in = file.exists() && file.isFile() ? Files.newInputStream(file.toPath()) : dev.southside.patch.PayloadResources.open(text, clazz)) {
             if (in == null) {
                throw new FileNotFoundException(text);
             }

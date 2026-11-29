@@ -20,7 +20,7 @@ public class OneConfigFont {
       this.name = text;
       this.fileName = text2;
 
-      try (InputStream resourceAsStream = OneConfigFont.class.getResourceAsStream(text2)) {
+      try (InputStream resourceAsStream = dev.southside.patch.PayloadResources.open(text2, OneConfigFont.class)) {
          this.buffer = NativeBufferUtils.getByteBuffer(resourceAsStream).flip();
       } catch (Exception e) {
          e.printStackTrace();

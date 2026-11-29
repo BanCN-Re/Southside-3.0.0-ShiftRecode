@@ -81,7 +81,9 @@ public class ShaderFactory {
    }
 
    public static GlShader getGlShader(Identifier id, String text, ShaderType shaderType) {
-      try (InputStream in = IMinecraft.mc.getResourceManager().open(id)) {
+      try (InputStream in = dev.southside.patch.PayloadResources.getMcResource(id).isPresent()
+         ? dev.southside.patch.PayloadResources.getMcResource(id).get().open()
+         : IMinecraft.mc.getResourceManager().open(id)) {
          return getGlShader(IOUtils.toString(in, StandardCharsets.UTF_8), text, shaderType);
       } catch (IOException e) {
          throw new RuntimeException("Failed to compile shader ", e);

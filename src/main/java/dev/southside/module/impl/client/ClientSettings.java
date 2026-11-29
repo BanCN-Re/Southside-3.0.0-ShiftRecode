@@ -1,6 +1,5 @@
 package dev.southside.module.impl.client;
 
-import com.google.gson.annotations.SerializedName;
 import dev.southside.auth.IrcState;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
@@ -10,10 +9,6 @@ import dev.southside.utils.ModeValue;
 import dev.southside.utils.StringValue;
 
 public class ClientSettings extends Module {
-   @SerializedName("customMainMenu")
-   public final BooleanValue customMainMenu = new BooleanValue(
-      "Custom Main Menu", "Animated main menu only; all other screens keep their original interface", true
-   );
    public static final ModeValue soundStyle;
    public static final NumberValue soundVolume;
    public static final ModeValue progressBarStyle;

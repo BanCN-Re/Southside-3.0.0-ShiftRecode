@@ -123,7 +123,7 @@ public class AutoOffhand extends Module {
    }
 
    private int computeInt() {
-      ItemStack stack = Stream.<ItemStack>concat(mc2.player.getInventory().items.stream(), InventoryUtils.getArmorItems(mc2.player.getInventory()).stream())
+      ItemStack stack = Stream.<ItemStack>concat(dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).stream(), InventoryUtils.getArmorItems(mc2.player.getInventory()).stream())
          .filter(InventoryUtils::isValidItemAlt)
          .max(Comparator.comparingInt(ItemStack::getCount))
          .orElse(null);
@@ -225,7 +225,7 @@ public class AutoOffhand extends Module {
             this.sprintBlocked = true;
          }
 
-         if (!mc2.player.wasSprinting) {
+         if (!dev.southside.patch.McAccess.getWasSprinting(mc2.player)) {
             ItemStack stack = mc2.player.getInventory().getItem(n);
             if (stack.isEmpty() || !ItemStack.isSameItem(stack, mc2.player.getOffhandItem())) {
                int syncId = mc2.player.inventoryMenu.containerId;

@@ -653,7 +653,7 @@ public class RotationManager implements IMinecraft {
    @EventTarget(priority = -1145144)
    public void onConnection(ConnectionEvent connectionEvent) {
       Packet packet = connectionEvent.packet;
-      if (packet instanceof ServerboundMovePlayerPacket playerMoveC2SPacket && playerMoveC2SPacket.hasRot) {
+      if (packet instanceof ServerboundMovePlayerPacket playerMoveC2SPacket && dev.southside.patch.McAccess.hasMoveRot(playerMoveC2SPacket)) {
          serverRotation = new Rotation(playerMoveC2SPacket.getYRot(mc.player.getYRot()), playerMoveC2SPacket.getXRot(mc.player.getXRot()));
       }
 
@@ -946,7 +946,7 @@ public class RotationManager implements IMinecraft {
       double maxY = entity.getBoundingBox().maxY;
       double d3 = y < minY ? minY : Math.min(y, maxY);
       Rotation rotation = computeRotation(eyePos2, new Vec3(eyePos.x, d3, eyePos.z), false);
-      Entity cameraEntity = RaytraceUtils.mc.cameraEntity;
+      Entity cameraEntity = dev.southside.patch.McAccess.getCameraEntity(RaytraceUtils.mc);
       EntityHitResult entityHit;
       if (cameraEntity == null) {
          entityHit = null;
@@ -1279,7 +1279,7 @@ public class RotationManager implements IMinecraft {
       }
 
       Rotation rotation2 = rotation;
-      Entity cameraEntity = RaytraceUtils.mc.cameraEntity;
+      Entity cameraEntity = dev.southside.patch.McAccess.getCameraEntity(RaytraceUtils.mc);
       EntityHitResult entityHit;
       if (cameraEntity == null) {
          entityHit = null;

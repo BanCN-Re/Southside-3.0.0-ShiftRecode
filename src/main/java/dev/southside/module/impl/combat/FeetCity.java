@@ -206,12 +206,12 @@ public class FeetCity extends Module {
             }
          }
 
-         if (n != -1 && Module.mc.player.getInventory().selected != n) {
+         if (n != -1 && dev.southside.patch.McAccess.getSelectedSlot(Module.mc.player.getInventory()) != n) {
             if (this.previousSlot == -1) {
-               this.previousSlot = Module.mc.player.getInventory().selected;
+               this.previousSlot = dev.southside.patch.McAccess.getSelectedSlot(Module.mc.player.getInventory());
             }
 
-            Module.mc.player.getInventory().selected = n;
+            dev.southside.patch.McAccess.setSelectedSlot(Module.mc.player.getInventory(), n);
          }
       }
    }
@@ -227,7 +227,7 @@ public class FeetCity extends Module {
 
    public void performActionImpl() {
       if (Module.mc.player != null && this.previousSlot != -1) {
-         Module.mc.player.getInventory().selected = this.previousSlot;
+         dev.southside.patch.McAccess.setSelectedSlot(Module.mc.player.getInventory(), this.previousSlot);
          this.previousSlot = -1;
       }
    }

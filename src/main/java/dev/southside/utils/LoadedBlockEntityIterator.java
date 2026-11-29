@@ -1,7 +1,7 @@
 package dev.southside.utils;
 
 import com.google.gson.annotations.SerializedName;
-import dev.southside.mixin.accessors.ChunkAccessor;
+import dev.southside.patch.McAccess;
 import java.util.Iterator;
 import java.util.Map;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -19,7 +19,7 @@ public class LoadedBlockEntityIterator implements Iterator<BlockEntity> {
 
    public void performAction() {
       while (this.chunkIterator.hasNext()) {
-         Map blockEntities = ((ChunkAccessor)this.chunkIterator.next()).getBlockEntities();
+         Map blockEntities = McAccess.getObject(ChunkAccess.class, this.chunkIterator.next(), "blockEntities");
          if (!blockEntities.isEmpty()) {
             this.blockEntityIterator = blockEntities.values().iterator();
             return;

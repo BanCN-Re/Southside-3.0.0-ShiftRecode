@@ -387,7 +387,7 @@ public class Stealer extends Module {
 
       if ((Boolean)invManager.switchBlock.getValue()) {
          int n = computeInt(invManager.blockSlot);
-         ItemStack stack = (ItemStack)mc2.player.getInventory().items.get(n);
+         ItemStack stack = (ItemStack)dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(n);
          ItemStack itemStack9 = InventorySlotClassifier.getItemStack9();
          if (itemStack9 != null && (itemStack9.getCount() > stack.getCount() || isValidItemAlt(stack)) && !invManager.offhandItems.matches("Block")) {
             this.performAction(list, n, itemStack9);
@@ -402,7 +402,7 @@ public class Stealer extends Module {
             itemStack5 = itemStack2;
          }
 
-         ItemStack stack2 = (ItemStack)mc2.player.getInventory().items.get(n2);
+         ItemStack stack2 = (ItemStack)dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(n2);
          if (itemStack5 != null && computeFloat(itemStack5) > computeFloat(stack2)) {
             this.performAction(list, n2, itemStack5);
          }
@@ -418,7 +418,7 @@ public class Stealer extends Module {
 
       if ((Boolean)invManager.switchRod.getValue() && !invManager.offhandItems.matches("Fishing Rod")) {
          int n3 = computeInt(invManager.rodSlot);
-         if (!(((ItemStack)mc2.player.getInventory().items.get(n3)).getItem() instanceof FishingRodItem)) {
+         if (!(((ItemStack)dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(n3)).getItem() instanceof FishingRodItem)) {
             this.performAction(list, n3, InventorySlotClassifier.getItemStack7());
          }
       }
@@ -448,7 +448,7 @@ public class Stealer extends Module {
    }
 
    private void performAction(List<Stealer.Entry> list, int n, ItemStack stack, Predicate<ItemStack> predicate) {
-      ItemStack stack2 = (ItemStack)mc2.player.getInventory().items.get(n);
+      ItemStack stack2 = (ItemStack)dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(n);
       if (stack != null
          && predicate.test(stack)
          && (InventoryUtils.computeFloatEx(stack) > InventoryUtils.computeFloatEx(stack2) || !predicate.test(stack2))) {
@@ -457,7 +457,7 @@ public class Stealer extends Module {
    }
 
    private void performAction(List<Stealer.Entry> list, int n, ItemStack stack) {
-      ItemStack stack2 = (ItemStack)mc2.player.getInventory().items.get(n);
+      ItemStack stack2 = (ItemStack)dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(n);
       if (isValidItemEx(stack2) && stack != stack2) {
          int n2 = computeIntEx(stack);
          if (n2 != -1) {
@@ -467,7 +467,7 @@ public class Stealer extends Module {
    }
 
    private void performAction(List<Stealer.Entry> list, int n, Item item) {
-      ItemStack stack = (ItemStack)mc2.player.getInventory().items.get(n);
+      ItemStack stack = (ItemStack)dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(n);
       if (isValidItemEx(stack)) {
          int n2 = computeIntAlt(item);
          if (n2 != -1) {
@@ -639,7 +639,7 @@ public class Stealer extends Module {
    private static int computeInt(boolean flag, NumberValue numberValue, Predicate<ItemStack> predicate) {
       if (flag && numberValue != null) {
          int n = Math.max(1, Math.min(9, Math.round(((Number)numberValue.getValue()).floatValue()))) - 1;
-         return predicate.test((ItemStack)mc2.player.getInventory().items.get(n)) ? n : -1;
+         return predicate.test((ItemStack)dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(n)) ? n : -1;
       } else {
          return -1;
       }
@@ -775,7 +775,7 @@ public class Stealer extends Module {
    }
 
    private static Stream<ItemStack> getStream() {
-      return Stream.concat(mc2.player.getInventory().items.stream(), InventoryUtils.getArmorItems(mc2.player.getInventory()).stream());
+      return Stream.concat(dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).stream(), InventoryUtils.getArmorItems(mc2.player.getInventory()).stream());
    }
 
    private static float computeFloat(Predicate<ItemStack> predicate, Function<ItemStack, Float> fn) {
@@ -898,8 +898,8 @@ public class Stealer extends Module {
 
    private static int computeInt(ItemStack stack) {
       if (stack != null) {
-         for (int i = 0; i < mc2.player.getInventory().items.size(); i++) {
-            if (mc2.player.getInventory().items.get(i) == stack) {
+         for (int i = 0; i < dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).size(); i++) {
+            if (dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(i) == stack) {
                return i;
             }
          }
@@ -928,7 +928,7 @@ public class Stealer extends Module {
 
    private static int computeIntImpl(Item item) {
       int n = computeIntAlt(item);
-      return n != -1 ? n : computeInt(HotbarItemFinder.computeInt(0, mc2.player.getInventory().items.size(), item));
+      return n != -1 ? n : computeInt(HotbarItemFinder.computeInt(0, dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).size(), item));
    }
 
    private static int computeInt() {

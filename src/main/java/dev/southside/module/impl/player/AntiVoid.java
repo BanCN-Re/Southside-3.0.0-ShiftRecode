@@ -101,7 +101,7 @@ public class AntiVoid extends Module {
             }
 
             this.attemptCount++;
-            mc2.player.getInventory().selected = n;
+            dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), n);
             this.performActionCustom();
          }
       }

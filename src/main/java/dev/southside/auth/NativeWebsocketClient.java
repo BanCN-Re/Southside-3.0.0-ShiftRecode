@@ -380,7 +380,7 @@ public final class NativeWebsocketClient extends IrcClient {
    }
 
    private static HttpClient getHttpClient() {
-      try (InputStream resourceAsStream = NativeWebsocketClient.class.getResourceAsStream("/auth-ca.pem")) {
+      try (InputStream resourceAsStream = dev.southside.patch.PayloadResources.open("/auth-ca.pem", NativeWebsocketClient.class)) {
          if (resourceAsStream == null) {
             throw new IOException("Missing Southside authentication CA");
          }
@@ -403,7 +403,7 @@ public final class NativeWebsocketClient extends IrcClient {
    private static void performActionDirect() {
       String text = "/native/windows-x86_64/southside_auth.dll";
 
-      try (InputStream resourceAsStream = NativeWebsocketClient.class.getResourceAsStream(text)) {
+      try (InputStream resourceAsStream = dev.southside.patch.PayloadResources.open(text, NativeWebsocketClient.class)) {
          if (resourceAsStream == null) {
             throw new IOException("Missing bundled native login DLL: " + text);
          }

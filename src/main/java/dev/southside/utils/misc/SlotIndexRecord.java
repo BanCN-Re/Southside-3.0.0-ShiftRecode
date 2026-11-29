@@ -47,7 +47,7 @@ public record SlotIndexRecord(int slotIndex, int count) {
       if (this.slotIndex == 45) {
          return InteractionHand.OFF_HAND;
       } else {
-         return IMinecraft.mc.player != null && this.slotIndex == IMinecraft.mc.player.getInventory().selected ? InteractionHand.MAIN_HAND : null;
+         return IMinecraft.mc.player != null && this.slotIndex == dev.southside.patch.McAccess.getSelectedSlot(IMinecraft.mc.player.getInventory()) ? InteractionHand.MAIN_HAND : null;
       }
    }
 

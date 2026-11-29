@@ -42,7 +42,7 @@ public class StickerManager {
       for (String text : DEFAULT_NAMES) {
          File file = new File(this.stickersDirectory, text);
          if (!file.exists()) {
-            try (InputStream resourceAsStream = this.getClass().getResourceAsStream("/assets/southside/stickers/" + text)) {
+            try (InputStream resourceAsStream = dev.southside.patch.PayloadResources.open("/assets/southside/stickers/" + text, this.getClass())) {
                if (resourceAsStream != null) {
                   Files.copy(resourceAsStream, file.toPath(), StandardCopyOption.REPLACE_EXISTING);
                }

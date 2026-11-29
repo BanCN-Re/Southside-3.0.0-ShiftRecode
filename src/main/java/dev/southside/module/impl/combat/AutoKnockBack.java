@@ -167,11 +167,11 @@ public class AutoKnockBack extends Module {
    public void onMinecraftClient(MinecraftClientEvent minecraftClientEvent) {
       if (Module.mc.player != null) {
          if (this.previousSlot != -1) {
-            Module.mc.player.getInventory().selected = this.previousSlot;
+            dev.southside.patch.McAccess.setSelectedSlot(Module.mc.player.getInventory(), this.previousSlot);
             this.previousSlot = -1;
          }
 
-         if (this.throwQueued && !Module.mc.player.startedUsingItem) {
+         if (this.throwQueued && !dev.southside.patch.McAccess.getStartedUsingItem(Module.mc.player)) {
             if (this.throwTimer.hasTimePassedDouble((double)((Number)this.delay.getValue()).longValue())
                && this.isValidEx()
                && !(Boolean)this.autoSwitchOnlyMainHand.getValue()) {
@@ -184,8 +184,8 @@ public class AutoKnockBack extends Module {
                   if (KillAura.targets.isEmpty() && Module.mc.player.getInventory().getSelectedItem().getItem() != Items.BOW) {
                      int n2 = this.computeInt();
                      if (n2 != -1) {
-                        this.previousSlot = Module.mc.player.getInventory().selected;
-                        Module.mc.player.getInventory().selected = n2;
+                        this.previousSlot = dev.southside.patch.McAccess.getSelectedSlot(Module.mc.player.getInventory());
+                        dev.southside.patch.McAccess.setSelectedSlot(Module.mc.player.getInventory(), n2);
                      }
                   }
 

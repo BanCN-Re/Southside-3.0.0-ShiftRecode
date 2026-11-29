@@ -264,7 +264,7 @@ public class MovementUtils implements IMinecraft {
    public static void performAction() {
       if (mc.player != null) {
          mc.player.setDeltaMovement(0.0, mc.player.getDeltaMovement().y, 0.0);
-         mc.player.input.moveVector = Vec2.ZERO;
+         dev.southside.patch.McAccess.setMoveVector(mc.player.input, Vec2.ZERO);
       }
    }
 
@@ -306,10 +306,10 @@ public class MovementUtils implements IMinecraft {
    public static boolean isBlockVisible(Entity entity) {
       Vec3 vec = new Vec3(0.0, 0.0, 0.0);
       Vec3 vec2 = new Vec3(0.0, 0.0, 0.0);
-      ((IMutableVec3d)vec).set(mc.player.getX(), mc.player.getY() + mc.player.getEyeHeight(), mc.player.getZ());
-      ((IMutableVec3d)vec2).set(entity.getX(), entity.getY(), entity.getZ());
+      dev.southside.patch.McAccess.setVec3(vec, mc.player.getX(), mc.player.getY() + mc.player.getEyeHeight(), mc.player.getZ());
+      dev.southside.patch.McAccess.setVec3(vec2, entity.getX(), entity.getY(), entity.getZ());
       boolean flag = mc.level.clip(new ClipContext(vec, vec2, net.minecraft.world.level.ClipContext.Block.COLLIDER, Fluid.NONE, mc.player)).getType() == Type.MISS;
-      ((IMutableVec3d)vec2).set(entity.getX(), entity.getY() + entity.getEyeHeight(), entity.getZ());
+      dev.southside.patch.McAccess.setVec3(vec2, entity.getX(), entity.getY() + entity.getEyeHeight(), entity.getZ());
       boolean flag2 = mc.level.clip(new ClipContext(vec, vec2, net.minecraft.world.level.ClipContext.Block.COLLIDER, Fluid.NONE, mc.player)).getType() == Type.MISS;
       return flag || flag2;
    }

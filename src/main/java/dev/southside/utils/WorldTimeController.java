@@ -27,7 +27,7 @@ public final class WorldTimeController {
       this.lastFastTickMillis = System.currentTimeMillis();
       if (world2 != null) {
          this.serverTimeOfDay = world2.getDayTime();
-         this.serverTicksTimeOfDay = world2.tickDayTime;
+         this.serverTicksTimeOfDay = dev.southside.patch.McAccess.getTickDayTime(world2);
          this.fastTime = this.serverTimeOfDay;
       }
    }

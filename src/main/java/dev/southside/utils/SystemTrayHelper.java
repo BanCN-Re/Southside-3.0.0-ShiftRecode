@@ -23,7 +23,8 @@ public class SystemTrayHelper implements IMinecraft {
       TrayIcon trayIcon = null;
 
       try {
-         BufferedImage bufferedImage = ImageIO.read(((Resource)mc.getResourceManager().getResource(id).orElse(null)).open());
+         var opt = dev.southside.patch.PayloadResources.getMcResource(id).or(() -> mc.getResourceManager().getResource(id));
+         BufferedImage bufferedImage = ImageIO.read(opt.orElseThrow().open());
          trayIcon = new TrayIcon(bufferedImage, text);
          trayIcon.setImageAutoSize(true);
       } catch (Exception e) {

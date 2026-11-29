@@ -1,7 +1,7 @@
 package dev.southside.utils;
 
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import net.minecraft.client.Minecraft;
+import dev.southside.patch.McAccess;
 
 public interface IGameRendererExt {
    void southside$flushGui();
@@ -9,17 +9,10 @@ public interface IGameRendererExt {
    GpuBufferSlice southside$getNoFogBuffer();
 
    static void flushGui() {
-      Minecraft mc = Minecraft.getInstance();
-      if (mc != null && mc.gameRenderer instanceof IGameRendererExt ext) {
-         ext.southside$flushGui();
-      }
+      McAccess.flushGui();
    }
 
    static GpuBufferSlice getNoFogBuffer() {
-      Minecraft mc = Minecraft.getInstance();
-      if (mc != null && mc.gameRenderer instanceof IGameRendererExt ext) {
-         return ext.southside$getNoFogBuffer();
-      }
-      return null;
+      return McAccess.getNoFogBuffer();
    }
 }

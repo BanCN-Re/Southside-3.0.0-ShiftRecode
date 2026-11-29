@@ -26,10 +26,14 @@ public class ShaderUtil implements IMinecraft {
       try {
          String text3 = readInputStream(text);
          InputStream in = text3 == null
-            ? ((Resource)mc.getResourceManager().getResource(Identifier.parse(text)).get()).open()
+            ? dev.southside.patch.PayloadResources.getMcResource(Identifier.parse(text))
+               .or(() -> mc.getResourceManager().getResource(Identifier.parse(text)))
+               .orElseThrow()
+               .open()
             : new ByteArrayInputStream(text3.getBytes());
          GL20.glAttachShader(n, this.computeInt(in, 35632));
-         var vshRes = mc.getResourceManager().getResource(Identifier.parse(text2));
+         var vshRes = dev.southside.patch.PayloadResources.getMcResource(Identifier.parse(text2))
+            .or(() -> mc.getResourceManager().getResource(Identifier.parse(text2)));
          InputStream vshIn = vshRes.isPresent() ? vshRes.get().open() : new ByteArrayInputStream(DEFAULT_VERTEX_SHADER.getBytes());
          int n2 = this.computeInt(vshIn, 35633);
          GL20.glAttachShader(n, n2);

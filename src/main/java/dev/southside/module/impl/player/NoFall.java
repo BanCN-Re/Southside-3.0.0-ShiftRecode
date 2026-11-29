@@ -50,7 +50,7 @@ public class NoFall extends Module {
    @Override
    public void onDisable() {
       if (mc2.player != null && mc2.player == this.trackedPlayer && (this.isValidEx() || this.forcePositionUpdate)) {
-         mc2.player.positionReminder = 20;
+         dev.southside.patch.McAccess.setPositionReminder(mc2.player, 20);
       }
 
       this.performActionImpl();
@@ -77,13 +77,13 @@ public class NoFall extends Module {
          }
 
          if (this.forcePositionUpdate) {
-            player.positionReminder = 20;
+            dev.southside.patch.McAccess.setPositionReminder(player, 20);
             this.forcePositionUpdate = false;
          }
 
          if (this.isValidEx()) {
             if (++this.stateTicks > 40) {
-               player.positionReminder = 20;
+               dev.southside.patch.McAccess.setPositionReminder(player, 20);
                this.performActionAlt();
             }
          } else if (isValid(player) && this.isValidEx(player)) {

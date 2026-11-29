@@ -335,7 +335,7 @@ public class WatermarkHud extends Hud {
             long l = (System.currentTimeMillis() - this.startTime) / 1000L;
             yield String.format("%02d:%02d:%02d", l / 3600L, l % 3600L / 60L, l % 60L);
          }
-         case 4 -> mc.player != null ? mc.player.getPlayerInfo().getLatency() + " ms" : "Ping";
+         case 4 -> mc.player != null ? dev.southside.patch.McAccess.getPlayerInfo(mc.player).getLatency() + " ms" : "Ping";
          case 5, 6 -> this.getDisplayTextAlt();
          default -> "";
       };

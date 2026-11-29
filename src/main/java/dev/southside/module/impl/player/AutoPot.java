@@ -88,7 +88,7 @@ public class AutoPot extends Module {
          } else if (mc2.player.tickCount > 10
             && (!(Boolean)this.onlyGround.getValue() || mc2.player.onGround())
             && this.throwTimer.hasElapsed(((Number)this.delay.getValue()).longValue())) {
-            if ((Boolean)this.autoRefill.getValue() && !mc2.player.wasSprinting && this.refillTimer.hasElapsed(n)) {
+            if ((Boolean)this.autoRefill.getValue() && !dev.southside.patch.McAccess.getWasSprinting(mc2.player) && this.refillTimer.hasElapsed(n)) {
                this.performActionAlt();
                this.refillTimer.reset();
             }
@@ -106,16 +106,16 @@ public class AutoPot extends Module {
    public void onMinecraftClient(MinecraftClientEvent minecraftClientEvent) {
       if (this.throwPending && this.potionSlot != -1 && mc2.player != null && mc2.gameMode != null) {
          this.throwPending = false;
-         int selectedSlot = mc2.player.getInventory().selected;
-         mc2.player.getInventory().selected = this.potionSlot;
+         int selectedSlot = dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory());
+         dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), this.potionSlot);
 
          try {
             if (mc2.gameMode.useItem(mc2.player, InteractionHand.MAIN_HAND) instanceof Success success && success.swingSource() == SwingSource.CLIENT) {
                PacketUtils.sendPacket(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
             }
          } finally {
-            mc2.player.getInventory().selected = selectedSlot;
-            mc2.gameMode.ensureHasSentCarriedItem();
+            dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), selectedSlot);
+            dev.southside.patch.McAccess.ensureHasSentCarriedItem(mc2.gameMode);
          }
 
          this.potionSlot = -1;

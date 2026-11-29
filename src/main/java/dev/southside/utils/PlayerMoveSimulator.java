@@ -62,7 +62,7 @@ public class PlayerMoveSimulator {
       this.performActionEx();
       double d = 0.08;
       this.motion = this.motion.add(0.0, -d, 0.0);
-      this.eyePos = new Vec3(this.x, this.y + this.mc.player.dimensions.eyeHeight(), this.z);
+      this.eyePos = new Vec3(this.x, this.y + dev.southside.patch.McAccess.getEntityDimensions(this.mc.player).eyeHeight(), this.z);
       this.motion = new Vec3(this.motion.x * f, this.motion.y * f3, this.motion.z * f2);
    }
 

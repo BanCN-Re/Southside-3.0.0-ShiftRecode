@@ -63,8 +63,8 @@ public class AutoClicker extends Module {
          && Module.mc.options.keyAttack.isDown()
          && (!(Boolean)this.stopWhileBreaking.getValue() || !Module.mc.gameMode.isDestroying())) {
          this.leftClickTimer.reset();
-         ((IMinecraftClientExt)Module.mc).setAttackCooldown(0);
-         ((IMinecraftClientExt)Module.mc).attack();
+         dev.southside.patch.McAccess.setInt(net.minecraft.client.Minecraft.class, Module.mc, "missTime", 0);
+         dev.southside.patch.McAccess.invoke0(net.minecraft.client.Minecraft.class, Module.mc, "startAttack");
          this.leftClickDelay = getDurationMs(this.minLeftCps, this.maxLeftCps);
       }
    }
@@ -79,7 +79,7 @@ public class AutoClicker extends Module {
                || Module.mc.player.getOffhandItem().getItem() instanceof BlockItem
          )) {
          this.rightClickTimer.reset();
-         ((IMinecraftClientExt)Module.mc).performAction();
+         dev.southside.patch.McAccess.invoke0(net.minecraft.client.Minecraft.class, Module.mc, "startUseItem");
          this.rightClickDelay = getDurationMs(this.minRightCps, this.maxRightCps);
       }
    }

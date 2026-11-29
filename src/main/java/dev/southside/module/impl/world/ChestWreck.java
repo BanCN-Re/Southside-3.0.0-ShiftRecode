@@ -137,7 +137,7 @@ public class ChestWreck extends Module {
          }
 
          if (this.placementSlot.getHand() != InteractionHand.OFF_HAND) {
-            Module.mc.player.getInventory().selected = this.previousSlot;
+            dev.southside.patch.McAccess.setSelectedSlot(Module.mc.player.getInventory(), this.previousSlot);
          }
       }
 
@@ -149,7 +149,7 @@ public class ChestWreck extends Module {
    }
 
    private void updateBlock(BlockPos pos) {
-      this.previousSlot = Module.mc.player.getInventory().selected;
+      this.previousSlot = dev.southside.patch.McAccess.getSelectedSlot(Module.mc.player.getInventory());
       this.placementSlot = null;
       this.placementSlot = this.getEntry();
       if (this.placementSlot != null && this.placementSlot.isValid()) {
@@ -162,7 +162,7 @@ public class ChestWreck extends Module {
                   RotationManager.rotationRequests.add(new ValuePair<>(rotationToPos, 0));
                   RotationManager.moveFixMode = Southside.INSTANCE.getModuleManager().getModule(StrafeFix.class).getMoveFixMode();
                   if (this.placementSlot.getHand() != InteractionHand.OFF_HAND) {
-                     Module.mc.player.getInventory().selected = this.placementSlot.getInventorySlot();
+                     dev.southside.patch.McAccess.setSelectedSlot(Module.mc.player.getInventory(), this.placementSlot.getInventorySlot());
                   }
 
                   this.pendingChest = pos;
@@ -184,7 +184,7 @@ public class ChestWreck extends Module {
 
       ItemStack mainHandStack = Module.mc.player.getMainHandItem();
       if (mainHandStack.getItem() instanceof BlockItem && isValid(Module.mc.player.getMainHandItem().getItem())) {
-         return new ChestWreck.Entry(Module.mc.player.getInventory().selected, InteractionHand.MAIN_HAND);
+         return new ChestWreck.Entry(dev.southside.patch.McAccess.getSelectedSlot(Module.mc.player.getInventory()), InteractionHand.MAIN_HAND);
       }
 
       ChestWreck.Entry entry = null;
@@ -218,7 +218,7 @@ public class ChestWreck extends Module {
    }
 
    private BlockHitResult raycast(Rotation rotation) {
-      Entity cameraEntity = RaytraceUtils.mc.cameraEntity;
+      Entity cameraEntity = dev.southside.patch.McAccess.getCameraEntity(RaytraceUtils.mc);
       if (cameraEntity == null) {
          return null;
       }

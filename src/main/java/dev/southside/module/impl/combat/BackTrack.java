@@ -51,7 +51,7 @@ public class BackTrack extends Module {
    @EventTarget
    public void onCamera(CameraEvent cameraEvent) {
       if (this.backtracking && ServerPacketManager.active && KillAura.target != null) {
-         AABB boxAt = KillAura.target.dimensions.makeBoundingBox(KillAura.target.position());
+         AABB boxAt = dev.southside.patch.McAccess.getEntityDimensions(KillAura.target).makeBoundingBox(KillAura.target.position());
          BoxMeshRenderer.renderMeshValue.renderBoxEx(boxAt, Color.BLUE);
       }
    }

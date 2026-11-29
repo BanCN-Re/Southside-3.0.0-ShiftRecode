@@ -480,13 +480,13 @@ public final class NoteBot extends Module {
          } else {
             BlockHitResult hitResult = this.raycastHit(player, entry.getPos());
             if (hitResult != null) {
-               mc2.gameMode.ensureHasSentCarriedItem();
+               dev.southside.patch.McAccess.ensureHasSentCarriedItem(mc2.gameMode);
                this.tuningPos = entry.getPos();
                this.tuningPitch = (n + 1) % 25;
                this.tuningStateReceived = false;
                this.tuningAcknowledged = false;
                this.writeDeadline = System.nanoTime() + 5000000000L;
-               mc2.gameMode.startPrediction(mc2.level, n2 -> {
+               dev.southside.patch.McAccess.startPrediction(mc2.gameMode, mc2.level, n2 -> {
                   this.tuningSequence = n2;
                   ServerboundUseItemOnPacket playerInteractBlockC2SPacket = new ServerboundUseItemOnPacket(InteractionHand.MAIN_HAND, hitResult, n2);
                   this.pendingWrites.add(playerInteractBlockC2SPacket);
@@ -706,9 +706,9 @@ public final class NoteBot extends Module {
          && mc2.player.getMainHandItem().isEmpty()
          && !mc2.player.blockActionRestricted(mc2.level, blockPos, mc2.gameMode.getPlayerMode())
          && !(mc2.level.getBlockState(blockPos).getDestroyProgress(mc2.player, mc2.level, blockPos) >= 1.0F)) {
-         mc2.gameMode.ensureHasSentCarriedItem();
+         dev.southside.patch.McAccess.ensureHasSentCarriedItem(mc2.gameMode);
          this.writeDeadline = System.nanoTime() + 5000000000L;
-         mc2.gameMode.startPrediction(mc2.level, n -> {
+         dev.southside.patch.McAccess.startPrediction(mc2.gameMode, mc2.level, n -> {
             ServerboundPlayerActionPacket playerActionC2SPacket = new ServerboundPlayerActionPacket(Action.START_DESTROY_BLOCK, blockPos, hitResult.getDirection(), n);
             this.pendingWrites.add(playerActionC2SPacket);
             return playerActionC2SPacket;

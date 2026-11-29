@@ -27,7 +27,7 @@ import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerInfoUpdatePacket.Entry;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
-import net.minecraft.network.protocol.game.ServerboundInteractPacket.ActionType;
+
 import net.minecraft.world.entity.player.Player;
 
 public final class IRCManager implements IMinecraft {
@@ -147,9 +147,9 @@ public final class IRCManager implements IMinecraft {
    public void onDirection(DirectionEvent directionEvent) {
       if (directionEvent.isValid()
          && directionEvent.getPacket() instanceof ServerboundInteractPacket playerInteractEntityC2SPacket
-         && playerInteractEntityC2SPacket.action.getType().equals(ActionType.ATTACK)
+         && dev.southside.patch.McAccess.isAttackInteractPacket(playerInteractEntityC2SPacket)
          && mc.level != null
-         && mc.level.getEntity(playerInteractEntityC2SPacket.entityId) instanceof Player player) {
+         && mc.level.getEntity(dev.southside.patch.McAccess.getInteractEntityId(playerInteractEntityC2SPacket)) instanceof Player player) {
          IrcUser ircUser = getIrcUser();
          IrcUser ircUser2 = getIrcUser(player.getUUID().toString());
          if (ircUser != null && ircUser2 != null && (!(Boolean)ClientSettings.ircAllowPvp.getValue() || !ircUser2.isPvp())) {

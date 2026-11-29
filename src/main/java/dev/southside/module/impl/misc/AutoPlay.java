@@ -113,13 +113,13 @@ public class AutoPlay extends Module {
          for (int i = 0; i < 9; i++) {
             ItemStack stack = mc2.player.getInventory().getItem(i);
             if (!stack.isEmpty() && stack.getHoverName().getString().contains("再来一局")) {
-               int selectedSlot = mc2.player.getInventory().selected;
-               mc2.player.getInventory().selected = i;
+               int selectedSlot = dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory());
+               dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), i);
 
                try {
                   mc2.gameMode.useItem(mc2.player, InteractionHand.MAIN_HAND);
                } finally {
-                  mc2.player.getInventory().selected = selectedSlot;
+                  dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), selectedSlot);
                }
 
                applyText("Used item to join next game", Notification.iconUtil4);

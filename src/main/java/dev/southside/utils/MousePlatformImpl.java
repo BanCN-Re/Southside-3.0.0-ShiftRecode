@@ -1,9 +1,10 @@
 package dev.southside.utils;
 
 import com.google.gson.annotations.SerializedName;
-import dev.southside.mixin.accessors.IScroller;
-import dev.southside.mixin.misc.MixinMouse;
+import dev.southside.patch.McAccess;
 import dev.southside.utils.MousePositionHelper.Inner;
+import net.minecraft.client.MouseHandler;
+import net.minecraft.client.ScrollWheelHandler;
 import org.lwjgl.glfw.GLFW;
 
 public class MousePlatformImpl implements IMousePlatform {
@@ -22,7 +23,8 @@ public class MousePlatformImpl implements IMousePlatform {
 
    @Override
    public double getCurrentValueAlt() {
-      double cumulVertical = ((IScroller)((MixinMouse)MinecraftAccess.getMc().mouseHandler).getScroller()).getCumulVertical();
+      ScrollWheelHandler scroller = McAccess.getObject(MouseHandler.class, MinecraftAccess.getMc().mouseHandler, "scrollWheelHandler");
+      double cumulVertical = McAccess.getDouble(ScrollWheelHandler.class, scroller, "accumulatedScrollY");
       double d = cumulVertical - this.lastScrollValue;
       this.lastScrollValue = cumulVertical;
       return d;
@@ -30,12 +32,12 @@ public class MousePlatformImpl implements IMousePlatform {
 
    @Override
    public double getCursorDeltaX() {
-      return ((MixinMouse)MinecraftAccess.getMc().mouseHandler).getCursorDeltaX();
+      return McAccess.getDouble(MouseHandler.class, MinecraftAccess.getMc().mouseHandler, "accumulatedDX");
    }
 
    @Override
    public double getCursorDeltaY() {
-      return ((MixinMouse)MinecraftAccess.getMc().mouseHandler).getCursorDeltaY();
+      return McAccess.getDouble(MouseHandler.class, MinecraftAccess.getMc().mouseHandler, "accumulatedDY");
    }
 
    @Override

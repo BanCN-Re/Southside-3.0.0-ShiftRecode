@@ -483,18 +483,18 @@ public class BedAura extends Module {
          }
 
          if (this.previousToolSlot == -1) {
-            this.previousToolSlot = Module.mc.player.getInventory().selected;
+            this.previousToolSlot = dev.southside.patch.McAccess.getSelectedSlot(Module.mc.player.getInventory());
          }
 
          if (n != -1) {
             this.bestToolSlot = n;
             this.toolSwitched = n != this.previousToolSlot;
          } else {
-            this.bestToolSlot = Module.mc.player.getInventory().selected;
+            this.bestToolSlot = dev.southside.patch.McAccess.getSelectedSlot(Module.mc.player.getInventory());
             this.toolSwitched = false;
          }
       } else {
-         this.bestToolSlot = Module.mc.player == null ? 0 : Module.mc.player.getInventory().selected;
+         this.bestToolSlot = Module.mc.player == null ? 0 : dev.southside.patch.McAccess.getSelectedSlot(Module.mc.player.getInventory());
          this.toolSwitched = false;
       }
    }
@@ -503,16 +503,16 @@ public class BedAura extends Module {
       if (Module.mc.player != null
          && Module.mc.gameMode != null
          && (Boolean)this.autoTool.getValue()
-         && this.bestToolSlot != Module.mc.player.getInventory().selected) {
-         int selectedSlot = Module.mc.player.getInventory().selected;
-         Module.mc.player.getInventory().selected = this.bestToolSlot;
-         Module.mc.gameMode.ensureHasSentCarriedItem();
+         && this.bestToolSlot != dev.southside.patch.McAccess.getSelectedSlot(Module.mc.player.getInventory())) {
+         int selectedSlot = dev.southside.patch.McAccess.getSelectedSlot(Module.mc.player.getInventory());
+         dev.southside.patch.McAccess.setSelectedSlot(Module.mc.player.getInventory(), this.bestToolSlot);
+         dev.southside.patch.McAccess.ensureHasSentCarriedItem(Module.mc.gameMode);
 
          try {
             action.run();
          } finally {
-            Module.mc.player.getInventory().selected = selectedSlot;
-            Module.mc.gameMode.ensureHasSentCarriedItem();
+            dev.southside.patch.McAccess.setSelectedSlot(Module.mc.player.getInventory(), selectedSlot);
+            dev.southside.patch.McAccess.ensureHasSentCarriedItem(Module.mc.gameMode);
          }
       } else {
          action.run();
@@ -576,7 +576,7 @@ public class BedAura extends Module {
       this.breakProgress = 0.0F;
       this.currentBreakPos = null;
       this.breaking = false;
-      this.bestToolSlot = Module.mc.player == null ? 0 : Module.mc.player.getInventory().selected;
+      this.bestToolSlot = Module.mc.player == null ? 0 : dev.southside.patch.McAccess.getSelectedSlot(Module.mc.player.getInventory());
       this.toolSwitched = false;
    }
 

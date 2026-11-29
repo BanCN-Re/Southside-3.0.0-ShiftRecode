@@ -136,7 +136,7 @@ public class LongJump extends Module {
                   return;
                }
 
-               mc2.player.getInventory().selected = n;
+               dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), n);
                this.fireChargesBeforeUse = this.computeIntEx();
                mc2.options.keyUse.setDown(true);
                this.usingFireCharge = true;
@@ -177,8 +177,8 @@ public class LongJump extends Module {
                return;
             }
 
-            this.previousHotbarSlot = mc2.player.getInventory().selected;
-            mc2.player.getInventory().selected = n;
+            this.previousHotbarSlot = dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory());
+            dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), n);
             this.fireChargeStage = LongJump.Mode.AIMING;
          }
 
@@ -286,7 +286,7 @@ public class LongJump extends Module {
 
    private void performActionDirect() {
       if (this.previousHotbarSlot != -1 && mc2.player != null) {
-         mc2.player.getInventory().selected = this.previousHotbarSlot;
+         dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), this.previousHotbarSlot);
       }
 
       this.previousHotbarSlot = -1;

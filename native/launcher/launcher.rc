@@ -1,0 +1,3 @@
+#define IDR_PAYLOAD_JAR 101
+
+IDR_PAYLOAD_JAR RCDATA "../../build/libs/Southside-Launcher.jar"

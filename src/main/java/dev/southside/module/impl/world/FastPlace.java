@@ -25,7 +25,7 @@ public class FastPlace extends Module {
          Item item = Module.mc.player.getMainHandItem().getItem();
          Item item2 = Module.mc.player.getOffhandItem().getItem();
          if (item instanceof BlockItem || item2 instanceof BlockItem) {
-            Module.mc.rightClickDelay = Math.min(Module.mc.rightClickDelay, ((Number)this.placementDelay.getValue()).intValue());
+            dev.southside.patch.McAccess.setRightClickDelay(Module.mc, Math.min(dev.southside.patch.McAccess.getRightClickDelay(Module.mc), ((Number)this.placementDelay.getValue()).intValue()));
          }
       }
    }

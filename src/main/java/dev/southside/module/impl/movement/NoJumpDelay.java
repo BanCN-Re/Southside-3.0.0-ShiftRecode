@@ -13,7 +13,7 @@ public class NoJumpDelay extends Module {
    @EventTarget(priority = 8964)
    public void onDisableRotation(DisableRotationEvent disableRotationEvent) {
       if (mc2.player != null && mc2.level != null) {
-         mc2.player.noJumpDelay = 0;
+         dev.southside.patch.McAccess.setNoJumpDelay(mc2.player, 0);
       }
    }
 }

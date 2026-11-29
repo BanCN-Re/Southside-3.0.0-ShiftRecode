@@ -226,7 +226,7 @@ public class KillAura extends Module {
 
                   this.updateEntity(target);
                   lastTimeUtil.reset();
-                  activeValue = Module.mc.player.wasSprinting;
+                  activeValue = dev.southside.patch.McAccess.getWasSprinting(Module.mc.player);
                }
 
                if (Criticals.mode.getDisplayTextEx().equalsIgnoreCase("Packet")

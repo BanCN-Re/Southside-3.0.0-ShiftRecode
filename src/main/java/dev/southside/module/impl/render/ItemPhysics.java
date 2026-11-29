@@ -50,7 +50,7 @@ public class ItemPhysics extends Module {
             this.random.setSeed(renderState.seed);
             float minYOffset = -((float)itemRenderState.getModelBoundingBox().minY);
             matrixStack.translate(0.0F, Math.max(0.0F, minYOffset) + 0.0625F, 0.0F);
-            if (renderState instanceof IEntityStateHolder ientitystateholder && ientitystateholder.getEntity() instanceof ItemEntity itemEntity && itemEntity.isInWater()) {
+            if (dev.southside.patch.StateStore.getRenderStateEntity(renderState) instanceof ItemEntity itemEntity && itemEntity.isInWater()) {
                matrixStack.translate(0.0F, 0.333F, 0.0F);
             }
 

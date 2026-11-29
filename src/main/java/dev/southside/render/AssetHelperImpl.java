@@ -68,7 +68,7 @@ public final class AssetHelperImpl implements AssetHelper {
       String text2 = text + "-" + x + "-" + y;
       if (!this.svgHashMap.containsKey(text2)) {
          try {
-            InputStream resourceAsStream = this.getClass().getResourceAsStream(text);
+            InputStream resourceAsStream = dev.southside.patch.PayloadResources.open(text, this.getClass());
             if (resourceAsStream == null) {
                return false;
             }

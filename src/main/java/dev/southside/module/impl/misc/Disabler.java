@@ -265,17 +265,17 @@ public class Disabler extends Module {
    }
 
    private void performAction(ServerboundMovePlayerPacket playerMoveC2SPacket, DirectionEvent directionEvent) {
-      if ((Boolean)this.badPacketsD.getValue() && (playerMoveC2SPacket.xRot > 90.0F || playerMoveC2SPacket.xRot < -90.0F)) {
+      if ((Boolean)this.badPacketsD.getValue() && (dev.southside.patch.McAccess.getMoveXRot(playerMoveC2SPacket) > 90.0F || dev.southside.patch.McAccess.getMoveXRot(playerMoveC2SPacket) < -90.0F)) {
          this.applyText("§7BadPacketD detected!");
          directionEvent.cancel();
       }
 
       if ((Boolean)this.aimStep.getValue()) {
-         double d = (double)factor - playerMoveC2SPacket.yRot;
+         double d = (double)factor - dev.southside.patch.McAccess.getMoveYRot(playerMoveC2SPacket);
          double d2 = Math.abs(((d + 180.0) % 360.0 + 360.0) % 360.0 - 180.0);
-         double d3 = Math.abs(this.lastPitch - playerMoveC2SPacket.xRot);
+         double d3 = Math.abs(this.lastPitch - dev.southside.patch.McAccess.getMoveXRot(playerMoveC2SPacket));
          if (SpeedThresholdCheck.isValid(d2, d3)) {
-            playerMoveC2SPacket.yRot += 1.0E-4F;
+            dev.southside.patch.McAccess.setMoveYRot(playerMoveC2SPacket, dev.southside.patch.McAccess.getMoveYRot(playerMoveC2SPacket) + 1.0E-4F);
             this.applyText("§7AimStep detected!");
          }
 
@@ -284,22 +284,22 @@ public class Disabler extends Module {
          }
       }
 
-      if ((Boolean)this.equalRotation.getValue() && this.lastYaw - playerMoveC2SPacket.yRot == 0.0F && this.lastPitch - playerMoveC2SPacket.xRot == 0.0F) {
-         playerMoveC2SPacket.yRot += 0.001F;
+      if ((Boolean)this.equalRotation.getValue() && this.lastYaw - dev.southside.patch.McAccess.getMoveYRot(playerMoveC2SPacket) == 0.0F && this.lastPitch - dev.southside.patch.McAccess.getMoveXRot(playerMoveC2SPacket) == 0.0F) {
+         dev.southside.patch.McAccess.setMoveYRot(playerMoveC2SPacket, dev.southside.patch.McAccess.getMoveYRot(playerMoveC2SPacket) + 0.001F);
          postDelayPackets(playerMoveC2SPacket);
          this.applyText("§7equalRotation detected!");
       }
 
-      if ((Boolean)this.aimDuplicateLook.getValue() && playerMoveC2SPacket.yRot == this.lastYaw && playerMoveC2SPacket.xRot == this.lastPitch && playerMoveC2SPacket.yRot != 0.0F) {
-         playerMoveC2SPacket.yRot = playerMoveC2SPacket.yRot + RandomUtils.computeFloat(1.0E-4F, 0.001F);
+      if ((Boolean)this.aimDuplicateLook.getValue() && dev.southside.patch.McAccess.getMoveYRot(playerMoveC2SPacket) == this.lastYaw && dev.southside.patch.McAccess.getMoveXRot(playerMoveC2SPacket) == this.lastPitch && dev.southside.patch.McAccess.getMoveYRot(playerMoveC2SPacket) != 0.0F) {
+         dev.southside.patch.McAccess.setMoveYRot(playerMoveC2SPacket, dev.southside.patch.McAccess.getMoveYRot(playerMoveC2SPacket) + RandomUtils.computeFloat(1.0E-4F, 0.001F));
       }
 
-      if (playerMoveC2SPacket.hasRot) {
-         this.lastPitch = playerMoveC2SPacket.xRot;
-         factor = playerMoveC2SPacket.yRot;
+      if (dev.southside.patch.McAccess.hasMoveRot(playerMoveC2SPacket)) {
+         this.lastPitch = dev.southside.patch.McAccess.getMoveXRot(playerMoveC2SPacket);
+         factor = dev.southside.patch.McAccess.getMoveYRot(playerMoveC2SPacket);
       }
 
-      this.lastYaw = playerMoveC2SPacket.yRot;
+      this.lastYaw = dev.southside.patch.McAccess.getMoveYRot(playerMoveC2SPacket);
    }
 
    private void performAction(ServerboundMovePlayerPacket playerMoveC2SPacket) {
@@ -309,15 +309,15 @@ public class Disabler extends Module {
          this.perfectRotationInitialized = true;
       } else if ((Boolean)this.perfectRotation.getValue()
          && !teleportRotationPending2
-         && Float.isFinite(playerMoveC2SPacket.yRot)
-         && Float.isFinite(playerMoveC2SPacket.xRot)
+         && Float.isFinite(dev.southside.patch.McAccess.getMoveYRot(playerMoveC2SPacket))
+         && Float.isFinite(dev.southside.patch.McAccess.getMoveXRot(playerMoveC2SPacket))
          && Float.isFinite(factor)
          && Float.isFinite(this.lastPitch)) {
-         float f = computeFloat(playerMoveC2SPacket.yRot, factor, true);
-         float f2 = computeFloat(playerMoveC2SPacket.xRot, this.lastPitch, false);
-         if (f != playerMoveC2SPacket.yRot || f2 != playerMoveC2SPacket.xRot) {
-            playerMoveC2SPacket.yRot = f;
-            playerMoveC2SPacket.xRot = f2;
+         float f = computeFloat(dev.southside.patch.McAccess.getMoveYRot(playerMoveC2SPacket), factor, true);
+         float f2 = computeFloat(dev.southside.patch.McAccess.getMoveXRot(playerMoveC2SPacket), this.lastPitch, false);
+         if (f != dev.southside.patch.McAccess.getMoveYRot(playerMoveC2SPacket) || f2 != dev.southside.patch.McAccess.getMoveXRot(playerMoveC2SPacket)) {
+            dev.southside.patch.McAccess.setMoveYRot(playerMoveC2SPacket, f);
+            dev.southside.patch.McAccess.setMoveXRot(playerMoveC2SPacket, f2);
             this.applyText("Adjusted ACA Perfect Rotation");
          }
       }
@@ -355,7 +355,7 @@ public class Disabler extends Module {
    }
 
    private static void postDelayPackets(ServerboundMovePlayerPacket playerMoveC2SPacket) {
-      playerMoveC2SPacket.xRot = playerMoveC2SPacket.xRot + (playerMoveC2SPacket.xRot == 90.0F ? -1.0E-4F : 1.0E-4F);
+      dev.southside.patch.McAccess.setMoveXRot(playerMoveC2SPacket, dev.southside.patch.McAccess.getMoveXRot(playerMoveC2SPacket) + (dev.southside.patch.McAccess.getMoveXRot(playerMoveC2SPacket) == 90.0F ? -1.0E-4F : 1.0E-4F));
    }
 
    private static boolean normalizeYawDiff(ClickType slotActionType, int n) {
@@ -370,11 +370,11 @@ public class Disabler extends Module {
    }
 
    private void performAction(ServerboundInteractPacket playerInteractEntityC2SPacket, DirectionEvent directionEvent) {
-      if ((Boolean)this.badPacketsB.getValue() && playerInteractEntityC2SPacket.entityId == mc2.player.getId()) {
+      if ((Boolean)this.badPacketsB.getValue() && dev.southside.patch.McAccess.getInteractEntityId(playerInteractEntityC2SPacket) == mc2.player.getId()) {
          this.performAction(directionEvent, "§7BadPacketB detected!");
       }
 
-      if ((Boolean)this.badPacketsW.getValue() && mc2.level != null && mc2.level.getEntity(playerInteractEntityC2SPacket.entityId) == null) {
+      if ((Boolean)this.badPacketsW.getValue() && mc2.level != null && mc2.level.getEntity(dev.southside.patch.McAccess.getInteractEntityId(playerInteractEntityC2SPacket)) == null) {
          this.performAction(directionEvent, "§7BadPacketsW detected!");
       }
    }
@@ -413,12 +413,12 @@ public class Disabler extends Module {
 
    private void handlePacket(Packet<?> packet, DirectionEvent directionEvent) {
       directionEvent.cancel();
-      if (mc2.player.wasSprinting) {
+      if (dev.southside.patch.McAccess.getWasSprinting(mc2.player)) {
          PacketUtils.sendPacket(new ServerboundPlayerCommandPacket(mc2.player, Action.STOP_SPRINTING));
       }
 
       PacketUtils.sendPacketDirect(packet);
-      if (mc2.player.wasSprinting && mc2.player.isSprinting()) {
+      if (dev.southside.patch.McAccess.getWasSprinting(mc2.player) && mc2.player.isSprinting()) {
          PacketUtils.sendPacket(new ServerboundPlayerCommandPacket(mc2.player, Action.START_SPRINTING));
       }
    }

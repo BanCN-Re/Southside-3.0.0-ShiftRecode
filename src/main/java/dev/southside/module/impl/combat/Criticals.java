@@ -58,7 +58,7 @@ public class Criticals extends Module {
 
       for (int i = 36; i < 45; i++) {
          ItemStack stack = playerScreenHandler.getSlot(i).getItem();
-         if (!stack.isEmpty() && Module.mc.player.getInventory().selected != i - 36) {
+         if (!stack.isEmpty() && dev.southside.patch.McAccess.getSelectedSlot(Module.mc.player.getInventory()) != i - 36) {
             double d2 = 0.0;
             if (stack.isEnchanted()) {
                d2 += EnchantmentUtils.computeInt(Enchantments.SHARPNESS, stack) * 0.5;
@@ -71,18 +71,18 @@ public class Criticals extends Module {
          }
       }
 
-      if (n != -1 && Module.mc.player.getInventory().selected != n) {
-         this.previousSlot = Module.mc.player.getInventory().selected;
-         Module.mc.player.getInventory().selected = n;
+      if (n != -1 && dev.southside.patch.McAccess.getSelectedSlot(Module.mc.player.getInventory()) != n) {
+         this.previousSlot = dev.southside.patch.McAccess.getSelectedSlot(Module.mc.player.getInventory());
+         dev.southside.patch.McAccess.setSelectedSlot(Module.mc.player.getInventory(), n);
       }
    }
 
    private void sendPacket() {
-      Module.mc.player.getInventory().selected = this.previousSlot;
-      int selectedSlot = Module.mc.player.getInventory().selected;
-      if (selectedSlot != Module.mc.gameMode.carriedIndex) {
-         Module.mc.gameMode.carriedIndex = selectedSlot;
-         Module.mc.gameMode.connection.send(new ServerboundSetCarriedItemPacket(Module.mc.gameMode.carriedIndex));
+      dev.southside.patch.McAccess.setSelectedSlot(Module.mc.player.getInventory(), this.previousSlot);
+      int selectedSlot = dev.southside.patch.McAccess.getSelectedSlot(Module.mc.player.getInventory());
+      if (selectedSlot != dev.southside.patch.McAccess.getCarriedIndex(Module.mc.gameMode)) {
+         dev.southside.patch.McAccess.setCarriedIndex(Module.mc.gameMode, selectedSlot);
+         dev.southside.patch.McAccess.getGameModeConnection(Module.mc.gameMode).send(new ServerboundSetCarriedItemPacket(dev.southside.patch.McAccess.getCarriedIndex(Module.mc.gameMode)));
       }
    }
 

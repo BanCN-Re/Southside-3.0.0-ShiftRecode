@@ -4,7 +4,8 @@ import cc.polyfrost.oneconfig.hud.Hud;
 import com.google.gson.annotations.SerializedName;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.Southside;
-import dev.southside.mixin.hud.InGameHudAccessor;
+import dev.southside.patch.McAccess;
+import net.minecraft.client.gui.Gui;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.render.ScoreBoard;
 import dev.southside.module.values.BooleanValue;
@@ -150,12 +151,12 @@ public class ScoreBoardHud extends Hud {
 
    private ScoreBoardHud.Entry2 getEntry2(boolean flag) {
       Objective scoreboardObjective = this.getScoreboardObjective();
-      InGameHudAccessor inGameHud = (InGameHudAccessor)mc.gui;
+      Gui inGameHud = mc.gui;
       if (inGameHud == null) {
          return null;
       }
 
-      Font textRenderer = inGameHud.invokeGetTextRenderer();
+      Font textRenderer = inGameHud.getFont();
       if (scoreboardObjective == null) {
          if (!flag) {
             return null;
@@ -200,7 +201,7 @@ public class ScoreBoardHud extends Hud {
       return scoreboard.listPlayerScores(scoreboardObjective)
          .stream()
          .filter(scoreboardEntry -> !scoreboardEntry.isHidden())
-         .sorted(InGameHudAccessor.getSCOREBOARD_ENTRY_COMPARATOR())
+         .sorted(McAccess.<java.util.Comparator<PlayerScoreEntry>>getStaticObject(Gui.class, "SCORE_DISPLAY_ORDER"))
          .limit(DEFAULT_LONG)
          .map(scoreboardEntry2 -> getEntry(scoreboard, numberFormatOr, textRenderer, scoreboardEntry2))
          .toArray(ScoreBoardHud.Entry[]::new);

@@ -31,7 +31,7 @@ public class AutoTotem extends Module {
       if (mc2.player != null && mc2.gameMode != null) {
          if (this.isValidAlt()) {
             if (this.previousSlot != -1) {
-               mc2.player.getInventory().selected = this.previousSlot;
+               dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), this.previousSlot);
                this.previousSlot = -1;
             }
 
@@ -54,7 +54,7 @@ public class AutoTotem extends Module {
 
    private int computeInt() {
       if (mc2.player.getMainHandItem().getItem() == Items.TOTEM_OF_UNDYING) {
-         return mc2.player.getInventory().selected;
+         return dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory());
       }
 
       for (int i = 0; i < 9; i++) {
@@ -68,15 +68,15 @@ public class AutoTotem extends Module {
 
    private void onKeyTyped(int n) {
       if (this.previousSlot == -1) {
-         this.previousSlot = mc2.player.getInventory().selected;
+         this.previousSlot = dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory());
       }
 
-      if (mc2.player.getInventory().selected != n) {
-         mc2.player.getInventory().selected = n;
-         mc2.gameMode.ensureHasSentCarriedItem();
+      if (dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory()) != n) {
+         dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), n);
+         dev.southside.patch.McAccess.ensureHasSentCarriedItem(mc2.gameMode);
       }
 
-      if (!this.swapPending && mc2.player.getInventory().selected == n) {
+      if (!this.swapPending && dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory()) == n) {
          this.swapPending = true;
          PacketUtils.sendPacketDirect(new ServerboundPlayerActionPacket(Action.SWAP_ITEM_WITH_OFFHAND, BlockPos.ZERO, Direction.DOWN));
       }

@@ -238,8 +238,8 @@ public class Scaffold extends Module {
 
          this.boxExpand = RandomUtils.computeDouble(0.1, 0.2);
          this.lastRotation = new Rotation(mc2.player.getYRot(), mc2.player.getXRot());
-         this.slot = new Scaffold.Entry(mc2.player.getInventory().selected, InteractionHand.MAIN_HAND);
-         this.oldSlot = mc2.player.getInventory().selected;
+         this.slot = new Scaffold.Entry(dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory()), InteractionHand.MAIN_HAND);
+         this.oldSlot = dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory());
          this.blockSlot = null;
          this.startHotbarCount = Math.max(1, this.computeIntImpl());
          this.blockData = null;
@@ -272,8 +272,8 @@ public class Scaffold extends Module {
    @Override
    public void onDisable() {
       if (mc2.player != null) {
-         mc2.player.getInventory().selected = this.slot.getSlot();
-         mc2.player.getInventory().selected = this.oldSlot;
+         dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), this.slot.getSlot());
+         dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), this.oldSlot);
          mc2.options.keyShift.setDown(false);
          MovementFreezeManager.performActionEx();
          super.onDisable();
@@ -487,7 +487,7 @@ public class Scaffold extends Module {
                      );
                   }
 
-                  mc2.player.noJumpDelay = 2;
+                  dev.southside.patch.McAccess.setNoJumpDelay(mc2.player, 2);
                   break;
                case 2:
                   return new Rotation(mc2.player.getYRot(), 75.5F);
@@ -541,7 +541,7 @@ public class Scaffold extends Module {
          }
 
          if (this.blockSlot.getHand().equals(InteractionHand.MAIN_HAND)) {
-            mc2.player.getInventory().selected = this.blockSlot.getSlot();
+            dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), this.blockSlot.getSlot());
          }
 
          if ((Boolean)this.duplicateRotPlace.getValue() && MovementUtils.value > 2.0) {
@@ -616,7 +616,7 @@ public class Scaffold extends Module {
          && !this.blockSlotMode.matches("Most Blocks")
          && ItemScoreUtils.isBlockItem(mc2.player.getMainHandItem())
          && this.isValid(mc2.player.getMainHandItem().getItem())) {
-         this.blockSlot = new Scaffold.Entry(mc2.player.getInventory().selected, InteractionHand.MAIN_HAND);
+         this.blockSlot = new Scaffold.Entry(dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory()), InteractionHand.MAIN_HAND);
       }
 
       if (this.blockSlot == null) {
@@ -659,7 +659,7 @@ public class Scaffold extends Module {
             }
 
             if (this.blockSlot.getHand().equals(InteractionHand.MAIN_HAND)) {
-               mc2.player.getInventory().selected = this.blockSlot.slot;
+               dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), this.blockSlot.slot);
             }
 
             PlayerMoveSimulator playerMoveSimulator = new PlayerMoveSimulator(mc2.player);
@@ -776,7 +776,7 @@ public class Scaffold extends Module {
          && !(Boolean)this.noUptelly.getValue()
          && (Boolean)this.safeMode.getValue()
          && mc2.options.keyJump.isDown()) {
-         mc2.player.input.moveVector = mc2.player.input.moveVector.scale(0.2F);
+         dev.southside.patch.McAccess.setMoveVector(mc2.player.input, dev.southside.patch.McAccess.getMoveVector(mc2.player.input).scale(0.2F));
       }
    }
 
@@ -852,7 +852,7 @@ public class Scaffold extends Module {
    }
 
    private int computeIntEx() {
-      int selectedSlot = mc2.player.getInventory().selected;
+      int selectedSlot = dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory());
       int n = -1;
       int n2 = -1;
       ItemStack stack = mc2.player.getInventory().getItem(selectedSlot);

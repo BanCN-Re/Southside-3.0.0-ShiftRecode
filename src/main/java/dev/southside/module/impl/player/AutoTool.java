@@ -15,7 +15,7 @@ import dev.southside.utils.EnchantmentUtils;
 import dev.southside.utils.PacketUtils;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
-import net.minecraft.network.protocol.game.ServerboundInteractPacket.ActionType;
+
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -76,14 +76,14 @@ public class AutoTool extends Module {
          if ((Boolean)this.maceOnFall.getValue() && mc2.player.fallDistance > ((Number)this.maceFallDistance.getValue()).floatValue()) {
             int n = this.computeInt();
             if (n != -1) {
-               mc2.player.getInventory().selected = n;
+               dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), n);
                return;
             }
          }
 
          int n2 = this.computeIntEx();
          if (n2 != -1) {
-            mc2.player.getInventory().selected = n2;
+            dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), n2);
          }
       }
    }
@@ -193,7 +193,7 @@ public class AutoTool extends Module {
             }
 
             if (!this.miningToolSwitched) {
-               this.previousSlot = mc2.player.getInventory().selected;
+               this.previousSlot = dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory());
                this.miningToolSwitched = true;
                this.returnDelayTicks = 0;
             }
@@ -201,7 +201,7 @@ public class AutoTool extends Module {
             int n = this.computeInt(mc2.level.getBlockState(hitResult.getBlockPos()));
             if (n != -1 && n != this.currentToolSlot) {
                this.currentToolSlot = n;
-               mc2.player.getInventory().selected = n;
+               dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), n);
             }
          } else if (this.miningToolSwitched && ++this.returnDelayTicks >= ((Number)this.returnDelay.getValue()).intValue()) {
             this.performActionImpl();
@@ -215,7 +215,7 @@ public class AutoTool extends Module {
 
    private void performActionImpl() {
       if (this.previousSlot != -1) {
-         mc2.player.getInventory().selected = this.previousSlot;
+         dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), this.previousSlot);
       }
    }
 
@@ -229,8 +229,8 @@ public class AutoTool extends Module {
             }
 
             if (this.currentToolSlot != -1 && this.currentToolSlot == n) {
-               this.previousSlot = mc2.player.getInventory().selected;
-               mc2.player.getInventory().selected = this.currentToolSlot;
+               this.previousSlot = dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory());
+               dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), this.currentToolSlot);
             }
 
             if (n != -1 && mc2.player.getMainHandItem() == mc2.player.getInventory().getItem(n)) {
@@ -249,19 +249,19 @@ public class AutoTool extends Module {
 
    private boolean isValid(EntityEvent entityEvent) {
       for (int i = 0; i < 2; i++) {
-         if (mc2.missTime > 0) {
+         if (dev.southside.patch.McAccess.getMissTime(mc2) > 0) {
             return false;
          }
 
          if (mc2.hitResult == null) {
             if (mc2.gameMode.hasMissTime()) {
-               mc2.missTime = 10;
+               dev.southside.patch.McAccess.setMissTime(mc2, 10);
             }
 
             return false;
          }
 
-         mc2.gameMode.ensureHasSentCarriedItem();
+         dev.southside.patch.McAccess.ensureHasSentCarriedItem(mc2.gameMode);
          PacketUtils.sendPacket(ServerboundInteractPacket.createAttackPacket(entityEvent.entity, mc2.player.isShiftKeyDown()));
          mc2.player.attack(entityEvent.entity);
          mc2.player.resetAttackStrengthTicker();
@@ -288,7 +288,7 @@ public class AutoTool extends Module {
       if (mc2.player != null
          && (Boolean)this.shieldBreak.getValue()
          && directionEvent.getPacket() instanceof ServerboundInteractPacket playerInteractEntityC2SPacket
-         && playerInteractEntityC2SPacket.action.getType() == ActionType.ATTACK) {
+         && dev.southside.patch.McAccess.isAttackInteractPacket(playerInteractEntityC2SPacket)) {
          int n = this.computeIntAlt();
          if (n != -1 && mc2.player.getMainHandItem() == mc2.player.getInventory().getItem(n)) {
             this.shieldBreakPacketSent = true;

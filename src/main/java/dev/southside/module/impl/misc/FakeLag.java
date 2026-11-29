@@ -205,7 +205,7 @@ public class FakeLag extends Module {
                double max_value = Double.MAX_VALUE;
 
                for (Entity entity : Module.mc.level.entitiesForRendering()) {
-                  if (entity instanceof Arrow arrowEntity2 && !arrowEntity2.isInGround() && arrowEntity2.getOwner() != Module.mc.player) {
+                  if (entity instanceof Arrow arrowEntity2 && !dev.southside.patch.McAccess.isArrowInGround(arrowEntity2) && arrowEntity2.getOwner() != Module.mc.player) {
                      double dist = Module.mc.player.distanceTo(arrowEntity2);
                      if (!(dist > ((Number)this.antiBowRange.getValue()).floatValue())) {
                         flag = true;

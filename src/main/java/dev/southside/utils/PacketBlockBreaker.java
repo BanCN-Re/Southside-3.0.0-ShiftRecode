@@ -37,7 +37,7 @@ public final class PacketBlockBreaker implements IMinecraft {
 
    private void sendSequencedPacket(Action action, BlockPos pos, Direction direction) {
       if (mc.player != null && mc.gameMode != null && mc.level != null) {
-         mc.gameMode.startPrediction(mc.level, n -> new ServerboundPlayerActionPacket(action, pos, direction, n));
+         dev.southside.patch.McAccess.startPrediction(mc.gameMode, mc.level, n -> new ServerboundPlayerActionPacket(action, pos, direction, n));
       }
    }
 

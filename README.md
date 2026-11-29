@@ -5,7 +5,7 @@
 > - 历史归档：[查看旧版 1.21.4 (Fabric) 逆向与破解分析报告 (`docs/LEGACY_CRACK_REPORT.md`)](docs/LEGACY_CRACK_REPORT.md)
 > - 原生模块：[C++17 原生认证模块重建文档 (`native/southside_auth/README.md`)](native/southside_auth/README.md)
 
-**Southside 3.0.0 (ShiftRecode)** 是完整迁移并深度适配至 **Minecraft 1.21.11 + NeoForge 21.11.48** 的开源客户端 Mod 源码工程。项目基于原 1.21.4 Fabric 还原工程彻底重构构建体系、Blaze3D/OpenGL 渲染管线、Mixin 注入点与游戏逻辑，内置 OneConfig 风格 ClickGUI、NanoVG 矢量 UI/字体渲染、3D 空岛交互主界面以及 7 大分类共 134 个客户端模块，开箱即编译、无登录验证限制。
+**Southside 3.0.0 (ShiftRecode)** 是完整迁移并深度适配至 **Minecraft 1.21.11 + NeoForge 21.11.48** 的 **0-Mixin / 0-AccessTransformer** 开源客户端工程。项目采用纯方法体 ASM 9 字节码补丁引擎（`dev.southside.asm`）+ 反射/句柄桥接（`McAccess`）+ 外部状态存储（`StateStore`），同时产出两种共存产物：可直接放入 `mods/` 的 `Southside.jar`（通过 NeoForge `ClassProcessorProvider` 加载）与免 `mods/` 的 `Southside-Launcher.jar`（支持 `-javaagent` 启动加载与基于标准 JDK Attach API 的运行期热附加 GUI/CLI）。保留原版主界面，内置 OneConfig 风格 ClickGUI、NanoVG 矢量 UI/字体渲染以及 7 大分类共 134 个客户端模块。
 
 ---
 
@@ -48,10 +48,12 @@
 
 ## 核心特性
 
-- **3D 交互式自定义主界面 (`SouthsideTitleScreen`)**
-  - 内置动态天空渐变、飘动云层、太阳光晕以及可鼠标交互的 3D 浮空岛屿（含树木、植被、方块破坏粒子与坐姿 3D 玩家模型）。
-  - 右下角提供 **「加入空岛」** 按钮（`SkyblockPreviewWorld`），一键创建临时本地超平坦空岛世界（自动生成 128 方块空岛与坐姿访客实体，退出后自动清理临时存档）。
-  - 支持在 `ClientSettings` 中切换原版/自定义主界面，自动兼容 In-Game Account Switcher (`ias`)。
+- **0-Mixin / 0-AccessTransformer 双形态共存架构**
+  - 完全移除 102 个 Sponge Mixin 与 69 条 `accesstransformer.cfg` 规则，统一采用 55 个纯方法体 ASM 9 补丁类（0 新增字段/方法/接口，完全兼容 HotSpot `Instrumentation.retransformClasses`）。
+  - **形态 1（`Southside.jar`）**：内嵌 `FMLModType: LIBRARY` 的 `southside-processor` (`ClassProcessorProvider`)，直接放入 `mods/` 即可运行。
+  - **形态 2（`Southside-Launcher.jar`）**：零 `mods/` 依赖，支持 `-javaagent:Southside-Launcher.jar` 启动加载以及运行中通过标准 JDK 21 Attach API（GUI 窗口或命令行 `--list` / `--auto` / `--pid`）在线热附加并重转换已加载类。
+- **保留原版主界面**
+  - 已移除自定义 3D 主界面与空岛预览世界入口，保持原版 Minecraft 主界面轻量简洁。
 - **内置 OneConfig 风格 ClickGUI & HUD 编辑器**
   - 按 `Right Shift` 呼出圆角磨砂 ClickGUI，支持全局搜索、分类切换、收藏夹、动画缩放与 **游戏内高斯模糊后处理着色器 (`southside:blur`)**。
   - 点击左下角 **Edit HUD** 可直接拖拽调整 Watermark、ArrayList、TargetHUD、InventoryHUD、ScoreBoard、PaperDoll、Sticker 等 HUD 组件位置与样式。
@@ -67,12 +69,27 @@
 
 ## 快速安装与使用
 
-### 安装到游戏
+### 安装与加载（0-Mixin / 0-AT 双模式共存）
 
-1. 安装 **Minecraft 1.21.11** 及对应 **NeoForge 21.11.48+**（建议使用 Java 21 启动）。
-2. 将构建产物 `build/libs/southside-3.0.0.jar` 复制到游戏目录的 `mods/` 文件夹中。
-   > `southside-3.0.0.jar` 已通过 Jar-in-Jar 自动打包 `lwjgl-nanovg`（含 Windows natives）、`jlayer` 与 `httpclient/httpcore`，无需额外安装前置 Mod。
-3. 启动游戏，窗口标题显示为 `杀不死我的 只会让我更强大` 即加载成功。
+执行 `.\gradlew.bat clean dist`（或 `.\gradlew.bat build`）会同时生成两份共存产物（均无 Mixin / AccessTransformer 依赖，已内嵌 `lwjgl-nanovg` 含 Windows `lwjgl_nanovg.dll`、`jlayer`、`httpclient/httpcore`）：
+
+1. **方式 A：直接放入 `mods/`（Mod JAR 版）**
+   将 `build/dist/Southside.jar` 复制到 **Minecraft 1.21.11 + NeoForge 21.11.48+** 的 `mods/` 文件夹启动游戏即可。
+2. **方式 B：零 `mods/` 启动参数加载（`-javaagent`）**
+   在纯净 NeoForge 1.21.11（Java 21）的 JVM 参数中加入：
+   ```text
+   -javaagent:D:\Path\To\Southside-Launcher.jar
+   ```
+3. **方式 C：运行中热附加（零 `mods/`、零启动参数，推荐直接双击 `.exe`）**
+   先启动纯净原版 Minecraft 1.21.11 NeoForge 客户端，随后直接双击 `build/dist/Southside-Launcher.exe`（自动检测本机 JDK 21，不受 `.jar` 文件关联影响，点击「热附加 Southside」或双击进程条目即可）；也支持命令行调用：
+   ```powershell
+   .\Southside-Launcher.exe              # 直接弹出暗色 GUI 窗口，自动定位 JDK 21 并热附加
+   .\Southside-Launcher.exe --list       # 命令行查看运行中的 Minecraft JVM PID
+   .\Southside-Launcher.exe --auto       # 命令行自动识别并热附加到运行中的 Minecraft 进程
+   .\Southside-Launcher.exe --pid <PID>  # 指定 PID 在线热附加并 Retransform 全部已加载目标类
+   ```
+   （若习惯直接使用 JAR，也可运行 `java -jar Southside-Launcher.jar`。）
+4. 加载成功后窗口标题会更新为 `杀不死我的 只会让我更强大`。
 
 ### 默认快捷键与界面交互
 
@@ -80,7 +97,6 @@
 | :--- | :--- | :--- |
 | **打开 ClickGUI** | `Right Shift`（GLFW 键码 `344`） | 开关模块、修改参数、切换主题与模糊强度（可在 `Preferences` 中改键） |
 | **编辑 HUD 布局** | ClickGUI 左下角 `Edit HUD` | 拖拽定位所有 HUD 组件并实时预览 |
-| **进入空岛测试世界** | 主界面右下角 `加入空岛` | 自动创建临时单人空岛预览世界，退出后自动删除 |
 | **执行客户端命令** | 游戏内聊天栏输入 `.` 开头 | 支持 Tab 补全与聊天框点击交互 |
 
 ### 客户端内置命令
@@ -138,10 +154,12 @@ $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
 .\gradlew.bat clean build --no-daemon
 ```
 
-构建完成后，可直接放入 `mods/` 的完整成品 JAR 位于：
+构建完成后，两份共存产物位于：
 
 ```text
-build/libs/southside-3.0.0.jar
+build/dist/Southside.jar           # 可直接放入 mods/ 的 0-Mixin NeoForge Mod JAR
+build/dist/Southside-Launcher.exe  # Windows 单文件双击启动器（内嵌 Agent，自动定位 JDK 21 并打开热附加 GUI / 透传 CLI）
+build/dist/Southside-Launcher.jar  # 0-mods Java Agent & JDK Attach 热附加加载器 (GUI/CLI / -javaagent)
 ```
 
 ### 开发环境一键启动测试客户端

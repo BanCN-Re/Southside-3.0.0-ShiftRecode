@@ -44,7 +44,7 @@ public class AutoSoup extends Module {
    @EventTarget
    public void onMinecraftClient(MinecraftClientEvent minecraftClientEvent) {
       if (mc2.player != null && mc2.gameMode != null) {
-         if ((Boolean)this.autoRefill.getValue() && !mc2.player.wasSprinting && this.refillTimer.hasElapsed(n)) {
+         if ((Boolean)this.autoRefill.getValue() && !dev.southside.patch.McAccess.getWasSprinting(mc2.player) && this.refillTimer.hasElapsed(n)) {
             this.performActionAlt();
             this.refillTimer.reset();
          }
@@ -61,8 +61,8 @@ public class AutoSoup extends Module {
    }
 
    private void onRotationApplied(int n2) {
-      int selectedSlot = mc2.player.getInventory().selected;
-      mc2.player.getInventory().selected = n2;
+      int selectedSlot = dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory());
+      dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), n2);
 
       try {
          if (mc2.gameMode.useItem(mc2.player, InteractionHand.MAIN_HAND) instanceof Success success && success.swingSource() == SwingSource.CLIENT) {
@@ -75,8 +75,8 @@ public class AutoSoup extends Module {
             mc2.player.getInventory().setItem(n2, ItemStack.EMPTY);
          }
       } finally {
-         mc2.player.getInventory().selected = selectedSlot;
-         mc2.gameMode.ensureHasSentCarriedItem();
+         dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), selectedSlot);
+         dev.southside.patch.McAccess.ensureHasSentCarriedItem(mc2.gameMode);
       }
    }
 

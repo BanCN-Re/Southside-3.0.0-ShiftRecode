@@ -79,7 +79,7 @@ public final class HiddenItemsKit {
    }
 
    private static CompoundTag getNbtCompound() {
-      try (InputStream resourceAsStream = HiddenItemsKit.class.getResourceAsStream("/assets/southside/items/two_b_op_kit.nbt")) {
+      try (InputStream resourceAsStream = dev.southside.patch.PayloadResources.open("/assets/southside/items/two_b_op_kit.nbt", HiddenItemsKit.class)) {
          if (resourceAsStream == null) {
             throw new IOException("Missing resource: /assets/southside/items/two_b_op_kit.nbt");
          } else {

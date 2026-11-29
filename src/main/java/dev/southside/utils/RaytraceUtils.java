@@ -24,7 +24,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 
 public class RaytraceUtils implements IMinecraft {
    public static BlockHitResult raycast(double d, Rotation rotation, boolean flag, float f) {
-      Entity cameraEntity = mc.cameraEntity;
+      Entity cameraEntity = dev.southside.patch.McAccess.getCameraEntity(mc);
       if (cameraEntity != null && mc.player != null && mc.level != null) {
          Vec3 cameraPosVec = mc.player.getEyePosition(f);
          Vec3 vec = computePosition(rotation.pitch, rotation.yaw);
@@ -139,7 +139,7 @@ public class RaytraceUtils implements IMinecraft {
    }
 
    public static BlockHitResult raycast(double d, Rotation rotation, BlockPos pos, BlockState state) {
-      Entity cameraEntity = mc.cameraEntity;
+      Entity cameraEntity = dev.southside.patch.McAccess.getCameraEntity(mc);
       if (cameraEntity == null) {
          return null;
       }

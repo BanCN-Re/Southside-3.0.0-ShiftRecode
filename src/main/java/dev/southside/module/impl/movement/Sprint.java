@@ -15,7 +15,7 @@ public class Sprint extends Module {
    public void onState(StateEvent stateEvent) {
       if (!stateEvent.getState().equals(Stage.POST)) {
          Module.mc.options.keySprint.setDown(true);
-         Module.mc.options.toggleSprint.set(false);
+         dev.southside.patch.McAccess.getToggleSprint(Module.mc.options).set(false);
       }
    }
 }

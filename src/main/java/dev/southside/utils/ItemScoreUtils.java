@@ -43,7 +43,7 @@ public class ItemScoreUtils {
    }
 
    public static boolean isValid(Inventory inventory) {
-      for (ItemStack stack : inventory.items) {
+      for (ItemStack stack : dev.southside.patch.McAccess.getInventoryItems(inventory)) {
          if (stack.isEmpty()) {
             return false;
          }

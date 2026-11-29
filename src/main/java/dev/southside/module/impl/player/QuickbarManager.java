@@ -98,7 +98,7 @@ public class QuickbarManager extends Module {
       int n = -1;
       double negative_infinity = Double.NEGATIVE_INFINITY;
 
-      for (int i = 0; i < mc2.player.getInventory().items.size(); i++) {
+      for (int i = 0; i < dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).size(); i++) {
          ItemStack stack = mc2.player.getInventory().getItem(i);
          if (!stack.isEmpty() && predicate.test(stack)) {
             double d = toDoubleFunction.applyAsDouble(stack);
@@ -114,9 +114,9 @@ public class QuickbarManager extends Module {
 
    private boolean sendPacket(int n, int n2) {
       if (n != n2 && n2 >= 0 && n2 < 9 && mc2.gameMode != null && mc2.player.connection != null) {
-         if (!this.swapCooldown.hasTimeElapsed(((Number)this.swapDelayMs.getValue()).longValue()) || mc2.player.wasSprinting) {
+         if (!this.swapCooldown.hasTimeElapsed(((Number)this.swapDelayMs.getValue()).longValue()) || dev.southside.patch.McAccess.getWasSprinting(mc2.player)) {
             return true;
-         } else if (n >= 0 && n < mc2.player.getInventory().items.size()) {
+         } else if (n >= 0 && n < dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).size()) {
             int n3 = n < 9 ? n + 36 : n;
             int syncId = mc2.player.inventoryMenu.containerId;
             mc2.gameMode.handleInventoryMouseClick(syncId, n3, n2, ClickType.SWAP, mc2.player);

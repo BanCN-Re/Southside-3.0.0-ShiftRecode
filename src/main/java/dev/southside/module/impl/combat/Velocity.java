@@ -291,7 +291,7 @@ public class Velocity extends Module {
             Module.mc.player.swing(InteractionHand.MAIN_HAND);
             AttackTracker.INSTANCE.performAction();
             KillAura.lastTimeUtil.reset();
-            KillAura.activeValue = Module.mc.player.wasSprinting;
+            KillAura.activeValue = dev.southside.patch.McAccess.getWasSprinting(Module.mc.player);
             this.applyText("Reduce.");
          } else if ((Boolean)this.debugFails.getValue()) {
             this.applyTextCustom("not sprinting.");
@@ -349,7 +349,7 @@ public class Velocity extends Module {
       if (KillAura.target != null && Module.mc.level != null) {
          for (Entity entity : Module.mc.level.entitiesForRendering()) {
             if (entity instanceof Player player) {
-               AABB boxAt = entity.dimensions.makeBoundingBox(player.position());
+               AABB boxAt = dev.southside.patch.McAccess.getEntityDimensions(entity).makeBoundingBox(player.position());
                if (EntityTargetUtils.isLivingEntity(entity)
                   && BoxRaytraceUtils.computePosition(Module.mc.player.getEyePosition(), boxAt).distanceTo(Module.mc.player.getEyePosition())
                      <= ((Number)this.releaseDistance.getValue()).doubleValue()) {

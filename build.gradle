@@ -37,33 +37,25 @@ neoForge {
             logLevel = org.slf4j.event.Level.INFO
         }
     }
+}
 
-    mods {
-        "${mod_id}" {
-            sourceSet(sourceSets.main)
-        }
-    }
+configurations {
+    shade
+    implementation.extendsFrom(shade)
 }
 
 dependencies {
     compileOnly 'org.jetbrains:annotations:26.0.2'
     compileOnly 'net.java.dev.jna:jna-platform:5.17.0'
-    jarJar(implementation('org.apache.httpcomponents:httpclient:4.5.14'))
-    jarJar(implementation('org.apache.httpcomponents:httpcore:4.4.16'))
-    jarJar(implementation('commons-logging:commons-logging:1.2'))
-    jarJar(implementation('javazoom:jlayer:1.0.1'))
-    jarJar(implementation('org.lwjgl:lwjgl-nanovg:3.3.3')) {
-        transitive = false
-    }
+
+    shade('org.apache.httpcomponents:httpclient:4.5.14') { transitive = false }
+    shade('org.apache.httpcomponents:httpcore:4.4.16') { transitive = false }
+    shade('commons-logging:commons-logging:1.2') { transitive = false }
+    shade('javazoom:jlayer:1.0.1') { transitive = false }
+    shade('org.lwjgl:lwjgl-nanovg:3.3.3') { transitive = false }
+
     runtimeOnly('org.lwjgl:lwjgl-nanovg:3.3.3:natives-windows') {
         transitive = false
-    }
-}
-
-tasks.named('jar', Jar).configure {
-    from(zipTree(file('libs/lwjgl-nanovg-3.3.3-natives-windows.jar'))) {
-        include 'windows/**'
-        include 'META-INF/windows/**'
     }
 }
 
@@ -73,8 +65,8 @@ tasks.withType(JavaCompile).configureEach {
     options.compilerArgs.addAll(['-Xmaxerrs', '2000'])
 }
 
-var generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
-    var replaceProperties = [
+def generateModMetadata = tasks.register('generateModMetadata', ProcessResources) {
+    def replaceProperties = [
             minecraft_version      : minecraft_version,
             minecraft_version_range: minecraft_version_range,
             neo_version            : neo_version,
@@ -90,11 +82,171 @@ var generateModMetadata = tasks.register('generateModMetadata', ProcessResources
     inputs.properties replaceProperties
     expand replaceProperties
     from 'src/main/templates'
-    into 'build/generated/sources/modMetadata'
+    into layout.buildDirectory.dir('generated/sources/modMetadata')
 }
 
-sourceSets.main.resources.srcDir generateModMetadata
-neoForge.ideSyncTask generateModMetadata
+def generateProcessorMeta = tasks.register('generateProcessorMeta') {
+    def serviceDir = layout.buildDirectory.dir('generated/processor/META-INF/services')
+    def jarJarDir = layout.buildDirectory.dir('generated/jarjar/META-INF/jarjar')
+    outputs.dirs(serviceDir, jarJarDir)
+    doLast {
+        def svcFile = serviceDir.get().file('net.neoforged.neoforgespi.transformation.ClassProcessorProvider').asFile
+        svcFile.parentFile.mkdirs()
+        svcFile.text = "dev.southside.asm.SouthsideProcessorProvider\n"
+
+        def metaFile = jarJarDir.get().file('metadata.json').asFile
+        metaFile.parentFile.mkdirs()
+        metaFile.text = """{
+  "jars": [
+    {
+      "identifier": {
+        "group": "dev.southside",
+        "artifact": "southside-processor"
+      },
+      "version": {
+        "range": "[${mod_version},)",
+        "artifactVersion": "${mod_version}"
+      },
+      "path": "META-INF/jarjar/southside-processor-${mod_version}.jar",
+      "isObfuscated": false
+    }
+  ]
+}
+"""
+    }
+}
+
+// Nested FMLModType=LIBRARY jar embedded into mods/Southside.jar so NeoForge loads SouthsideClassProcessor (0 Mixins, 0 AT)
+def processorJar = tasks.register('processorJar', Jar) {
+    dependsOn tasks.named('compileJava'), generateProcessorMeta
+    archiveFileName = "southside-processor-${mod_version}.jar"
+    destinationDirectory = layout.buildDirectory.dir('generated/jarjar/META-INF/jarjar')
+    manifest {
+        attributes(
+                'Automatic-Module-Name': 'southside.processor',
+                'FMLModType': 'LIBRARY'
+        )
+    }
+    from(sourceSets.main.output.classesDirs) {
+        include 'dev/southside/asm/**'
+    }
+    from(layout.buildDirectory.dir('generated/processor'))
+}
+
+// Artifact 1: Direct mods/ drop-in NeoForge 1.21.11 Mod JAR (0 Sponge Mixin, 0 AccessTransformer)
+tasks.named('jar', Jar).configure {
+    dependsOn generateModMetadata, processorJar
+    archiveFileName = 'Southside.jar'
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    // Exclude dev/southside/asm/** from the outer MOD jar (it lives in META-INF/jarjar/southside-processor.jar)
+    exclude 'dev/southside/asm/**'
+    from(generateModMetadata)
+    from(layout.buildDirectory.dir('generated/jarjar'))
+    from({
+        configurations.shade.collect { zipTree(it) }
+    }) {
+        exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/MANIFEST.MF',
+                'META-INF/INDEX.LIST', 'META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*',
+                'module-info.class', 'META-INF/versions/*/module-info.class'
+    }
+    from(zipTree(file('libs/lwjgl-nanovg-3.3.3-natives-windows.jar'))) {
+        include 'windows/**'
+        include 'META-INF/windows/**'
+    }
+}
+
+// Artifact 2: Standalone 0-mods Java Agent & JDK Attach GUI/CLI Hot-Loader JAR
+def launcherJar = tasks.register('launcherJar', Jar) {
+    dependsOn tasks.named('classes')
+    archiveFileName = 'Southside-Launcher.jar'
+    destinationDirectory = layout.buildDirectory.dir('libs')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    manifest {
+        attributes(
+                'Premain-Class': 'dev.southside.patch.PatchAgent',
+                'Agent-Class': 'dev.southside.patch.PatchAgent',
+                'Main-Class': 'dev.southside.patch.AttachLauncher',
+                'Can-Redefine-Classes': 'true',
+                'Can-Retransform-Classes': 'true'
+        )
+    }
+    from(sourceSets.main.output) {
+        exclude 'META-INF/neoforge.mods.toml', 'META-INF/jarjar/**', 'META-INF/services/**'
+    }
+    from({
+        configurations.shade.collect { zipTree(it) }
+    }) {
+        exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'META-INF/MANIFEST.MF',
+                'META-INF/INDEX.LIST', 'META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*',
+                'module-info.class', 'META-INF/versions/*/module-info.class'
+    }
+    from(zipTree(file('libs/lwjgl-nanovg-3.3.3-natives-windows.jar'))) {
+        include 'windows/**'
+        include 'META-INF/windows/**'
+    }
+}
+
+// Artifact 3: Single-file Windows native wrapper (auto-detects JDK 21 + jdk.attach, always double-clickable)
+def launcherExe = tasks.register('launcherExe') {
+    dependsOn launcherJar
+    def rcSrc = file('native/launcher/launcher.rc')
+    def cppSrc = file('native/launcher/launcher.cpp')
+    def resObj = layout.buildDirectory.file('tmp/launcher/launcher_res.o')
+    def outExe = layout.buildDirectory.file('dist/Southside-Launcher.exe')
+    inputs.file(rcSrc)
+    inputs.file(cppSrc)
+    inputs.file(launcherJar.flatMap { it.archiveFile })
+    outputs.file(outExe)
+    doLast {
+        def findTool = { String name ->
+            def candidates = [
+                    file("D:/tools/mingw64/bin/${name}.exe"),
+                    file("C:/msys64/mingw64/bin/${name}.exe"),
+                    file("C:/msys64/ucrt64/bin/${name}.exe")
+            ]
+            def found = candidates.find { it.exists() }
+            return found != null ? found.absolutePath : name
+        }
+        def windres = findTool('windres')
+        def gpp = findTool('g++')
+        def resFile = resObj.get().asFile
+        def exeFile = outExe.get().asFile
+        resFile.parentFile.mkdirs()
+        exeFile.parentFile.mkdirs()
+
+        def runTool = { List<String> cmd, File workDir ->
+            def pb = new ProcessBuilder(cmd)
+            pb.directory(workDir)
+            pb.redirectErrorStream(true)
+            def p = pb.start()
+            def out = p.inputStream.text
+            int code = p.waitFor()
+            if (code != 0) {
+                throw new GradleException("Tool failed (${code}): ${cmd.join(' ')}\n${out}")
+            }
+        }
+
+        runTool([windres, rcSrc.name, '-O', 'coff', '-o', resFile.absolutePath], rcSrc.parentFile)
+        runTool([
+                gpp, '-O2', '-std=c++20', '-municode', '-mwindows',
+                '-static', '-static-libgcc', '-static-libstdc++',
+                cppSrc.absolutePath, resFile.absolutePath,
+                '-o', exeFile.absolutePath,
+                '-lshell32', '-ladvapi32', '-luser32'
+        ], projectDir)
+    }
+}
+
+def dist = tasks.register('dist', Copy) {
+    dependsOn tasks.named('jar'), launcherJar, launcherExe
+    from(tasks.named('jar'))
+    from(launcherJar)
+    into layout.buildDirectory.dir('dist')
+}
+
+tasks.named('assemble') {
+    dependsOn dist
+}
 
 idea {
     module {

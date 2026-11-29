@@ -106,7 +106,7 @@ public class BowSpammer extends Module {
 
    private void performActionDirect() {
       if (this.previousSlot != -1) {
-         Module.mc.player.getInventory().selected = this.previousSlot;
+         dev.southside.patch.McAccess.setSelectedSlot(Module.mc.player.getInventory(), this.previousSlot);
          this.previousSlot = -1;
       }
    }
@@ -202,9 +202,9 @@ public class BowSpammer extends Module {
 
                this.weaponType = BowSpammer.Mode.CROSSBOW;
                if (CrossbowItem.isCharged(stack)) {
-                  if (Module.mc.player.getInventory().selected != n) {
-                     this.previousSlot = Module.mc.player.getInventory().selected;
-                     Module.mc.player.getInventory().selected = n;
+                  if (dev.southside.patch.McAccess.getSelectedSlot(Module.mc.player.getInventory()) != n) {
+                     this.previousSlot = dev.southside.patch.McAccess.getSelectedSlot(Module.mc.player.getInventory());
+                     dev.southside.patch.McAccess.setSelectedSlot(Module.mc.player.getInventory(), n);
                   }
 
                   this.performActionInternal();
@@ -212,11 +212,11 @@ public class BowSpammer extends Module {
                }
             }
 
-            if (Module.mc.player.getInventory().selected == n) {
+            if (dev.southside.patch.McAccess.getSelectedSlot(Module.mc.player.getInventory()) == n) {
                this.performActionWithOffset();
             } else {
-               this.previousSlot = Module.mc.player.getInventory().selected;
-               Module.mc.player.getInventory().selected = n;
+               this.previousSlot = dev.southside.patch.McAccess.getSelectedSlot(Module.mc.player.getInventory());
+               dev.southside.patch.McAccess.setSelectedSlot(Module.mc.player.getInventory(), n);
                this.state = BowSpammer.Mode2.SWAPPING;
                this.setInfoText("Swapping");
             }

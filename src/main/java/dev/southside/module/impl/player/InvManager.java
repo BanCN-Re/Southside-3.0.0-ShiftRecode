@@ -312,7 +312,7 @@ public class InvManager extends Module {
       }
 
       if (lastTimeUtil.hasTimeElapsed(((Number)this.delay.getValue()).longValue()) || this.delay.getCurrentValueEx() == 0.0) {
-         if ((Boolean)this.inventoryOnly.getValue() || !mc2.player.wasSprinting) {
+         if ((Boolean)this.inventoryOnly.getValue() || !dev.southside.patch.McAccess.getWasSprinting(mc2.player)) {
             mc2.gameMode.handleInventoryMouseClick(mc2.player.inventoryMenu.containerId, n2, n3, slotActionType, mc2.player);
             lastTimeUtil.reset();
             if (!(Boolean)this.inventoryOnly.getValue()) {
@@ -333,8 +333,8 @@ public class InvManager extends Module {
          }
       }
 
-      for (int j = 0; j < mc2.player.getInventory().items.size(); j++) {
-         ItemStack stack2 = (ItemStack)mc2.player.getInventory().items.get(j);
+      for (int j = 0; j < dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).size(); j++) {
+         ItemStack stack2 = (ItemStack)dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(j);
          if (InventoryUtils.isArmor(stack2)) {
             EquipmentSlot equipmentSlot2 = ((Equippable)Objects.requireNonNull((Equippable)stack2.get(DataComponents.EQUIPPABLE))).slot();
             float f = InventoryUtils.computeFloat(stack2);
@@ -356,7 +356,7 @@ public class InvManager extends Module {
          int n2 = computeIntEx(Items.GOLDEN_APPLE);
          if (n2 != -1) {
             if (offHandStack.is(Items.GOLDEN_APPLE)) {
-               if (offHandStack.getCount() + ((ItemStack)mc2.player.getInventory().items.get(n2)).getCount() <= 64) {
+               if (offHandStack.getCount() + ((ItemStack)dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(n2)).getCount() <= 64) {
                   this.sendPacket(computeInt(n2), 0, ClickType.PICKUP);
                   this.goldenAppleMergePending = true;
                }
@@ -389,7 +389,7 @@ public class InvManager extends Module {
 
       if ((Boolean)this.switchBlock.getValue()) {
          int n2 = computeInt(this.blockSlot);
-         ItemStack stack = (ItemStack)mc2.player.getInventory().items.get(n2);
+         ItemStack stack = (ItemStack)dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(n2);
          ItemStack itemStack = getItemStack(InventoryUtils::isEmptyHelper, ItemStack::getCount);
          if (itemStack != null && (itemStack.getCount() > stack.getCount() || isValidItemImpl(stack)) && !this.offhandItems.matches("Block")) {
             this.performAction(n2, itemStack);
@@ -415,7 +415,7 @@ public class InvManager extends Module {
       if ((Boolean)this.switchRod.getValue() && !this.offhandItems.matches("Fishing Rod")) {
          int n3 = computeInt(this.rodSlot);
          ItemStack stack2 = getStream().filter(InventoryUtils::isEmptyByIndex).findAny().orElse(null);
-         if (!(((ItemStack)mc2.player.getInventory().items.get(n3)).getItem() instanceof FishingRodItem)) {
+         if (!(((ItemStack)dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(n3)).getItem() instanceof FishingRodItem)) {
             this.performAction(n3, stack2);
          }
       }
@@ -457,7 +457,7 @@ public class InvManager extends Module {
 
    private void performActionSafe() {
       int n2 = computeInt(this.swordSlot);
-      ItemStack stack = (ItemStack)mc2.player.getInventory().items.get(n2);
+      ItemStack stack = (ItemStack)dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(n2);
       ItemStack itemStack = getItemStack(InventoryUtils::isEmptyEx, InventoryUtils::computeIntEx);
       ItemStack itemStack2 = getItemStack(InventoryUtils::isEmptyWithOffset, InventoryUtils::computeIntAlt);
       if (computeFloat(itemStack2) > computeFloat(itemStack)) {
@@ -472,7 +472,7 @@ public class InvManager extends Module {
    private void performAction(NumberValue numberValue, Predicate<ItemStack> predicate, ToIntFunction<ItemStack> toIntFunction, Predicate<Item> predicate2) {
       int n2 = computeInt(numberValue);
       ItemStack itemStack = getItemStack(predicate, toIntFunction);
-      ItemStack stack = (ItemStack)mc2.player.getInventory().items.get(n2);
+      ItemStack stack = (ItemStack)dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(n2);
       if (itemStack != null
          && predicate2.test(itemStack.getItem())
          && (InventoryUtils.computeFloatEx(itemStack) > InventoryUtils.computeFloatEx(stack) || !predicate2.test(stack.getItem()))) {
@@ -503,7 +503,7 @@ public class InvManager extends Module {
       }
 
       int n2 = computeInt(this.bowSlot);
-      ItemStack stack = (ItemStack)mc2.player.getInventory().items.get(n2);
+      ItemStack stack = (ItemStack)dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(n2);
       if (entry.stack != null && entry.score.apply(entry.stack) > entry.score.apply(stack)) {
          this.performAction(n2, entry.stack);
       }
@@ -524,7 +524,7 @@ public class InvManager extends Module {
    private void performActionWithOffset() {
       ArrayList list = new ArrayList();
 
-      for (int i = 0; i < mc2.player.getInventory().items.size(); i++) {
+      for (int i = 0; i < dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).size(); i++) {
          list.add(i);
       }
 
@@ -532,7 +532,7 @@ public class InvManager extends Module {
 
       for (Object obj : list) {
          int n2 = (int)obj;
-         ItemStack stack = (ItemStack)mc2.player.getInventory().items.get(n2);
+         ItemStack stack = (ItemStack)dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(n2);
          if (!stack.isEmpty() && !isValidItem(stack)) {
             this.performAction(stack);
          }
@@ -546,11 +546,11 @@ public class InvManager extends Module {
    }
 
    private void performAction(int n2, Item item) {
-      ItemStack stack = (ItemStack)mc2.player.getInventory().items.get(n2);
+      ItemStack stack = (ItemStack)dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(n2);
       if (isValidItemAlt(stack)) {
          int n3 = computeIntEx(item);
          if (n3 != -1) {
-            ItemStack stack2 = (ItemStack)mc2.player.getInventory().items.get(n3);
+            ItemStack stack2 = (ItemStack)dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(n3);
             if (stack.getItem() != item || stack.getCount() < stack2.getCount()) {
                this.sendPacket(computeInt(n3), n2, ClickType.SWAP);
             }
@@ -559,7 +559,7 @@ public class InvManager extends Module {
    }
 
    private void performAction(int n2, ItemStack stack) {
-      ItemStack stack2 = (ItemStack)mc2.player.getInventory().items.get(n2);
+      ItemStack stack2 = (ItemStack)dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(n2);
       if (isValidItemAlt(stack2) && stack != stack2) {
          int n3 = computeInt(stack);
          if (n3 != -1) {
@@ -686,7 +686,7 @@ public class InvManager extends Module {
    }
 
    private static Stream<ItemStack> getStream() {
-      return Stream.concat(mc2.player.getInventory().items.stream(), InventoryUtils.getArmorItems(mc2.player.getInventory()).stream());
+      return Stream.concat(dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).stream(), InventoryUtils.getArmorItems(mc2.player.getInventory()).stream());
    }
 
    private static ItemStack getItemStack(Predicate<ItemStack> predicate, ToIntFunction<ItemStack> toIntFunction) {
@@ -765,13 +765,13 @@ public class InvManager extends Module {
    }
 
    private static int computeIntEx(Item item) {
-      return HotbarItemFinder.computeInt(0, mc2.player.getInventory().items.size(), item);
+      return HotbarItemFinder.computeInt(0, dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).size(), item);
    }
 
    private static int computeInt(ItemStack stack) {
       if (stack != null) {
-         for (int i = 0; i < mc2.player.getInventory().items.size(); i++) {
-            if (mc2.player.getInventory().items.get(i) == stack) {
+         for (int i = 0; i < dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).size(); i++) {
+            if (dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(i) == stack) {
                return i;
             }
          }

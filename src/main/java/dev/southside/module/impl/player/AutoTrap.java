@@ -94,8 +94,8 @@ public class AutoTrap extends Module {
    }
 
    private void updateEntity(Entity entity, int n) {
-      int selectedSlot = mc2.player.getInventory().selected;
-      mc2.player.getInventory().selected = n;
+      int selectedSlot = dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory());
+      dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), n);
 
       try {
          BlockPos pos = entity.blockPosition().below();
@@ -110,7 +110,7 @@ public class AutoTrap extends Module {
             this.placedLavaTicks.put(pos.above(), 0);
          }
       } finally {
-         mc2.player.getInventory().selected = selectedSlot;
+         dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), selectedSlot);
       }
    }
 
@@ -134,8 +134,8 @@ public class AutoTrap extends Module {
          if (!list.isEmpty()) {
             int n = this.computeIntEx();
             if (n != -1) {
-               int selectedSlot = mc2.player.getInventory().selected;
-               mc2.player.getInventory().selected = n;
+               int selectedSlot = dev.southside.patch.McAccess.getSelectedSlot(mc2.player.getInventory());
+               dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), n);
 
                try {
                   RotationManager.requestRotation(BlockRotationHelper.computeRotationAlt((BlockPos)list.getFirst(), Direction.UP), 0);
@@ -144,7 +144,7 @@ public class AutoTrap extends Module {
                      mc2.player.swing(InteractionHand.MAIN_HAND);
                   }
                } finally {
-                  mc2.player.getInventory().selected = selectedSlot;
+                  dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), selectedSlot);
                }
             }
          }

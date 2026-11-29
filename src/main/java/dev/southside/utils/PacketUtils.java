@@ -70,7 +70,7 @@ public class PacketUtils implements IMinecraft {
    }
 
    public static void sendSequencedPacket(PredictiveAction sequencedPacketCreator) {
-      mc.gameMode.startPrediction(mc.level, sequencedPacketCreator);
+      dev.southside.patch.McAccess.startPrediction(mc.gameMode, mc.level, sequencedPacketCreator);
    }
 
    public static void sendOrApplyPacket(Packet packet) {

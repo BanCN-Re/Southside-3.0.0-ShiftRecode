@@ -78,7 +78,7 @@ public class AntiLiquid extends Module {
    @Override
    public void onDisable() {
       if (this.previousSlot != -1 && Module.mc.player != null) {
-         Module.mc.player.getInventory().selected = this.previousSlot;
+         dev.southside.patch.McAccess.setSelectedSlot(Module.mc.player.getInventory(), this.previousSlot);
       }
 
       this.performActionAlt();
@@ -124,7 +124,7 @@ public class AntiLiquid extends Module {
                break;
             case RESTORE:
                if (this.previousSlot != -1) {
-                  Module.mc.player.getInventory().selected = this.previousSlot;
+                  dev.southside.patch.McAccess.setSelectedSlot(Module.mc.player.getInventory(), this.previousSlot);
                   this.previousSlot = -1;
                }
 
@@ -169,8 +169,8 @@ public class AntiLiquid extends Module {
                this.cooldowns.put(this.liquidSource, 15);
                this.state = AntiLiquid.Mode.SCAN;
             } else {
-               this.previousSlot = Module.mc.player.getInventory().selected;
-               Module.mc.player.getInventory().selected = n;
+               this.previousSlot = dev.southside.patch.McAccess.getSelectedSlot(Module.mc.player.getInventory());
+               dev.southside.patch.McAccess.setSelectedSlot(Module.mc.player.getInventory(), n);
                RotationManager.rotationRequests.add(new ValuePair<>(rotationToBlockFace, this.getHeightAlt()));
                this.placePending = true;
                this.state = AntiLiquid.Mode.PLACE;
