@@ -37,6 +37,12 @@ neoForge {
             logLevel = org.slf4j.event.Level.INFO
         }
     }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
 }
 
 configurations {
@@ -85,9 +91,12 @@ def generateModMetadata = tasks.register('generateModMetadata', ProcessResources
     into layout.buildDirectory.dir('generated/sources/modMetadata')
 }
 
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
 def generateProcessorMeta = tasks.register('generateProcessorMeta') {
     def serviceDir = layout.buildDirectory.dir('generated/processor/META-INF/services')
-    def jarJarDir = layout.buildDirectory.dir('generated/jarjar/META-INF/jarjar')
+    def jarJarDir = layout.buildDirectory.dir('generated/southside-processor/META-INF/jarjar')
     outputs.dirs(serviceDir, jarJarDir)
     doLast {
         def svcFile = serviceDir.get().file('net.neoforged.neoforgespi.transformation.ClassProcessorProvider').asFile
@@ -120,7 +129,7 @@ def generateProcessorMeta = tasks.register('generateProcessorMeta') {
 def processorJar = tasks.register('processorJar', Jar) {
     dependsOn tasks.named('compileJava'), generateProcessorMeta
     archiveFileName = "southside-processor-${mod_version}.jar"
-    destinationDirectory = layout.buildDirectory.dir('generated/jarjar/META-INF/jarjar')
+    destinationDirectory = layout.buildDirectory.dir('generated/southside-processor/META-INF/jarjar')
     manifest {
         attributes(
                 'Automatic-Module-Name': 'southside.processor',
@@ -133,6 +142,12 @@ def processorJar = tasks.register('processorJar', Jar) {
     from(layout.buildDirectory.dir('generated/processor'))
 }
 
+tasks.named('processResources').configure {
+    dependsOn generateModMetadata, generateProcessorMeta, processorJar
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from(layout.buildDirectory.dir('generated/southside-processor'))
+}
+
 // Artifact 1: Direct mods/ drop-in NeoForge 1.21.11 Mod JAR (0 Sponge Mixin, 0 AccessTransformer)
 tasks.named('jar', Jar).configure {
     dependsOn generateModMetadata, processorJar
@@ -141,7 +156,7 @@ tasks.named('jar', Jar).configure {
     // Exclude dev/southside/asm/** from the outer MOD jar (it lives in META-INF/jarjar/southside-processor.jar)
     exclude 'dev/southside/asm/**'
     from(generateModMetadata)
-    from(layout.buildDirectory.dir('generated/jarjar'))
+    from(layout.buildDirectory.dir('generated/southside-processor'))
     from({
         configurations.shade.collect { zipTree(it) }
     }) {

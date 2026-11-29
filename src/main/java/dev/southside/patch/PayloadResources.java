@@ -234,9 +234,8 @@ public final class PayloadResources {
             }
          } catch (Throwable ignored) {
          }
-         System.load(target.toAbsolutePath().toString());
          nativeLoaded = true;
-         LOGGER.info("Loaded embedded lwjgl_nanovg.dll from {}", target);
+         LOGGER.info("Prepared embedded lwjgl_nanovg.dll at {}", target);
       } catch (Throwable t) {
          LOGGER.error("Failed to load embedded lwjgl_nanovg.dll", t);
       }

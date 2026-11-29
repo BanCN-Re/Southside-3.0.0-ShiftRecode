@@ -7,7 +7,6 @@ import dev.southside.event.events.CameraEvent;
 import dev.southside.event.events.DisableRotationEvent;
 import dev.southside.event.events.StateEvent;
 import dev.southside.manager.FriendManager;
-import dev.southside.manager.IRCManager;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
@@ -74,10 +73,6 @@ public class FakeLag extends Module {
 
    private boolean isValidTarget(Player player) {
       if (AntiBot.isBot(player) || player.isSpectator() || player.isSleeping()) {
-         return false;
-      }
-
-      if (IRCManager.getIrcUser(player.getUUID().toString()) != null) {
          return false;
       }
 

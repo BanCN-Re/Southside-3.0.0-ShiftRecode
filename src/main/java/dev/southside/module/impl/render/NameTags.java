@@ -1,8 +1,6 @@
 package dev.southside.module.impl.render;
 
 import dev.southside.Southside;
-import dev.southside.auth.IrcState;
-import dev.southside.auth.IrcUser;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DrawContextEvent;
 import dev.southside.manager.FriendManager;
@@ -47,7 +45,6 @@ public class NameTags extends Module {
    public final BooleanValue hideMe = new BooleanValue("Hide Me", true);
    public final BooleanValue customScale = new BooleanValue("Custom Scale", false);
    public final BooleanValue backgroundGlow = new BooleanValue("Background Glow", false);
-   public final BooleanValue displayIRC = new BooleanValue("Display IRC", true);
    public final NumberValue scale = new NumberValue("Scale", 1.0F, 0.1F, 10.0F, 0.1F);
 
    public NameTags() {
@@ -79,20 +76,9 @@ public class NameTags extends Module {
    private void updateEntity(LivingEntity living, float f) {
       if (living != mc2.player || !(Boolean)this.hideMe.getValue() && !mc2.options.getCameraType().isFirstPerson()) {
          String string = living.getDisplayName().getString();
-         IrcUser ircUser = null;
          boolean flag = false;
          boolean flag2 = false;
          if (living instanceof Player player) {
-            if ((Boolean)this.displayIRC.getValue()) {
-               String text = player.getUUID().toString();
-
-               for (IrcUser ircUser2 : IrcState.ircUsersSet) {
-                  if (ircUser2.getUuids().contains(text)) {
-                     ircUser = ircUser2;
-                  }
-               }
-            }
-
             if (player.getGameProfile() != null) {
                string = player.getGameProfile().name();
                FriendManager friendManager = Southside.INSTANCE.getFriendManager();
@@ -128,11 +114,6 @@ public class NameTags extends Module {
 
             if (isValidTarget) {
                string = formatText(string, "Hacker", ChatFormatting.DARK_RED);
-            }
-
-            if (ircUser != null) {
-               String text2 = ChatFormatting.AQUA + "(" + ircUser.getUsername() + ")";
-               string = NameProtect.isValidEx() ? text2 : text2 + ChatFormatting.RESET + string;
             }
 
             String text3 = string;

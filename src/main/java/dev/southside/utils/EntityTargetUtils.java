@@ -1,8 +1,6 @@
 package dev.southside.utils;
 
 import dev.southside.Southside;
-import dev.southside.auth.IrcState;
-import dev.southside.auth.IrcUser;
 import dev.southside.module.impl.client.Targets;
 import dev.southside.module.impl.misc.AntiBot;
 import dev.southside.module.impl.misc.Teams;
@@ -45,12 +43,6 @@ public class EntityTargetUtils {
          if (entity instanceof Player player) {
             if (Teams.isValidTarget(player)) {
                return false;
-            }
-
-            for (IrcUser ircUser : IrcState.ircUsersSet) {
-               if (ircUser.getUuids().contains(player.getUUID().toString())) {
-                  return false;
-               }
             }
 
             return Southside.INSTANCE.getFriendManager().friends.contains(player.getName().getString()) ? false : !AntiBot.isBot(player);

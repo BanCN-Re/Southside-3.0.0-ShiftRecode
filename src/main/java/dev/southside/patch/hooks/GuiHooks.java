@@ -5,16 +5,13 @@ import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import dev.southside.Southside;
-import dev.southside.auth.IrcUser;
 import dev.southside.command.CommandManager;
 import dev.southside.manager.FriendManager;
-import dev.southside.manager.IRCManager;
 import dev.southside.module.impl.misc.AntiBot;
 import dev.southside.module.impl.misc.Teams;
 import dev.southside.module.impl.player.Stealer;
 import dev.southside.module.impl.render.Chatting;
 import dev.southside.module.impl.render.HUD;
-import dev.southside.module.impl.render.NameProtect;
 import dev.southside.module.impl.render.NoRender;
 import dev.southside.module.impl.render.ScoreBoard;
 import dev.southside.patch.McAccess;
@@ -364,22 +361,13 @@ public final class GuiHooks {
          UUID uuid = entry.getProfile() != null ? entry.getProfile().id() : null;
          String name = entry.getProfile() != null ? entry.getProfile().name() : null;
          Player player = mc.level != null && uuid != null ? mc.level.getPlayerByUUID(uuid) : null;
-         IrcUser ircUser = uuid != null ? IRCManager.getIrcUser(uuid.toString()) : null;
          boolean isBot = player != null && AntiBot.isBot(player);
          boolean isFriend = fm != null && name != null && fm.friends.contains(name);
          boolean isTeam = player != null && Teams.isValidTarget(player);
-         if (ircUser == null && !isBot && !isFriend && !isTeam) {
+         if (!isBot && !isFriend && !isTeam) {
             return playerName;
          }
          MutableComponent prefix = Component.empty();
-         if (ircUser != null) {
-            prefix.append(Component.literal("[").withStyle(ChatFormatting.GRAY))
-               .append(Component.literal(ircUser.getUsername()).withStyle(ChatFormatting.AQUA))
-               .append(Component.literal("] ").withStyle(ChatFormatting.GRAY));
-            if (NameProtect.isValidEx() && name != null) {
-               IRCManager.stringMap.put(ircUser, name);
-            }
-         }
          if (isBot) prefix.append(Component.literal("[Bot] ").withStyle(ChatFormatting.RED));
          if (isFriend) prefix.append(Component.literal("[Friend] ").withStyle(ChatFormatting.GREEN));
          if (isTeam) prefix.append(Component.literal("[Team] ").withStyle(ChatFormatting.GREEN));

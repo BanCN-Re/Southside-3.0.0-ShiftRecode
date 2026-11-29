@@ -9,7 +9,6 @@ import dev.southside.command.impl.ConfigsCommand;
 import dev.southside.command.impl.FakePlayerCommand;
 import dev.southside.command.impl.FriendCommand;
 import dev.southside.command.impl.GotoCommand;
-import dev.southside.command.impl.IRCCommand;
 import dev.southside.command.impl.StickersCommand;
 import dev.southside.command.impl.TestCommand;
 import dev.southside.command.impl.ToggleCommand;
@@ -49,7 +48,6 @@ public class CommandManager {
       this.performAction(new GotoCommand());
       this.performAction(new FakePlayerCommand());
       this.performAction(new TestCommand());
-      this.performAction(new IRCCommand());
       this.performAction(new StickersCommand());
       this.performAction(new FriendCommand());
       this.commands.sort(Command::compareTo);

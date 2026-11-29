@@ -5,12 +5,10 @@ import com.google.gson.GsonBuilder;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormat.Mode;
-import dev.southside.auth.IrcClient;
 import dev.southside.command.CommandManager;
 import dev.southside.event.EventBus;
 import dev.southside.manager.ConfigManager;
 import dev.southside.manager.FriendManager;
-import dev.southside.manager.IRCManager;
 import dev.southside.manager.StickerManager;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.misc.AntiNick;
@@ -44,6 +42,14 @@ import dev.southside.utils.RotationManager;
 import dev.southside.utils.SouthsideSounds;
 import dev.southside.utils.heypixel.VIPList;
 import dev.southside.utils.misc.AIWalkController;
+import java.awt.BorderLayout;
+import java.awt.Dialog;
+import java.awt.FlowLayout;
+import java.awt.GraphicsEnvironment;
+import java.awt.Window;
+import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
 import java.lang.invoke.MethodHandles;
@@ -51,6 +57,16 @@ import java.lang.invoke.MethodHandles.Lookup;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
+import javax.swing.BorderFactory;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+import javax.swing.KeyStroke;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
@@ -67,7 +83,13 @@ import org.lwjgl.opengl.GL;
 public class Southside implements IMinecraft {
    public static String CLIENT_NAME = "Southside";
    public static String CLIENT_VERSION = "896.3";
+   public static String username = "User";
+   private static final AtomicBoolean USERNAME_PROMPTED = new AtomicBoolean(false);
    public static Logger LOGGER = LogManager.getLogger(Southside.class);
+
+   static {
+      System.setProperty("java.awt.headless", "false");
+   }
    public static File FOLDER = resolveGameFolder();
    public static Southside INSTANCE;
 
@@ -109,7 +131,6 @@ public class Southside implements IMinecraft {
             LOGGER.error("Unexpected error in Southside", e);
          }
 
-         IrcClient.getINSTANCE().performAction();
          this.scheduler.shutdownNow();
          if (RenderSystem.isOnRenderThread()) {
             NanoVGContext.delete();
@@ -145,9 +166,102 @@ public class Southside implements IMinecraft {
       if (!FOLDER.exists()) {
          FOLDER.mkdirs();
       }
+      promptUsername();
+      info("Username: " + username);
       this.performActionEx();
       this.registerClientSystems();
       this.runtimeReady = true;
+   }
+
+   public static void promptUsername() {
+      if (!USERNAME_PROMPTED.compareAndSet(false, true)) {
+         return;
+      }
+      System.setProperty("java.awt.headless", "false");
+      if (GraphicsEnvironment.isHeadless()) {
+         LOGGER.warn("AWT headless mode is active; using default username '{}'", username);
+         return;
+      }
+
+      Runnable task = () -> {
+         try {
+            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
+         } catch (Throwable ignored) {
+         }
+
+         JDialog dialog = new JDialog((Window) null, "Southside - 用户名", Dialog.ModalityType.APPLICATION_MODAL);
+         dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+         dialog.setResizable(false);
+         try {
+            dialog.setAlwaysOnTop(true);
+         } catch (Throwable ignored) {
+         }
+
+         JPanel root = new JPanel(new BorderLayout(10, 10));
+         root.setBorder(BorderFactory.createEmptyBorder(14, 16, 12, 16));
+
+         JLabel label = new JLabel("请输入用户名（留空或取消默认 User）：");
+         JTextField inputField = new JTextField(username, 22);
+
+         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+         JButton cancelBtn = new JButton("取消");
+         JButton okBtn = new JButton("确定");
+         buttons.add(cancelBtn);
+         buttons.add(okBtn);
+
+         root.add(label, BorderLayout.NORTH);
+         root.add(inputField, BorderLayout.CENTER);
+         root.add(buttons, BorderLayout.SOUTH);
+         dialog.setContentPane(root);
+         dialog.getRootPane().setDefaultButton(okBtn);
+
+         final boolean[] confirmed = { false };
+         okBtn.addActionListener(e -> {
+            confirmed[0] = true;
+            dialog.dispose();
+         });
+         cancelBtn.addActionListener(e -> dialog.dispose());
+         dialog.getRootPane().registerKeyboardAction(
+            e -> dialog.dispose(),
+            KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0),
+            JComponent.WHEN_IN_FOCUSED_WINDOW
+         );
+
+         dialog.pack();
+         dialog.setLocationRelativeTo(null);
+         dialog.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowOpened(WindowEvent e) {
+               try {
+                  dialog.setAlwaysOnTop(false);
+                  dialog.setAlwaysOnTop(true);
+               } catch (Throwable ignored) {
+               }
+               dialog.toFront();
+               dialog.requestFocus();
+               inputField.requestFocusInWindow();
+               inputField.selectAll();
+            }
+         });
+         dialog.setVisible(true);
+
+         if (confirmed[0]) {
+            String trimmed = inputField.getText() != null ? inputField.getText().trim() : "";
+            username = trimmed.isEmpty() ? "User" : trimmed;
+         } else {
+            username = "User";
+         }
+      };
+
+      try {
+         if (SwingUtilities.isEventDispatchThread()) {
+            task.run();
+         } else {
+            SwingUtilities.invokeAndWait(task);
+         }
+      } catch (Throwable t) {
+         LOGGER.warn("Failed to prompt username via Swing; using default '{}'", username, t);
+      }
    }
 
    public StickerManager getStickerManager() {
@@ -183,7 +297,6 @@ public class Southside implements IMinecraft {
       performAction(this.eventBus, BlinkUtils.INSTANCE);
       performAction(this.eventBus, AIWalkController.INSTANCE);
       performAction(this.eventBus, AttackTracker.INSTANCE);
-      performAction(this.eventBus, IRCManager.INSTANCE);
       this.chestTracker = new ChestTracker();
       performAction(this.eventBus, this.chestTracker);
       this.stickerManager = new StickerManager();

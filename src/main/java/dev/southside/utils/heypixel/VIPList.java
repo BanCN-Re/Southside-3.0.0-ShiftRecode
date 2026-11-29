@@ -2,12 +2,10 @@ package dev.southside.utils.heypixel;
 
 import cc.polyfrost.oneconfig.config.core.OneColor;
 import dev.southside.Southside;
-import dev.southside.auth.IrcUser;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.ServerJoinEvent;
 import dev.southside.event.events.StateEvent;
-import dev.southside.manager.IRCManager;
 import dev.southside.module.impl.render.HUD;
 import dev.southside.module.impl.render.NameProtect;
 import dev.southside.utils.IMinecraft;
@@ -71,11 +69,10 @@ public final class VIPList implements IMinecraft {
       int n = ((OneColor)nameProtect.replacementColor.getValue()).fromHsb();
       int n2 = vips.hashCode();
       String text3 = mc.player != null ? mc.player.getGameProfile().name() : "";
-      int n3 = Objects.hash(text, isEnabled, text2, n, n2, text3, IRCManager.stringMap);
+      int n3 = Objects.hash(text, isEnabled, text2, n, n2, text3);
       if (n3 != count || entries.isEmpty()) {
          count = n3;
          this.applyText(text, nameProtect, text3);
-         IRCManager.stringMap.forEach(VIPList::performAction);
       }
    }
 
@@ -90,16 +87,6 @@ public final class VIPList implements IMinecraft {
       }
 
       vips.forEach(VIPList::applyText);
-   }
-
-   private static void performAction(IrcUser ircUser, String text) {
-      String text2 = "(" + ircUser.getUsername() + ")";
-      List list = List.of(
-         new VIPList.Entry2(0, 0, DEFAULT_INT),
-         new VIPList.Entry2(1, text2.length() - 2, ((OneColor)NameProtect.descriptionUtil2.getValue()).fromHsb()),
-         new VIPList.Entry2(text2.length() - 1, text2.length() - 1, DEFAULT_INT)
-      );
-      entries.add(new VIPList.Entry(text, text2, list));
    }
 
    private static void applyText(String text, String text2) {
