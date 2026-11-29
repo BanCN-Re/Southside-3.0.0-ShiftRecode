@@ -5,7 +5,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.values.BooleanValue;
-import dev.southside.utils.IslandVisitorEntity;
 import dev.southside.utils.NumberValue;
 import java.util.Map;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -35,7 +34,6 @@ public final class RainLove extends Module {
          && mc2.level != null
          && mc2.player != null
          && !renderState.isSpectator
-         && !IslandVisitorEntity.isKeyDown(renderState.id)
          && ((Boolean)this.allPlayers.getValue() || renderState.id == mc2.player.getId())) {
          float f = renderState.ageInTicks / (20.0F * ((Number)this.period.getValue()).floatValue()) % 1.0F;
          float f2 = 1.0F + ((Number)this.amplitude.getValue()).floatValue() * Mth.sin(f * (float) (Math.PI * 2));

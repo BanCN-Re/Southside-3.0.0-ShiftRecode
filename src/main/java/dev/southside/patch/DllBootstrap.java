@@ -79,6 +79,9 @@ public final class DllBootstrap {
 
          Minecraft mc = Minecraft.getInstance();
          if (mc != null) {
+            if (mc.screen instanceof net.minecraft.client.gui.screens.TitleScreen) {
+               mc.setScreen(new dev.southside.gui.ModdedMainMenu());
+            }
             mc.updateTitle();
          }
          LOGGER.info("Southside 0-Mixin runtime initialized cleanly on Render thread.");

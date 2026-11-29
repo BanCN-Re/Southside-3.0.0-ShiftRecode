@@ -303,19 +303,6 @@ public final class RenderPatches implements Opcodes {
             });
             mod = true;
          }
-         MethodNode snt = AsmUtils.findMethod(cn, "submitNameTag",
-            "(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V");
-         if (snt != null) {
-            InsnList head = new InsnList();
-            LabelNode cont = new LabelNode();
-            head.add(new VarInsnNode(ALOAD, 1));
-            head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "shouldCancelAvatarNameTag", "(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)Z", false));
-            head.add(new JumpInsnNode(IFEQ, cont));
-            head.add(new InsnNode(RETURN));
-            head.add(cont);
-            AsmUtils.injectHead(snt, head);
-            mod = true;
-         }
          return mod;
       });
 
@@ -365,21 +352,6 @@ public final class RenderPatches implements Opcodes {
          head.add(new InsnNode(RETURN));
          head.add(cont);
          AsmUtils.injectHead(m, head);
-         return true;
-      });
-
-      // 12. PlayerModel
-      engine.register("net/minecraft/client/model/player/PlayerModel", cn -> {
-         MethodNode m = AsmUtils.findMethod(cn, "setupAnim", "(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V");
-         if (m == null) return false;
-         AsmUtils.injectBeforeReturns(m, () -> {
-            InsnList il = new InsnList();
-            il.add(new VarInsnNode(ALOAD, 0));
-            il.add(new VarInsnNode(ALOAD, 1));
-            il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onPlayerModelSetupAnimTail",
-               "(Lnet/minecraft/client/model/player/PlayerModel;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)V", false));
-            return il;
-         });
          return true;
       });
 

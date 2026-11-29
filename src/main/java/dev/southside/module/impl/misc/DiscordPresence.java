@@ -7,6 +7,7 @@ import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.ScreenEvent;
 import dev.southside.event.events.StateEvent;
+import dev.southside.gui.ModdedMainMenu;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.utils.CustomPayloadHelper;
@@ -251,7 +252,7 @@ public class DiscordPresence extends Module {
    }
 
    private static String unregisterCustomState(Screen screen) {
-      if (screen instanceof TitleScreen) {
+      if (screen instanceof TitleScreen || screen instanceof ModdedMainMenu) {
          return "Looking at title screen";
       }
 

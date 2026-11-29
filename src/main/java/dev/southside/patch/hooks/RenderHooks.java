@@ -32,7 +32,6 @@ import dev.southside.render.MSAA;
 import dev.southside.render.ProjectionUtils;
 import dev.southside.utils.IMinecraft;
 import dev.southside.utils.HeldItemAnimationGuard;
-import dev.southside.utils.IslandVisitorEntity;
 import dev.southside.utils.RotationManager;
 import dev.southside.utils.WingsFeatureRenderer;
 import dev.southside.utils.WorldBoxRenderer;
@@ -48,7 +47,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.gui.render.state.GuiRenderState;
-import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.particle.FireworkParticles.OverlayParticle;
 import net.minecraft.client.particle.FireworkParticles.Starter;
@@ -123,8 +121,6 @@ import org.lwjgl.opengl.GL11C;
 public final class RenderHooks {
    private static boolean brokenCloudsFlag = false;
    private static float motionCameraDistance = -1.0F;
-   private static final float SEATED_LEAN_SIN = (float) Math.sin(-0.16F);
-   private static final float SEATED_LEAN_COS = (float) Math.cos(-0.16F);
 
    private RenderHooks() {
    }
@@ -689,11 +685,7 @@ public final class RenderHooks {
       }
    }
 
-   public static boolean shouldCancelAvatarNameTag(AvatarRenderState state) {
-      return IslandVisitorEntity.isKeyDown(state.id);
-   }
-
-   // ---- Armor, ItemEntity, FishingHook, PlayerModel, ItemTransform ----
+   // ---- Armor, ItemEntity, FishingHook, ItemTransform ----
 
    public static boolean shouldCancelArmor() {
       if (!ready()) return false;
@@ -712,34 +704,6 @@ public final class RenderHooks {
       if (!ready()) return false;
       NoRender nr = Southside.INSTANCE.getModuleManager().getModule(NoRender.class);
       return nr != null && nr.fishingHook.getValue();
-   }
-
-   public static void onPlayerModelSetupAnimTail(PlayerModel model, AvatarRenderState state) {
-      if (IslandVisitorEntity.isKeyDown(state.id)) {
-         leanUpperPart(model.body);
-         leanUpperPart(model.head);
-         leanUpperPart(model.leftArm);
-         leanUpperPart(model.rightArm);
-         model.body.xRot = -0.16F;
-         model.leftArm.zRot = -0.08F;
-         model.rightArm.zRot = 0.08F;
-         model.leftArm.xRot = 0.28F;
-         model.rightArm.xRot = 0.28F;
-         float f = (float) Math.sin((float) (System.currentTimeMillis() % 40000L) * 0.0016F) * 0.035F;
-         model.leftLeg.xRot = -0.7F + f;
-         model.rightLeg.xRot = -0.7F - f;
-         model.leftLeg.yRot = (float) (-Math.PI / 10);
-         model.rightLeg.yRot = (float) (Math.PI / 10);
-         model.leftLeg.zRot = -0.07853982F;
-         model.rightLeg.zRot = 0.07853982F;
-      }
-   }
-
-   private static void leanUpperPart(ModelPart part) {
-      float f = part.y - 12.0F;
-      float pz = part.z;
-      part.y = 12.0F + f * SEATED_LEAN_COS - pz * SEATED_LEAN_SIN;
-      part.z = f * SEATED_LEAN_SIN + pz * SEATED_LEAN_COS;
    }
 
    public static boolean onItemTransformApplyHead(ItemTransform self, boolean leftHand) {

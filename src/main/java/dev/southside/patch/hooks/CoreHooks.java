@@ -18,6 +18,7 @@ import dev.southside.event.events.PreTickEvent;
 import dev.southside.event.events.RenderStageEvent;
 import dev.southside.event.events.ScreenEvent;
 import dev.southside.event.events.StateEvent;
+import dev.southside.gui.ModdedMainMenu;
 import dev.southside.module.impl.render.OldHitting;
 import dev.southside.patch.DllBootstrap;
 import dev.southside.patch.McAccess;
@@ -45,6 +46,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.Options;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.multiplayer.SafetyScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
@@ -234,6 +236,14 @@ public final class CoreHooks {
       if (ready()) {
          ImeOverlayManager.INSTANCE.performActionAlt();
       }
+   }
+
+   public static Screen rewriteScreen(Screen screen) {
+      if (screen instanceof TitleScreen) {
+         DllBootstrap.ensureClientInitialized();
+         return new ModdedMainMenu();
+      }
+      return screen;
    }
 
    public static void onSetWorldHead(ClientLevel level) {

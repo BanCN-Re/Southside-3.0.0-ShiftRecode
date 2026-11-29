@@ -349,23 +349,6 @@ public final class NetworkPatches implements Opcodes {
             });
             mod = true;
          }
-
-         MethodNode ia = AsmUtils.findMethod(cn, "interactAt", "(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/EntityHitResult;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;");
-         if (ia != null) {
-            InsnList head = new InsnList();
-            LabelNode cont = new LabelNode();
-            head.add(new VarInsnNode(ALOAD, 1));
-            head.add(new VarInsnNode(ALOAD, 2));
-            head.add(new VarInsnNode(ALOAD, 4));
-            head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onInteractAtHead", "(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/InteractionHand;)Lnet/minecraft/world/InteractionResult;", false));
-            head.add(new InsnNode(DUP));
-            head.add(new JumpInsnNode(IFNULL, cont));
-            head.add(new InsnNode(ARETURN));
-            head.add(cont);
-            head.add(new InsnNode(POP));
-            AsmUtils.injectHead(ia, head);
-            mod = true;
-         }
          return mod;
       });
 

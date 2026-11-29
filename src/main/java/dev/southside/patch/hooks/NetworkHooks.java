@@ -23,7 +23,6 @@ import dev.southside.utils.CustomPayloadHelper;
 import dev.southside.utils.IMinecraft;
 import dev.southside.utils.IText;
 import dev.southside.utils.InteractionStateFlags;
-import dev.southside.utils.IslandVisitorEntity;
 import dev.southside.utils.MovementFreezeManager;
 import dev.southside.utils.MovementUtils;
 import dev.southside.utils.NetworkReadyEvent;
@@ -456,14 +455,6 @@ public final class NetworkHooks {
 
    public static void onUseItemReturn(Player player) {
       if (ready()) restoreInteractRotation(player);
-   }
-
-   public static InteractionResult onInteractAtHead(Player player, Entity entity, InteractionHand hand) {
-      if (hand == InteractionHand.MAIN_HAND && entity instanceof IslandVisitorEntity visitor && player.isShiftKeyDown()) {
-         IslandVisitorEntity.performAction(visitor, player);
-         return InteractionResult.SUCCESS;
-      }
-      return null;
    }
 
    // ---- DiscardedPayload.codec & PacketUtils.ensureRunningOnSameThread ----

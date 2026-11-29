@@ -25,7 +25,6 @@ import dev.southside.utils.BedTracker;
 import dev.southside.utils.BlinkUtils;
 import dev.southside.utils.BoxMeshRenderer;
 import dev.southside.utils.ChestTracker;
-import dev.southside.utils.CustomParticleRenderer;
 import dev.southside.utils.FontHelper;
 import dev.southside.utils.HiddenItemsKit;
 import dev.southside.utils.IMinecraft;
@@ -35,7 +34,6 @@ import dev.southside.utils.NanoFontManager;
 import dev.southside.utils.OneConfigCore;
 import dev.southside.utils.OneConfigEventManager;
 import dev.southside.utils.OrbitEventBus;
-import dev.southside.utils.RainDropEffect;
 import dev.southside.utils.RenderContextHolder;
 import dev.southside.utils.RenderDrawBuffer;
 import dev.southside.utils.RotationManager;
@@ -150,8 +148,6 @@ public class Southside implements IMinecraft {
    private void registerClientSystems() {
       info("Loading Southside");
       AntiNick.register();
-      CustomParticleRenderer.register();
-      RainDropEffect.register();
    }
 
    public static boolean isRuntimeReady() {

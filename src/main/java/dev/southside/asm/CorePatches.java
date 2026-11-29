@@ -146,6 +146,14 @@ public final class CorePatches implements Opcodes {
                return il;
             });
 
+            AsmUtils.injectBeforeInvoke(setScreen, "net/neoforged/neoforge/client/ClientHooks", "clearGuiLayers", "(Lnet/minecraft/client/Minecraft;)V", 0, () -> {
+               InsnList il = new InsnList();
+               il.add(new VarInsnNode(ALOAD, 1));
+               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "rewriteScreen", "(Lnet/minecraft/client/gui/screens/Screen;)Lnet/minecraft/client/gui/screens/Screen;", false));
+               il.add(new VarInsnNode(ASTORE, 1));
+               return il;
+            });
+
             InsnList head = new InsnList();
             LabelNode cont = new LabelNode();
             head.add(new VarInsnNode(ALOAD, 0));
