@@ -26,6 +26,7 @@ import dev.southside.utils.OneConfigFonts;
 import dev.southside.utils.SlotIndexMapper;
 import dev.southside.utils.PacketUtils;
 import dev.southside.utils.BoxMeshRenderer;
+import dev.southside.utils.IGameRendererExt;
 import dev.southside.utils.ScissorHelper;
 import dev.southside.utils.NanoVGHelper;
 import dev.southside.utils.IText;
@@ -251,10 +252,11 @@ public class Scaffold extends Module {
             this.startHotbarCount = n;
          }
 
-         float clamped = Mth.clamp((float)n / this.startHotbarCount, 0.0F, 1.0F);
+         float clamped = this.startHotbarCount > 0 ? Mth.clamp((float)n / this.startHotbarCount, 0.0F, 1.0F) : 0.0F;
          float f = mc2.getWindow().getGuiScaledWidth() / 2.0F;
          float f2 = mc2.getWindow().getGuiScaledHeight() / 2.0F;
-         float f3 = f2 + 15.0F + ((Number)this.blockCountOffset.getValue()).floatValue();
+         double guiScale = Math.max(1.0D, mc2.getWindow().getGuiScale());
+         float f3 = snapToPixel(f2 + 15.0F + ((Number)this.blockCountOffset.getValue()).floatValue(), guiScale);
          if (this.blockCountStyle.matches("Old")) {
             String text = n + " Blocks";
             int n2 = Math.round(f - mc2.font.width(text) / 2.0F);
@@ -264,9 +266,7 @@ public class Scaffold extends Module {
          } else {
             if (this.blockCountStyle.matches("Retro")) {
                ItemStack itemStack = this.getItemStack();
-               short s = 23961;
                float f4 = 1.0F;
-               short s2 = -23723;
                float f5 = 26.0F * f4;
                float f6 = 5.0F * f4;
                float f7 = 5.0F * f4;
@@ -277,44 +277,48 @@ public class Scaffold extends Module {
                float f12 = 0.0F * f4;
                NanoVGHelper nvg = NanoVGHelper.INSTANCE;
                ScissorHelper scissor = ScissorHelper.INSTANCE;
-               float[] floats = new float[]{0.0F};
+               float[] layout = new float[]{0.0F, 0.0F};
                String text2 = "Blocks";
                String text3 = String.valueOf(n);
                float f13 = 3.0F * f4;
+               IGameRendererExt.flushGui();
                nvg.performAction(true, l -> {
                   float textWidth = nvg.getTextWidth(l, text2, f11, OneConfigFonts.REGULAR);
                   float textWidth2 = nvg.getTextWidth(l, text3, f10, OneConfigFonts.SEMIBOLD);
-                  floats[0] = textWidth + f13 + textWidth2;
-                  float f14 = f9 + f8 + f7 + floats[0] + f7;
-                  float f15 = f - f14 / 2.0F;
+                  layout[0] = textWidth + f13 + textWidth2;
+                  float f14 = snapToPixel(f9 + f8 + f7 + layout[0] + f7, guiScale);
+                  float f15 = snapToPixel(f - f14 / 2.0F, guiScale);
+                  layout[1] = f15;
+                  float splitX = snapToPixel(f15 + f14 * clamped, guiScale);
                   int rgb = new Color(0, 0, 0, 90).getRGB();
                   int rgb2 = new Color(255, 255, 255, 90).getRGB();
                   int n3 = this.computeInt(n);
                   int n4 = this.computeIntEx(n);
-                  textWidth = nvg.getTextWidth(l, text2, f11, OneConfigFonts.REGULAR);
                   float f16 = f15 + f9 + f8 + f7;
                   float f17 = f15 + f14 - f7;
                   float f18 = Math.max(0.0F, f17 - f16);
-                  float f19 = floats[0];
+                  float f19 = layout[0];
                   float f20 = f16 + Math.max(0.0F, (f18 - f19) / 2.0F);
                   float f21 = f3 + f5 / 2.0F + f12;
                   float f22 = f3 + f5 / 2.0F + f12;
-                  ScissorRect clip = scissor.scissor(l, f15 + f14 * clamped, f3, f14 - f14 * clamped, f5);
-                  nvg.drawRoundedRect(l, f15, f3, f14, f5, rgb, f6);
-                  nvg.drawTextEx(l, text2, f20, f21, new Color(220, 220, 220).getRGB(), f11, OneConfigFonts.REGULAR);
-                  nvg.drawTextEx(l, text3, f20 + textWidth + f13, f22, n3, f10, OneConfigFonts.SEMIBOLD);
-                  scissor.resetScissor(l, clip);
-                  ScissorRect clip2 = scissor.scissor(l, f15, f3, f14 * clamped, f5);
-                  nvg.drawRoundedRect(l, f15, f3, f14, f5, rgb2, f6);
-                  nvg.drawTextEx(l, text2, f20, f21, new Color(0, 0, 0, 204).getRGB(), f11, OneConfigFonts.REGULAR);
-                  nvg.drawTextEx(l, text3, f20 + textWidth + f13, f22, n4, f10, OneConfigFonts.SEMIBOLD);
-                  scissor.resetScissor(l, clip2);
+                  if (splitX < f15 + f14) {
+                     ScissorRect clip = scissor.scissor(l, splitX, f3, f15 + f14 - splitX, f5);
+                     nvg.drawRoundedRect(l, f15, f3, f14, f5, rgb, f6);
+                     nvg.drawTextEx(l, text2, f20, f21, new Color(220, 220, 220).getRGB(), f11, OneConfigFonts.REGULAR);
+                     nvg.drawTextEx(l, text3, f20 + textWidth + f13, f22, n3, f10, OneConfigFonts.SEMIBOLD);
+                     scissor.resetScissor(l, clip);
+                  }
+                  if (splitX > f15) {
+                     ScissorRect clip2 = scissor.scissor(l, f15, f3, splitX - f15, f5);
+                     nvg.drawRoundedRect(l, f15, f3, f14, f5, rgb2, f6);
+                     nvg.drawTextEx(l, text2, f20, f21, new Color(0, 0, 0, 204).getRGB(), f11, OneConfigFonts.REGULAR);
+                     nvg.drawTextEx(l, text3, f20 + textWidth + f13, f22, n4, f10, OneConfigFonts.SEMIBOLD);
+                     scissor.resetScissor(l, clip2);
+                  }
                });
                if (!itemStack.isEmpty()) {
-                  float f23 = f9 + f8 + f7 + floats[0] + f7;
-                  float f24 = f - f23 / 2.0F;
-                  float f25 = f24 + f9;
-                  float f26 = f3 + (f5 - f8) / 2.0F;
+                  float f25 = snapToPixel(layout[1] + f9, guiScale);
+                  float f26 = snapToPixel(f3 + (f5 - f8) / 2.0F, guiScale);
                   float f27 = f8 / 16.0F;
                   Matrix3x2fStack matrices = drawContextEvent.getDrawContext().pose();
                   matrices.pushMatrix();
@@ -329,6 +333,10 @@ public class Scaffold extends Module {
             this.count = n;
          }
       }
+   }
+
+   private static float snapToPixel(float guiCoord, double guiScale) {
+      return (float)(Math.round(guiCoord * guiScale) / guiScale);
    }
 
    @EventTarget
@@ -644,7 +652,7 @@ public class Scaffold extends Module {
             }
 
             if (!flag && this.rotateCount < 8) {
-               if ((Boolean)this.dbgV.getValue() && this.rotateCount == 1) {
+               if (this.dbgV.getValue() && this.rotateCount == 1) {
                   IText.applyText("working");
                }
 
@@ -655,7 +663,7 @@ public class Scaffold extends Module {
             }
 
             this.rot = this.computeRotation(flag2);
-            if ((Boolean)this.duplicateRotPlace.getValue()) {
+            if (this.duplicateRotPlace.getValue()) {
                this.rot.pitch = this.rot.pitch - RandomUtils.computeFloat(0.001F, 0.003F);
                this.rot.yaw = this.rot.yaw - RandomUtils.computeFloat(1.0E-4F, 3.0E-4F);
 
@@ -673,8 +681,8 @@ public class Scaffold extends Module {
                this.rotateCount = 0;
             }
 
-            if ((Boolean)this.fixRotation.getValue() && this.rot != null) {
-               this.rot.setProgress(((Double)mc2.options.sensitivity().get()).floatValue());
+            if (this.fixRotation.getValue() && this.rot != null) {
+               this.rot.setProgress(mc2.options.sensitivity().get().floatValue());
             }
 
             RotationManager.requestRotationWithMoveFix(this.rot, this.getHeightAlt(), MoveFixMode.Silent);

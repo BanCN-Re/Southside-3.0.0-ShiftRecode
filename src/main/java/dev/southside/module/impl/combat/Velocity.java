@@ -157,7 +157,7 @@ public class Velocity extends Module {
    }
 
    private void setActiveEx(boolean flag) {
-      if ((Boolean)this.partialReplay.getValue()) {
+      if (this.partialReplay.getValue()) {
          this.setActiveAlt(flag);
       } else {
          ServerPacketManager.setActive(false);

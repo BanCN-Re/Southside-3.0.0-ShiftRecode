@@ -288,6 +288,11 @@ public final class McAccess {
       UNSAFE.putObject(slot.base, slot.offset, value);
    }
 
+   public static void setStaticInt(Class<?> owner, String field, int value) {
+      StaticFieldSlot slot = staticSlot(owner, field);
+      UNSAFE.putInt(slot.base, slot.offset, value);
+   }
+
    // ---- Method invocation helpers ----
 
    @SuppressWarnings("unchecked")

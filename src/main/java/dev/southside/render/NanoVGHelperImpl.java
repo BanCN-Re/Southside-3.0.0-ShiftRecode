@@ -122,13 +122,7 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
                }
             }
          }
-         GL13C.glActiveTexture(GL13C.GL_TEXTURE0);
-         GL33C.glBindSampler(0, 0);
-         GL15C.glBindBuffer(GL21C.GL_PIXEL_UNPACK_BUFFER, 0);
-         GL11C.glPixelStorei(GL11C.GL_UNPACK_ALIGNMENT, 4);
-         GL11C.glPixelStorei(GL11C.GL_UNPACK_ROW_LENGTH, 0);
-         GL11C.glPixelStorei(GL11C.GL_UNPACK_SKIP_PIXELS, 0);
-         GL11C.glPixelStorei(GL11C.GL_UNPACK_SKIP_ROWS, 0);
+         resetTextureAndUnpackState();
          GL20C.glBlendEquationSeparate(GL14C.GL_FUNC_ADD, GL14C.GL_FUNC_ADD);
          GL11C.glPolygonMode(GL11C.GL_FRONT_AND_BACK, GL11C.GL_FILL);
 
@@ -140,6 +134,7 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
             try {
                callback.accept(nvgContext2);
             } finally {
+               resetTextureAndUnpackState();
                NanoVG.nvgEndFrame(nvgContext2);
             }
          } finally {
@@ -148,6 +143,16 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
       } finally {
          GlStateStack.popState();
       }
+   }
+
+   public static void resetTextureAndUnpackState() {
+      GL13C.glActiveTexture(GL13C.GL_TEXTURE0);
+      GL33C.glBindSampler(0, 0);
+      GL15C.glBindBuffer(GL21C.GL_PIXEL_UNPACK_BUFFER, 0);
+      GL11C.glPixelStorei(GL11C.GL_UNPACK_ALIGNMENT, 4);
+      GL11C.glPixelStorei(GL11C.GL_UNPACK_ROW_LENGTH, 0);
+      GL11C.glPixelStorei(GL11C.GL_UNPACK_SKIP_PIXELS, 0);
+      GL11C.glPixelStorei(GL11C.GL_UNPACK_SKIP_ROWS, 0);
    }
 
    public void performActionEx(float f, LongConsumer callback) {

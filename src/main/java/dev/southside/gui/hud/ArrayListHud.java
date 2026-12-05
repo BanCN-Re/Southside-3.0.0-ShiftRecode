@@ -72,6 +72,9 @@ public class ArrayListHud extends Hud {
 
    @Override
    public void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
+      if (!flag && (mc.level == null || mc.player == null || mc.getOverlay() != null)) {
+         return;
+      }
       switch (style.getDisplayTextEx()) {
          case "Southside":
             this.render(context, f, f2, f3);
@@ -99,10 +102,20 @@ public class ArrayListHud extends Hud {
       }
 
       this.renderScale = f3;
+      boolean useVanillaFont = isValidImpl();
       this.render();
+      if (useVanillaFont) {
+         this.precomputeVanillaWidths(f3);
+      }
+
       AtomicReference atomicReference = new AtomicReference();
-      NanoVGHelper.INSTANCE.performAction(true, l -> atomicReference.set(this.getEntry(l, f, f2, f3)));
-      if (isValidImpl()) {
+      if (useVanillaFont && !(Boolean)background.getValue()) {
+         atomicReference.set(this.getEntry(0L, f, f2, f3));
+      } else {
+         NanoVGHelper.INSTANCE.performAction(true, l -> atomicReference.set(this.getEntry(l, f, f2, f3)));
+      }
+
+      if (useVanillaFont) {
          for (ArrayListHud.Inner inner : this.entries) {
             inner.render(context);
          }
@@ -146,8 +159,24 @@ public class ArrayListHud extends Hud {
       }
 
       float f = 6.0F * this.renderScale;
-      NanoVGHelper nvg = NanoVGHelper.INSTANCE;
-      nvg.performAction(true, l -> this.entries.sort((inner2, inner3) -> this.draw(nvg, l, f, inner2, inner3)));
+      if (isValidImpl()) {
+         this.precomputeVanillaWidths(this.renderScale);
+         this.entries.sort((inner2, inner3) -> (int)(10000.0F * inner3.precomputedWidth - 10000.0F * inner2.precomputedWidth));
+      } else {
+         NanoVGHelper nvg = NanoVGHelper.INSTANCE;
+         nvg.performAction(true, l -> this.entries.sort((inner2, inner3) -> this.draw(nvg, l, f, inner2, inner3)));
+      }
+   }
+
+   private void precomputeVanillaWidths(float scale) {
+      if (mc.font == null) {
+         return;
+      }
+
+      for (ArrayListHud.Inner inner : this.entryCache.values()) {
+         String text = Southside.INSTANCE.getModuleManager().formatTextEx(inner.module);
+         inner.precomputedWidth = mc.font.width(text) * scale;
+      }
    }
 
    private int draw(NanoVGHelper nvg, long l, float f, ArrayListHud.Inner inner, ArrayListHud.Inner inner2) {
@@ -279,6 +308,7 @@ public class ArrayListHud extends Hud {
       private int textColor;
       private String text = "";
       private boolean textDirty;
+      private float precomputedWidth;
 
       public Inner(ArrayListHud arrayListHud, Module module2) {
          this.parent = arrayListHud;
@@ -317,7 +347,7 @@ public class ArrayListHud extends Hud {
          String text3 = Southside.INSTANCE.getModuleManager().formatTextEx(this.module);
          NanoVGHelper nvg = NanoVGHelper.INSTANCE;
          boolean isValidImpl = ArrayListHud.isValidImpl();
-         float f5 = isValidImpl ? IMinecraft.mc.font.width(text3) * f3 : nvg.getTextWidth(l, text3, f4, ArrayListHud.getOneConfigFont());
+         float f5 = isValidImpl ? this.precomputedWidth : nvg.getTextWidth(l, text3, f4, ArrayListHud.getOneConfigFont());
          float f6 = isValidImpl ? 9.0F * f3 : nvg.getTextHeight(l, f4, ArrayListHud.getOneConfigFont());
          float f7 = f6 + 3.0F * f3;
          this.entryHeight = f7;
@@ -383,8 +413,10 @@ public class ArrayListHud extends Hud {
             float f13 = 0.0F;
             if (flag3) {
                ArrayListHud.Inner inner = this.parent.entries.get(n + 1);
-               f13 = nvg.getTextWidth(l, Southside.INSTANCE.getModuleManager().formatTextEx(inner.module), f5, ArrayListHud.getOneConfigFont())
-                  + 2.1000001F * f6;
+               float nextWidth = ArrayListHud.isValidImpl()
+                  ? inner.precomputedWidth
+                  : nvg.getTextWidth(l, Southside.INSTANCE.getModuleManager().formatTextEx(inner.module), f5, ArrayListHud.getOneConfigFont());
+               f13 = nextWidth + 2.1000001F * f6;
             }
 
             switch (this.parent.position.getValue().anchor) {

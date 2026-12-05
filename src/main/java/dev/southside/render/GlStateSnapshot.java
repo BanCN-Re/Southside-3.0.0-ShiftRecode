@@ -1,5 +1,8 @@
 package dev.southside.render;
 
+import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import dev.southside.patch.McAccess;
 import java.nio.ByteBuffer;
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL;
@@ -183,6 +186,24 @@ public final class GlStateSnapshot {
       GL11C.glViewport(this.viewport[0], this.viewport[1], this.viewport[2], this.viewport[3]);
       GL11C.glScissor(this.scissorBox[0], this.scissorBox[1], this.scissorBox[2], this.scissorBox[3]);
       GL11C.glDepthMask(this.depthWriteEnabled);
+      syncMcTextureState(this.activeTexture[0], this.textureBinding[0]);
+   }
+
+   private static void syncMcTextureState(int activeTexEnum, int tex0Binding) {
+      if (!RenderSystem.isOnRenderThread()) {
+         return;
+      }
+      try {
+         Object[] textures = McAccess.getStaticObject(GlStateManager.class, "TEXTURES");
+         if (textures != null && textures.length > 0 && textures[0] != null) {
+            McAccess.setInt(textures[0], "binding", tex0Binding);
+         }
+         int unit = activeTexEnum - GL13C.GL_TEXTURE0;
+         if (unit >= 0 && (textures == null || unit < textures.length)) {
+            McAccess.setStaticInt(GlStateManager.class, "activeTexture", unit);
+         }
+      } catch (Throwable ignored) {
+      }
    }
 
    private static void performAction(int n, boolean flag) {

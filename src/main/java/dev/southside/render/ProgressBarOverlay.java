@@ -227,30 +227,36 @@ public class ProgressBarOverlay implements IMinecraft {
                   }
                }
             }
-            GL13C.glActiveTexture(GL13C.GL_TEXTURE0);
-            GL33C.glBindSampler(0, 0);
+            NanoVGHelperImpl.resetTextureAndUnpackState();
             GL20C.glBlendEquationSeparate(GL14C.GL_FUNC_ADD, GL14C.GL_FUNC_ADD);
             GL11C.glPolygonMode(GL11C.GL_FRONT_AND_BACK, GL11C.GL_FILL);
 
             NanoVG.nvgSave(NanoVGContext.timestamp);
-            NanoVG.nvgBeginFrame(
-               NanoVGContext.timestamp, Minecraft.getInstance().getWindow().getWidth(), Minecraft.getInstance().getWindow().getHeight(), 1.0F
-            );
-            NanoVGTransform.scale(0.0F, 0.0F, (float)Minecraft.getInstance().getWindow().getGuiScale());
-            f6 += (1.0F - f) * 8.0F;
-            drawDropShadow(f4, f6, f3, f);
+            try {
+               NanoVG.nvgBeginFrame(
+                  NanoVGContext.timestamp, Minecraft.getInstance().getWindow().getWidth(), Minecraft.getInstance().getWindow().getHeight(), 1.0F
+               );
+               try {
+                  NanoVGTransform.scale(0.0F, 0.0F, (float)Minecraft.getInstance().getWindow().getGuiScale());
+                  f6 += (1.0F - f) * 8.0F;
+                  drawDropShadow(f4, f6, f3, f);
 
-            for (ProgressBarOverlay.Entry entry : list) {
-               float f7 = f * entry.alpha;
-               if (!(f7 <= 0.01F)) {
-                  float f8 = f6 + 10.0F + entry.index * 28.0F;
-                  performAction(entry, f4, f8, f7);
+                  for (ProgressBarOverlay.Entry entry : list) {
+                     float f7 = f * entry.alpha;
+                     if (!(f7 <= 0.01F)) {
+                        float f8 = f6 + 10.0F + entry.index * 28.0F;
+                        performAction(entry, f4, f8, f7);
+                     }
+                  }
+
+                  NanoVGTransform.restore();
+               } finally {
+                  NanoVGHelperImpl.resetTextureAndUnpackState();
+                  NanoVG.nvgEndFrame(NanoVGContext.timestamp);
                }
+            } finally {
+               NanoVG.nvgRestore(NanoVGContext.timestamp);
             }
-
-            NanoVGTransform.restore();
-            NanoVG.nvgEndFrame(NanoVGContext.timestamp);
-            NanoVG.nvgRestore(NanoVGContext.timestamp);
          } finally {
             GlStateStack.popState();
          }

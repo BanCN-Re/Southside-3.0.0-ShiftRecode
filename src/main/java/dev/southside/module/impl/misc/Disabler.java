@@ -9,7 +9,6 @@ import dev.southside.event.events.DirectionEvent;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.ModuleManager;
-import dev.southside.module.impl.movement.GrimFly;
 import dev.southside.module.impl.player.NoFall;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.utils.SpeedThresholdCheck;
@@ -70,7 +69,7 @@ public class Disabler extends Module {
    private boolean teleportRotationPending;
 
    public Disabler() {
-      super(Category.Misc, "Disabler", "ABCDEFG");
+      super(Category.Misc, "Disabler", "Disable checks");
    }
 
    private static BooleanValue getBooleanValue(final String text, String text2, String text3, boolean flag) {
@@ -140,10 +139,8 @@ public class Disabler extends Module {
    public static boolean isValidEx() {
       ModuleManager moduleManager = Southside.INSTANCE.getModuleManager();
       NoFall noFall = moduleManager.getModule(NoFall.class);
-      GrimFly grimFly = moduleManager.getModule(GrimFly.class);
       Disabler disabler = moduleManager.getModule(Disabler.class);
-      boolean flag = grimFly.isEnabled() && grimFly.tickCounter % 2 == 0 && (grimFly.tickCounter >= 20 || grimFly.tickCounter % 4 == 0);
-      boolean flag2 = disabler.isEnabled() && (Boolean)BOOLEAN_VALUE.getValue() && !flag && (!noFall.isEnabled() || !noFall.isValidEx());
+      boolean flag2 = disabler.isEnabled() && BOOLEAN_VALUE.getValue() && (!noFall.isEnabled() || !noFall.isValidEx());
       if (activeValue && !flag2) {
          activeValue = false;
          mc2.execute(Disabler::performActionAlt);

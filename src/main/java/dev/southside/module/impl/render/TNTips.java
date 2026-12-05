@@ -131,9 +131,7 @@ public class TNTips extends Module {
 
       try {
          matrices.translate(mc2.getWindow().getGuiScaledWidth() / 2.0F, mc2.getWindow().getGuiScaledHeight() / 4.0F);
-         short s = 6563;
          matrices.scale(4.0F, 4.0F);
-         long l = 6291525062726666896L;
          int n2 = -mc2.font.width(text) / 2;
          byte b = -4;
          context.drawString(mc2.font, text, n2 + 1, b + 1, n << 24 | 4134165, false);

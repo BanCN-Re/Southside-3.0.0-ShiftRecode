@@ -45,9 +45,7 @@ public class Criticals extends Module {
    }
 
    private void performActionAlt() {
-      short s = 19773;
       this.previousSlot = -1;
-      long l = 7401734771046767675L;
       InventoryMenu playerScreenHandler = Module.mc.player.inventoryMenu;
       double d = 0.0;
       int n = -1;

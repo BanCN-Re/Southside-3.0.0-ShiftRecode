@@ -57,18 +57,14 @@ public class AutoGApple extends Module {
       if (stateEvent.getState() == Stage.PRE && mc2.player != null && mc2.gameMode != null) {
          if (this.pendingOffhandSwap) {
             this.pendingOffhandSwap = false;
-            short s = 28523;
             performActionAlt();
-            short s2 = -11096;
             IText.applyText("1swap");
             this.awaitingAppleSwap = true;
          }
 
          if (this.awaitingAppleSwap && mc2.player.getMainHandItem().is(Items.GOLDEN_APPLE)) {
             this.awaitingAppleSwap = false;
-            short s3 = 28522;
             ServerPacketManager.performAction();
-            short s4 = -6121;
             performActionAlt();
             IText.applyText("2swap");
             activeValue = true;
