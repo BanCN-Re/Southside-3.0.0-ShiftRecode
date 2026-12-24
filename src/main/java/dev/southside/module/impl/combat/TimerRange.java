@@ -88,12 +88,8 @@ public class TimerRange extends Module {
       IN_RANGE,
       LEAVING_RANGE;
 
-
-      // $VF: synthetic method
       private static TimerRange.Mode[] createValues() {
          return new TimerRange.Mode[]{OUTSIDE_RANGE, ENTERING_RANGE, IN_RANGE, LEAVING_RANGE};
       }
-
-
    }
 }

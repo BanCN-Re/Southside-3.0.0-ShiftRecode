@@ -1,5 +1,6 @@
 package dev.southside.utils;
 
+import dev.southside.utils.math.Clamp;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -674,7 +675,7 @@ public class RotationManager implements IMinecraft {
          float f2;
          if (player2.getVehicle() instanceof LivingEntity living) {
             float interpolated2 = Mth.rotLerp(f, living.yBodyRotO, living.yBodyRot);
-            float clamped = Mth.clamp(Mth.wrapDegrees(interpolated - interpolated2), -85.0F, 85.0F);
+            float clamped = Clamp.clamp(Mth.wrapDegrees(interpolated - interpolated2), -85.0F, 85.0F);
             interpolated2 = interpolated - clamped;
             if (Math.abs(clamped) > 50.0F) {
                interpolated2 += clamped * 0.2F;
@@ -982,7 +983,7 @@ public class RotationManager implements IMinecraft {
          f3 += 360.0F;
       }
 
-      f2 = Mth.clamp(f2, -90.0F, 90.0F);
+      f2 = Clamp.clamp(f2, -90.0F, 90.0F);
       return new Rotation(f3, f2);
    }
 
@@ -1322,8 +1323,8 @@ public class RotationManager implements IMinecraft {
       double d = RandomUtils.computeFloat(0.1F, 0.15F);
       if (direction.getAxis() == Axis.Y) {
          double d2 = direction == Direction.UP ? box.maxY : box.minY;
-         double clamped = Mth.clamp(vec.x, box.minX + d, box.maxX - d);
-         double clamped2 = Mth.clamp(vec.z, box.minZ + d, box.maxZ - d);
+         double clamped = Clamp.clamp(vec.x, box.minX + d, box.maxX - d);
+         double clamped2 = Clamp.clamp(vec.z, box.minZ + d, box.maxZ - d);
          list.add(new Vec3(clamped, d2, clamped2));
          double d3 = (box.minX + box.maxX) * 0.5;
          double d4 = (box.minZ + box.maxZ) * 0.5;
@@ -1364,7 +1365,7 @@ public class RotationManager implements IMinecraft {
                double d14 = (d13 - vec.z) / d10;
                if (d14 > 0.0) {
                   double d15 = vec.x + d14 * d9;
-                  d11 = Mth.clamp(d15, box.minX + d, box.maxX - d);
+                  d11 = Clamp.clamp(d15, box.minX + d, box.maxX - d);
                   d12 = d13;
                }
             }
@@ -1374,7 +1375,7 @@ public class RotationManager implements IMinecraft {
                double d17 = (d16 - vec.x) / d9;
                if (d17 > 0.0) {
                   double d18 = vec.z + d17 * d10;
-                  d12 = Mth.clamp(d18, box.minZ + d, box.maxZ - d);
+                  d12 = Clamp.clamp(d18, box.minZ + d, box.maxZ - d);
                   d11 = d16;
                }
             }

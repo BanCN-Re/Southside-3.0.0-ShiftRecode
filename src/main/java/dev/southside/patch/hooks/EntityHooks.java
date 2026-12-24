@@ -34,7 +34,6 @@ import dev.southside.utils.RotationManager;
 import dev.southside.utils.ServerPacketManager;
 import com.mojang.authlib.GameProfile;
 import java.util.Locale;
-import java.util.Optional;
 import java.util.function.Supplier;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
@@ -56,6 +55,7 @@ import net.minecraft.network.protocol.game.VecDeltaCodec;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.ContainerUser;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.PositionPath;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -79,8 +79,6 @@ public final class EntityHooks {
    private static boolean ready() {
       return Southside.isRuntimeReady();
    }
-
-   // ---- LocalPlayer hooks ----
 
    public static void sendIsSprintingIfNeeded(LocalPlayer player) {
       boolean wasSprinting = McAccess.getBoolean(LocalPlayer.class, player, "wasSprinting");
@@ -244,8 +242,6 @@ public final class EntityHooks {
       return RaytraceUtils.mc.level.clip(new ClipContext(eye, end, ClipContext.Block.OUTLINE, fluid, cameraEntity));
    }
 
-   // ---- RemotePlayer interpolation state helpers ----
-
    public static void setRemoteInterpTarget(RemotePlayer remote, Vec3 pos) {
       StateStore.RemoteInterpState st = StateStore.remoteInterp(remote);
       st.lastServerPos = pos;
@@ -275,11 +271,10 @@ public final class EntityHooks {
       }
    }
 
-   // ---- Entity hooks ----
-
-   public static void onEntityMoveOrInterpolateTo(Entity self, Optional<Vec3> pos) {
-      if (self instanceof RemotePlayer remote && pos != null && pos.isPresent()) {
-         Vec3 target = pos.get();
+   public static void onEntityMoveOrInterpolateTo(Entity self, PositionPath path) {
+      // Rotation-only updates pass no path
+      if (self instanceof RemotePlayer remote && path != null) {
+         Vec3 target = path.endPosition();
          if (ServerPacketManager.active) {
             synchronized (ServerPacketManager.linkedBlockingQueue) {
                ServerPacketManager.linkedBlockingQueue.add((Runnable) () -> {
@@ -380,8 +375,6 @@ public final class EntityHooks {
       target.push(dx, dy, dz);
    }
 
-   // ---- LivingEntity hooks ----
-
    public static int onGetSwingDurationReturn(LivingEntity self, int orig) {
       if (ready() && Southside.INSTANCE.getModuleManager() != null && self == Minecraft.getInstance().player) {
          OldHitting oh = Southside.INSTANCE.getModuleManager().getModule(OldHitting.class);
@@ -457,8 +450,6 @@ public final class EntityHooks {
       return cur == null ? orig : cur.yaw;
    }
 
-   // ---- Player hooks ----
-
    public static boolean isOldHittingEnabled() {
       if (!ready() || Southside.INSTANCE.getModuleManager() == null) return false;
       OldHitting oh = Southside.INSTANCE.getModuleManager().getModule(OldHitting.class);
@@ -499,8 +490,6 @@ public final class EntityHooks {
       self.setSprinting(flag);
    }
 
-   // ---- AbstractClientPlayer FOV hook ----
-
    public static float onGetFovModifierReturn(float orig) {
       if (!ready()) return orig;
       FovMultiplierEvent ev = new FovMultiplierEvent(orig);
@@ -508,12 +497,10 @@ public final class EntityHooks {
       return ev.getFovMultiplier();
    }
 
-   // ---- PlayerInfo skin hooks ----
-
    private static boolean shouldUseDefaultSkins() {
       Minecraft mc = Minecraft.getInstance();
       if (mc != null && !mc.isLocalServer() && mc.level != null && mc.gui != null) {
-         PlayerTabOverlay tab = mc.gui.getTabList();
+         PlayerTabOverlay tab = mc.gui.hud.getTabList();
          if (tab == null) return false;
          Component header = McAccess.getObject(PlayerTabOverlay.class, tab, "header");
          return header != null && header.getString().toLowerCase(Locale.ROOT).contains("布吉岛");
@@ -550,8 +537,6 @@ public final class EntityHooks {
       }
       return null;
    }
-
-   // ---- WebBlock, Item, ChestBlockEntity hooks ----
 
    public static boolean onWebEntityInsideHead(BlockState state, Level world, BlockPos pos, Entity entity) {
       if (!ready()) return false;

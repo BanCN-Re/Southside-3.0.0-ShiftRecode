@@ -1,6 +1,6 @@
 package dev.southside.render;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import dev.southside.render.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.southside.module.impl.client.Renders;
@@ -30,7 +30,7 @@ public class MSAA {
 
    public void createBuffers(int n, int n2) {
       RenderSystem.assertOnRenderThread();
-      int n3 = RenderSystem.getDevice().getMaxTextureSize();
+      int n3 = RenderSystem.getDevice().getDeviceInfo().limits().maxTextureSize();
       if (n > 0 && n <= n3 && n2 > 0 && n2 <= n3) {
          this.width = n;
          this.height = n2;
@@ -64,7 +64,7 @@ public class MSAA {
    }
 
    public static void runTask(Runnable action) {
-      RenderTarget mainTarget = Minecraft.getInstance().getMainRenderTarget();
+      RenderTarget mainTarget = Minecraft.getInstance().gameRenderer.mainRenderTarget();
       if ((Boolean)Renders.INSTANCE.msaa.getValue()) {
          use(Math.min(16, DEFAULT_INT), mainTarget, action);
       } else {

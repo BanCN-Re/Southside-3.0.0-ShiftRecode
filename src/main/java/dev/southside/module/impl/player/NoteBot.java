@@ -1,5 +1,7 @@
 package dev.southside.module.impl.player;
 
+import dev.southside.utils.player.Swings;
+import dev.southside.utils.math.Clamp;
 import cc.polyfrost.oneconfig.config.core.ConfigUtils;
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import com.google.gson.JsonObject;
@@ -46,7 +48,7 @@ import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundSectionBlocksUpdatePacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.network.protocol.game.ServerboundPunchPacket;
 import net.minecraft.network.protocol.game.ServerboundUseItemOnPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
@@ -209,7 +211,7 @@ public final class NoteBot extends Module {
          this.playlistError = e.toString();
       }
 
-      if ((Boolean)this.autoRefresh.getValue() && mc2.screen instanceof OneConfigGui) {
+      if ((Boolean)this.autoRefresh.getValue() && mc2.gui.screen() instanceof OneConfigGui) {
          if (System.nanoTime() >= this.nextPlaylistRefresh) {
             this.performActionAlt();
             this.nextPlaylistRefresh = System.nanoTime() + 1000000000L;
@@ -320,7 +322,7 @@ public final class NoteBot extends Module {
          LocalPlayer player = mc2.player;
          if (player.getAbilities().instabuild || player.isSpectator()) {
             this.applyTextEx("NoteBot requires survival or an adventure map that permits these interactions");
-         } else if (mc2.screen == null
+         } else if (mc2.gui.screen() == null
             && player.containerMenu == player.inventoryMenu
             && !mc2.gameMode.isDestroying()
             && !player.isUsingItem()
@@ -651,7 +653,7 @@ public final class NoteBot extends Module {
          float wrapped = Mth.wrapDegrees(rotation.yaw - rotation2.yaw);
          float f = rotation.pitch - rotation2.pitch;
          float f2 = ((Number)this.rotationSpeed.getValue()).floatValue();
-         this.requestedRotation = new Rotation(rotation2.yaw + Mth.clamp(wrapped, -f2, f2), rotation2.pitch + Mth.clamp(f, -f2, f2));
+         this.requestedRotation = new Rotation(rotation2.yaw + Clamp.clamp(wrapped, -f2, f2), rotation2.pitch + Clamp.clamp(f, -f2, f2));
          return true;
       } else {
          return false;
@@ -682,9 +684,9 @@ public final class NoteBot extends Module {
 
    private void performActionDirect() {
       if ((Boolean)this.swing.getValue()) {
-         mc2.player.swing(InteractionHand.MAIN_HAND);
+         Swings.attack(mc2.player, InteractionHand.MAIN_HAND);
       } else {
-         this.sendPacket(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+         this.sendPacket(ServerboundPunchPacket.INSTANCE);
       }
    }
 
@@ -729,7 +731,7 @@ public final class NoteBot extends Module {
       this.performActionCustom();
       this.phase = NoteBot.Mode.ERROR;
       this.setInfoText("Error");
-      this.applyTextEx("NoteBot: " + text);
+      this.applyTextCustom("NoteBot: " + text);
    }
 
    private void performActionSafe() {
@@ -768,7 +770,6 @@ public final class NoteBot extends Module {
 
       private static final long DEFAULT_LONG = 3172167260328427526L;
 
-      // $VF: synthetic method
       private static NoteBot.Mode[] getModeList() {
          NoteBot.Mode[] modeArray = new NoteBot.Mode[(int)DEFAULT_LONG];
          modeArray[0] = IDLE;
@@ -779,7 +780,5 @@ public final class NoteBot extends Module {
          modeArray[5] = ERROR;
          return modeArray;
       }
-
-
    }
 }

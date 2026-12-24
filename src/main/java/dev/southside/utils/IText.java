@@ -21,7 +21,7 @@ public interface IText {
             text = text.replaceFirst("\\{}", obj != null ? obj.toString() : "null");
          }
 
-         Minecraft.getInstance().gui.getChat().addMessage(Component.empty().append(TEXT).append(Component.literal(text)));
+         ClientChat.print(Component.empty().append(TEXT).append(Component.literal(text)));
       }
    }
 
@@ -31,7 +31,7 @@ public interface IText {
 
    private static void performAction(Component text, ChatFormatting formatting) {
       if (text != null && Minecraft.getInstance().gui != null) {
-         Minecraft.getInstance().gui.getChat().addMessage(Component.empty().append(TEXT).append(text).setStyle(Style.EMPTY.withColor(formatting)));
+         ClientChat.print(Component.empty().append(TEXT).append(text).setStyle(Style.EMPTY.withColor(formatting)));
       }
    }
 
@@ -89,10 +89,7 @@ public interface IText {
          + ": "
          + text16;
       if (Minecraft.getInstance().gui != null) {
-         Minecraft.getInstance()
-            .gui
-            .getChat()
-            .addMessage(Component.empty().append(TEXT).append(Component.literal(String.format(text30, ChatFormatting.WHITE)).setStyle(Style.EMPTY.withColor(ChatFormatting.RED))));
+         ClientChat.print(Component.empty().append(TEXT).append(Component.literal(String.format(text30, ChatFormatting.WHITE)).setStyle(Style.EMPTY.withColor(ChatFormatting.RED))));
       }
    }
 }

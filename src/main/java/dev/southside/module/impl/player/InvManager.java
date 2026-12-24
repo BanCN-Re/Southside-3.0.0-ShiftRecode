@@ -1,5 +1,6 @@
 package dev.southside.module.impl.player;
 
+import dev.southside.utils.player.ItemKinds;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -38,20 +39,17 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.inventory.ClickType;
-import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.ExperienceBottleItem;
 import net.minecraft.world.item.FireworkRocketItem;
 import net.minecraft.world.item.FishingRodItem;
-import net.minecraft.world.item.HoeItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.PlayerHeadItem;
-import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.WritableBookItem;
 import net.minecraft.world.item.WrittenBookItem;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
@@ -210,7 +208,7 @@ public class InvManager extends Module {
    @EventTarget
    public void onDisableRotation(DisableRotationEvent disableRotationEvent) {
       if (mc2.player != null && mc2.level != null) {
-         if (!(mc2.screen instanceof OneConfigGui) && !this.isValidEx()) {
+         if (!(mc2.gui.screen() instanceof OneConfigGui) && !this.isValidEx()) {
             this.applyTextDirect("[Inv]配置错误请检查");
             this.toggle();
          } else {
@@ -226,13 +224,13 @@ public class InvManager extends Module {
 
                boolean flag = mc2.player.isUsingItem()
                   || this.usedItemRecently
-                  || KillAura.target != null && this.delay.getCurrentValueEx() != 0.0 && mc2.screen == null;
+                  || KillAura.target != null && this.delay.getCurrentValueEx() != 0.0 && mc2.gui.screen() == null;
                boolean flag2 = !Stealer.isValidAlt()
                   && !Southside.INSTANCE.getModuleManager().getModule(Scaffold.class).isEnabled()
-                  && (this.inventoryOnly.getValue() ? mc2.screen instanceof InventoryScreen : !flag);
+                  && (this.inventoryOnly.getValue() ? mc2.gui.screen() instanceof InventoryScreen : !flag);
                if (!flag2) {
                   this.goldenAppleMergePending = false;
-               } else if (!(mc2.screen instanceof AbstractContainerScreen handledScreen && handledScreen.getMenu().containerId != mc2.player.inventoryMenu.containerId)) {
+               } else if (!(mc2.gui.screen() instanceof AbstractContainerScreen handledScreen && handledScreen.getMenu().containerId != mc2.player.inventoryMenu.containerId)) {
                   if ((Boolean)this.autoArmor.getValue()) {
                      this.performActionAlt();
                   }
@@ -271,14 +269,14 @@ public class InvManager extends Module {
       return !flag || set.add(computeInt(numberValue));
    }
 
-   private void sendPacket(int n2, int n3, ClickType slotActionType) {
+   private void sendPacket(int n2, int n3, ContainerInput slotActionType) {
       if (!Southside.INSTANCE.getModuleManager().getModule(Scaffold.class).isEnabled() && !(Boolean)this.noMove.getValue()) {
          this.blockSprintWhileManaging = true;
       }
 
       if (lastTimeUtil.hasTimeElapsed(((Number)this.delay.getValue()).longValue()) || this.delay.getCurrentValueEx() == 0.0) {
          if ((Boolean)this.inventoryOnly.getValue() || !dev.southside.patch.McAccess.getWasSprinting(mc2.player)) {
-            mc2.gameMode.handleInventoryMouseClick(mc2.player.inventoryMenu.containerId, n2, n3, slotActionType, mc2.player);
+            mc2.gameMode.handleContainerInput(mc2.player.inventoryMenu.containerId, n2, n3, slotActionType, mc2.player);
             lastTimeUtil.reset();
             if (!(Boolean)this.inventoryOnly.getValue()) {
                mc2.player.connection.send(new ServerboundContainerClosePacket(mc2.player.inventoryMenu.containerId));
@@ -293,7 +291,7 @@ public class InvManager extends Module {
          if (InventoryUtils.isArmor(stack)) {
             EquipmentSlot equipmentSlot = ((Equippable)Objects.requireNonNull((Equippable)stack.get(DataComponents.EQUIPPABLE))).slot();
             if (computeFloat(equipmentSlot) > InventoryUtils.computeFloat(stack)) {
-               this.sendPacket(8 - i, 1, ClickType.THROW);
+               this.sendPacket(8 - i, 1, ContainerInput.THROW);
             }
          }
       }
@@ -304,7 +302,7 @@ public class InvManager extends Module {
             EquipmentSlot equipmentSlot2 = ((Equippable)Objects.requireNonNull((Equippable)stack2.get(DataComponents.EQUIPPABLE))).slot();
             float f = InventoryUtils.computeFloat(stack2);
             if (computeFloat(equipmentSlot2) == f && InventorySlotClassifier.computeFloat(equipmentSlot2) < f) {
-               this.sendPacket(computeInt(j), 0, ClickType.QUICK_MOVE);
+               this.sendPacket(computeInt(j), 0, ContainerInput.QUICK_MOVE);
             }
          }
       }
@@ -312,7 +310,7 @@ public class InvManager extends Module {
 
    private void performActionImpl() {
       if (this.goldenAppleMergePending) {
-         this.sendPacket(45, 0, ClickType.PICKUP);
+         this.sendPacket(45, 0, ContainerInput.PICKUP);
          this.goldenAppleMergePending = false;
       }
 
@@ -322,7 +320,7 @@ public class InvManager extends Module {
          if (n2 != -1) {
             if (offHandStack.is(Items.GOLDEN_APPLE)) {
                if (offHandStack.getCount() + ((ItemStack)dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(n2)).getCount() <= 64) {
-                  this.sendPacket(computeInt(n2), 0, ClickType.PICKUP);
+                  this.sendPacket(computeInt(n2), 0, ContainerInput.PICKUP);
                   this.goldenAppleMergePending = true;
                }
             } else {
@@ -374,7 +372,7 @@ public class InvManager extends Module {
       }
 
       if ((Boolean)this.switchAxe.getValue()) {
-         this.performAction(this.axeSlot, InventoryUtils::isEmptyCustom, InventoryUtils::computeInt, item2 -> item2 instanceof AxeItem);
+         this.performAction(this.axeSlot, InventoryUtils::isEmptyCustom, InventoryUtils::computeInt, item2 -> ItemKinds.isAxe(item2));
       }
 
       if ((Boolean)this.switchRod.getValue() && !this.offhandItems.matches("Fishing Rod")) {
@@ -506,7 +504,7 @@ public class InvManager extends Module {
 
    private void onKeyTyped(int n2) {
       if (n2 != -1) {
-         this.sendPacket(computeInt(n2), 40, ClickType.SWAP);
+         this.sendPacket(computeInt(n2), 40, ContainerInput.SWAP);
       }
    }
 
@@ -517,7 +515,7 @@ public class InvManager extends Module {
          if (n3 != -1) {
             ItemStack stack2 = (ItemStack)dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).get(n3);
             if (stack.getItem() != item || stack.getCount() < stack2.getCount()) {
-               this.sendPacket(computeInt(n3), n2, ClickType.SWAP);
+               this.sendPacket(computeInt(n3), n2, ContainerInput.SWAP);
             }
          }
       }
@@ -528,7 +526,7 @@ public class InvManager extends Module {
       if (isValidItemAlt(stack2) && stack != stack2) {
          int n3 = computeInt(stack);
          if (n3 != -1) {
-            this.sendPacket(computeInt(n3), n2, ClickType.SWAP);
+            this.sendPacket(computeInt(n3), n2, ContainerInput.SWAP);
          }
       }
    }
@@ -537,7 +535,7 @@ public class InvManager extends Module {
       if (stack != null && isValidItemAlt(stack)) {
          int n2 = computeInt(stack);
          if (n2 != -1) {
-            this.sendPacket(computeInt(n2), 1, ClickType.THROW);
+            this.sendPacket(computeInt(n2), 1, ContainerInput.THROW);
          }
       }
    }
@@ -570,15 +568,15 @@ public class InvManager extends Module {
          return getItemStack(InventoryUtils::isEmptyDirect, InventoryUtils::computeInt) == stack;
       }
 
-      if (item instanceof AxeItem && !InventoryUtils.isEmptyV3(stack)) {
+      if (ItemKinds.isAxe(item) && !InventoryUtils.isEmptyV3(stack)) {
          return getItemStack(InventoryUtils::isEmptyCustom, InventoryUtils::computeInt) == stack;
       }
 
-      if (item instanceof ShovelItem) {
+      if (ItemKinds.isShovel(item)) {
          return getItemStack(InventoryUtils::isEmptySafe, InventoryUtils::computeInt) == stack;
       }
 
-      if (item instanceof HoeItem) {
+      if (ItemKinds.isHoe(item)) {
          return false;
       }
 

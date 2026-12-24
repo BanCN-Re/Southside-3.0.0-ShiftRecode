@@ -23,16 +23,16 @@ public final class MotionBlur extends Module {
 
    public void render() {
       if (this.isEnabled() && mc2.level != null) {
-         if (mc2.screen == null && mc2.getOverlay() == null && mc2.isWindowActive()) {
+         if (mc2.gui.screen() == null && mc2.gui.overlay() == null && mc2.isWindowActive()) {
             this.renderer
                .performAction(
-                  mc2.getMainRenderTarget(), mc2.level, mc2.getCameraEntity(), mc2.options.getCameraType(), ((Number)this.persistence.getValue()).doubleValue()
+                  mc2.gameRenderer.mainRenderTarget(), mc2.level, mc2.getCameraEntity(), mc2.options.getCameraType(), ((Number)this.persistence.getValue()).doubleValue()
                );
          } else {
             this.renderer.performAction();
          }
       } else if (this.renderer.isValid()) {
-         GlHelper.bindWrite(mc2.getMainRenderTarget(), true);
+         GlHelper.bindWrite(mc2.gameRenderer.mainRenderTarget(), true);
       }
    }
 

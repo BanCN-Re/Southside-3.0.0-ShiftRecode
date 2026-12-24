@@ -395,12 +395,8 @@ public class HttpClientUtils {
       GET,
       POST;
 
-
-      // $VF: synthetic method
       private static HttpClientUtils.Mode[] createValues() {
          return new HttpClientUtils.Mode[]{GET, POST};
       }
-
-
    }
 }

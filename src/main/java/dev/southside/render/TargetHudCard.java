@@ -1,5 +1,6 @@
 package dev.southside.render;
 
+import dev.southside.utils.math.Clamp;
 import dev.southside.module.impl.combat.KillAura;
 import dev.southside.utils.ColorUtils;
 import dev.southside.utils.NanoVGHelper;
@@ -83,7 +84,7 @@ public class TargetHudCard {
    }
 
    private static float clamp(float x, float y) {
-      return y > 0.0F ? Mth.clamp(x / y, 0.0F, 1.0F) : 0.0F;
+      return y > 0.0F ? Clamp.clamp(x / y, 0.0F, 1.0F) : 0.0F;
    }
 
    private static float evaluate(float f) {

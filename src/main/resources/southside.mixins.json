@@ -1,0 +1,10 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "dev.southside.fabric.mixin",
+  "compatibilityLevel": "JAVA_25",
+  "plugin": "dev.southside.fabric.PatchPlugin",
+  "client": [
+    "PatchTargets"
+  ]
+}

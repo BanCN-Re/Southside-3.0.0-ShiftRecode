@@ -1,5 +1,6 @@
 package dev.southside.module.impl.movement;
 
+import net.minecraft.world.entity.PositionMoveRotation;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ClientWorldEvent;
 import dev.southside.event.events.DisableRotationEvent;
@@ -22,7 +23,6 @@ import net.minecraft.network.protocol.game.ServerboundAcceptTeleportationPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.BedBlock;
-import net.minecraft.world.level.block.entity.BedBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
@@ -101,7 +101,7 @@ public class TP2Bed extends Module {
 
          while (loadedBlockEntityIterator.hasNext()) {
             BlockEntity blockEntity = loadedBlockEntityIterator.next();
-            if (blockEntity instanceof BedBlockEntity) {
+            if (blockEntity instanceof BlockEntity) {
                BlockState blockState = session2.world.getBlockState(blockEntity.getBlockPos());
                if (blockState.getBlock() instanceof BedBlock) {
                   BlockPos pos3 = blockState.getValue(BedBlock.PART) == BedPart.HEAD
@@ -210,7 +210,8 @@ public class TP2Bed extends Module {
    public static boolean isValid(ClientPacketListener networkHandler, ClientboundPlayerPositionPacket playerPositionLookS2CPacket) {
       TP2Bed tp2bed = getTp2bed(networkHandler);
       if (tp2bed != null && tp2bed.graceTicks > 0 && tp2bed.targetPosition != null && !tp2bed.session.player.isDeadOrDying()) {
-         PacketUtils.sendPacketDirect(new ServerboundAcceptTeleportationPacket(playerPositionLookS2CPacket.id()));
+         PositionMoveRotation confirmed = PositionMoveRotation.calculateAbsolute(PositionMoveRotation.of(tp2bed.session.player), playerPositionLookS2CPacket.change(), playerPositionLookS2CPacket.relatives());
+         PacketUtils.sendPacketDirect(new ServerboundAcceptTeleportationPacket(playerPositionLookS2CPacket.id(), confirmed.position().x, confirmed.position().y, confirmed.position().z, confirmed.yRot(), confirmed.xRot()));
          performAction(tp2bed.targetPosition);
          performAction(tp2bed.session, tp2bed.targetPosition);
          tp2bed.applyText("保持目标位置，确认传送 " + playerPositionLookS2CPacket.id());

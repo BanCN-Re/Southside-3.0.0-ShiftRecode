@@ -1,5 +1,6 @@
 package dev.southside.module.impl.misc;
 
+import dev.southside.utils.player.Swings;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.ItemUseEvent;
@@ -58,11 +59,11 @@ public class FuckOffHand extends Module {
       mc2.player.setItemInHand(InteractionHand.MAIN_HAND, mc2.player.getOffhandItem());
       mc2.player.setItemInHand(InteractionHand.OFF_HAND, stack);
       if (mc2.gameMode.useItem(mc2.player, InteractionHand.MAIN_HAND) instanceof Success success) {
-         if (success.swingSource() == SwingSource.CLIENT) {
-            mc2.player.swing(InteractionHand.MAIN_HAND);
+         if (success.swingSource() == SwingSource.PREDICTED) {
+            Swings.use(mc2.player, InteractionHand.MAIN_HAND);
          }
 
-         mc2.gameRenderer.itemInHandRenderer.itemUsed(InteractionHand.MAIN_HAND);
+         mc2.player.itemUsed(InteractionHand.MAIN_HAND);
       }
    }
 

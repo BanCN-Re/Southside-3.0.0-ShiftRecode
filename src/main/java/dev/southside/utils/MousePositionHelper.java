@@ -3,11 +3,11 @@ package dev.southside.utils;
 public class MousePositionHelper {
    public static final class Inner {
       public static double getX() {
-         return MinecraftAccess.getMc().mouseHandler.xpos();
+         return dev.southside.patch.McAccess.getDouble(net.minecraft.client.MouseHandler.class, MinecraftAccess.getMc().mouseHandler, "xpos");
       }
 
       public static double getY() {
-         return MinecraftAccess.getMc().mouseHandler.ypos();
+         return dev.southside.patch.McAccess.getDouble(net.minecraft.client.MouseHandler.class, MinecraftAccess.getMc().mouseHandler, "ypos");
       }
    }
 }

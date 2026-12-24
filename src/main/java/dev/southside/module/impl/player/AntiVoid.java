@@ -1,5 +1,7 @@
 package dev.southside.module.impl.player;
 
+import dev.southside.utils.player.Swings;
+import dev.southside.utils.math.Clamp;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -139,7 +141,7 @@ public class AntiVoid extends Module {
          rotation.yaw = rotation.yaw - rotation.yaw % f3;
          rotation.pitch = rotation.pitch - rotation.pitch % f3;
          mc2.player.connection.send(new Rot(rotation.yaw, rotation.pitch, mc2.player.onGround(), mc2.player.horizontalCollision));
-         mc2.player.swing(InteractionHand.MAIN_HAND);
+         Swings.use(mc2.player, InteractionHand.MAIN_HAND);
          mc2.gameMode.useItem(mc2.player, InteractionHand.MAIN_HAND);
          if ((Boolean)this.debug.getValue()) {
             IText.applyText(String.format("§a[AntiVoid] §f投掷珍珠 yaw=%.1f pitch=%.1f", rotation.yaw, rotation.pitch));
@@ -166,7 +168,7 @@ public class AntiVoid extends Module {
             if (mc2.level != null && scaffold.computeIntAlt() > 0) {
                this.activatedScaffold = !scaffold.isEnabled();
                if (this.activatedScaffold) {
-                  scaffold.setEnabled(true);
+                  mc2.execute(() -> scaffold.setEnabled(true));
                }
             }
          }
@@ -407,7 +409,7 @@ public class AntiVoid extends Module {
       }
 
       private static float clamp(float f) {
-         return Mth.clamp(f, -89.9F, 89.9F);
+         return Clamp.clamp(f, -89.9F, 89.9F);
       }
 
       private BlockPos findBlockPos() {

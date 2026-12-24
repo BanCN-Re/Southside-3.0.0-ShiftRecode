@@ -26,7 +26,6 @@ public class OneConfigConfig extends InternalConfig {
       return INSTANCE == null ? (INSTANCE = new OneConfigConfig()) : INSTANCE;
    }
 
-   // $VF: Irreducible bytecode was duplicated to produce valid code
    static {
       currentProfile = new ConfigField<>("Current Profile", "default");
       activeValue = false;
@@ -36,5 +35,4 @@ public class OneConfigConfig extends InternalConfig {
       recentColors = new ArrayList<>(6);
       activeData = false;
    }
-
 }

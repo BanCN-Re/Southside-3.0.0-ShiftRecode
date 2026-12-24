@@ -93,7 +93,7 @@ public class ChestAura extends Module {
                && Module.mc.player.hurtTime == 0
                && !(Module.mc.player.fallDistance > 3.0F)
                && !NoSlow.activeValue
-               && Module.mc.screen == null
+               && Module.mc.gui.screen() == null
                && !ItemScoreUtils.isValid(Module.mc.player.getInventory())
                && (!(Boolean)this.noMove.getValue() || !this.playerMoving)) {
                BlockPos pos = this.findBlockPos();

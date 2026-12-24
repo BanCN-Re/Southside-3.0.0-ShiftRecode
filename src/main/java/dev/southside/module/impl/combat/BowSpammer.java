@@ -397,7 +397,7 @@ public class BowSpammer extends Module {
    }
 
    public Rotation computeRotation(LivingEntity living) {
-      Vec3 vec = living.getInterpolation().position();
+      Vec3 vec = living.getInterpolation().target().position();
       double dist = Module.mc.player.distanceTo(living);
       double x = vec.x;
       double z = vec.z;
@@ -430,13 +430,9 @@ public class BowSpammer extends Module {
       BOW,
       CROSSBOW;
 
-
-      // $VF: synthetic method
       private static BowSpammer.Mode[] createValues() {
          return new BowSpammer.Mode[]{NONE, BOW, CROSSBOW};
       }
-
-
    }
 
    private enum Mode2 {
@@ -446,12 +442,8 @@ public class BowSpammer extends Module {
       AIMING,
       FIRING;
 
-
-      // $VF: synthetic method
       private static BowSpammer.Mode2[] getMode2Array() {
          return new BowSpammer.Mode2[]{IDLE, SWAPPING, DRAWING, AIMING, FIRING};
       }
-
-
    }
 }

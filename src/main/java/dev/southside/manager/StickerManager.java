@@ -21,7 +21,7 @@ import javax.imageio.metadata.IIOMetadata;
 import javax.imageio.metadata.IIOMetadataNode;
 import javax.imageio.stream.ImageInputStream;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import dev.southside.utils.render.Textures;
 import net.minecraft.resources.Identifier;
 import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
@@ -131,7 +131,7 @@ public class StickerManager {
    }
 
    public static void destroyTexture(StickerManager.Entry entry) {
-      mc.getTextureManager().release(entry.identifier);
+      Textures.release(entry.identifier);
    }
 
    public void applyText(String text, File file) throws IOException {
@@ -202,8 +202,7 @@ public class StickerManager {
             final int frameIdx = i;
             Identifier id = Identifier.fromNamespaceAndPath("southside", "sticker/" + this.formatText(text) + "_f" + frameIdx);
             NativeImage nativeImage = this.getNativeImage(bufferedImage);
-            DynamicTexture nativeImageBackedTexture = new DynamicTexture(() -> "southside_sticker_" + text + "_" + frameIdx, nativeImage);
-            mc.execute(() -> registerTexture(id, nativeImageBackedTexture));
+            mc.execute(() -> registerTexture(id, nativeImage));
             list.add(new StickerManager.Entry(id, n6));
             l += n6;
             if (n5 == 2) {
@@ -251,8 +250,8 @@ public class StickerManager {
       return text2.endsWith(".png") || text2.endsWith(".gif");
    }
 
-   public static void registerTexture(Identifier id, DynamicTexture nativeImageBackedTexture) {
-      mc.getTextureManager().register(id, nativeImageBackedTexture);
+   public static void registerTexture(Identifier id, NativeImage nativeImage) {
+      Textures.register(id, nativeImage);
    }
 
    public int computeInt(IIOMetadata iiometadata) {
@@ -326,8 +325,7 @@ public class StickerManager {
 
       try (FileInputStream fileInputStream = new FileInputStream(file)) {
          NativeImage nativeImage = NativeImage.read(fileInputStream);
-         DynamicTexture nativeImageBackedTexture = new DynamicTexture(() -> "southside_sticker_" + text, nativeImage);
-         mc.execute(() -> registerTextureEx(id, nativeImageBackedTexture));
+         mc.execute(() -> registerTextureEx(id, nativeImage));
          StickerManager.Inner inner = new StickerManager.Inner();
          inner.frames = new StickerManager.Entry[]{new StickerManager.Entry(id, 0)};
          inner.totalDurationMs = 0L;
@@ -338,8 +336,8 @@ public class StickerManager {
       }
    }
 
-   public static void registerTextureEx(Identifier id, DynamicTexture nativeImageBackedTexture) {
-      mc.getTextureManager().register(id, nativeImageBackedTexture);
+   public static void registerTextureEx(Identifier id, NativeImage nativeImage) {
+      Textures.register(id, nativeImage);
    }
 
    public List<String> collectItems() {

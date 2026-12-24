@@ -12,10 +12,7 @@ public enum ShaderType {
       this.glShaderType = n;
    }
 
-   // $VF: synthetic method
    private static ShaderType[] getShaderTypeArray() {
       return new ShaderType[]{VERTEX, FRAGMENT};
    }
-
-
 }

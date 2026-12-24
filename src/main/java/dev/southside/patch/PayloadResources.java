@@ -29,11 +29,6 @@ import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.jetbrains.annotations.Nullable;
 
-/**
- * In-memory / jar-backed resource provider & native DLL loader for 0-Mixin / hot-inject mode.
- * Supplies both classpath resources (getResourceAsStream) and Minecraft ResourceManager
- * resources for namespaces "southside" and "oneconfig".
- */
 public final class PayloadResources {
    private static final Logger LOGGER = LogManager.getLogger("Southside-Resources");
    private static final Map<String, byte[]> MEMORY = new ConcurrentHashMap<>();
@@ -44,9 +39,9 @@ public final class PayloadResources {
 
    static {
       try {
-         Path jar = PatchAgent.getAgentJarPath();
+         String jar = System.getProperty(PatchAgent.JAR_PROPERTY);
          if (jar != null) {
-            registerJar(jar);
+            registerJar(Path.of(jar));
          }
       } catch (Throwable ignored) {
       }
@@ -109,7 +104,6 @@ public final class PayloadResources {
       String norm = normalize(path);
       byte[] data = MEMORY.get(norm);
       if (data != null) return data;
-      // Fallback: read from classloader (works in dev / -javaagent / jar modes)
       try (InputStream is = PayloadResources.class.getClassLoader().getResourceAsStream(norm)) {
          if (is != null) {
             data = is.readAllBytes();
@@ -195,49 +189,37 @@ public final class PayloadResources {
    }
 
    /**
-    * Ensures lwjgl_nanovg.dll is extracted to a temp folder and registered via
-    * org.lwjgl.librarypath + System.load before NanoVGGL3.nvgCreate is called.
+    * The game ships neither NanoVG nor tinyfd. As a mod they come as nested jars with their natives; the
+    * launcher jar has the dlls flattened into it, so they are unpacked and put on LWJGL's library path.
     */
    public static synchronized void ensureNanoVgNativeLoaded() {
       if (nativeLoaded) return;
-      String resPath = "windows/x64/org/lwjgl/nanovg/lwjgl_nanovg.dll";
-      byte[] dll = getBytes(resPath);
-      if (dll == null) {
-         LOGGER.warn("Embedded {} not found in payload; relying on default LWJGL loader", resPath);
-         nativeLoaded = true;
-         return;
-      }
+      nativeLoaded = true;
       try {
          Path dir = Path.of(System.getProperty("java.io.tmpdir"), "southside-natives-" + ProcessHandle.current().pid());
-         Files.createDirectories(dir);
-         Path target = dir.resolve("lwjgl_nanovg.dll");
-         Files.copy(new ByteArrayInputStream(dll), target, StandardCopyOption.REPLACE_EXISTING);
-         target.toFile().deleteOnExit();
-         dir.toFile().deleteOnExit();
-         String dirStr = dir.toAbsolutePath().toString();
-         String curLibPath = System.getProperty("org.lwjgl.librarypath");
-         String newLibPath;
-         if (curLibPath == null || curLibPath.isEmpty()) {
-            newLibPath = dirStr;
-         } else if (!curLibPath.contains(dirStr)) {
-            newLibPath = dirStr + File.pathSeparator + curLibPath;
-         } else {
-            newLibPath = curLibPath;
-         }
-         System.setProperty("org.lwjgl.librarypath", newLibPath);
-         try {
-            String cfgCur = org.lwjgl.system.Configuration.LIBRARY_PATH.get();
-            if (cfgCur == null || cfgCur.isEmpty()) {
-               org.lwjgl.system.Configuration.LIBRARY_PATH.set(dirStr);
-            } else if (!cfgCur.contains(dirStr)) {
-               org.lwjgl.system.Configuration.LIBRARY_PATH.set(dirStr + File.pathSeparator + cfgCur);
+         boolean extracted = false;
+         for (String module : new String[] {"nanovg", "tinyfd"}) {
+            String library = "lwjgl_" + module + ".dll";
+            byte[] dll = getBytes("windows/x64/org/lwjgl/" + module + "/" + library);
+            if (dll == null) continue;
+            Files.createDirectories(dir);
+            Path target = dir.resolve(library);
+            try {
+               Files.copy(new ByteArrayInputStream(dll), target, StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException e) {
+               if (!Files.exists(target)) throw e;
             }
-         } catch (Throwable ignored) {
+            target.toFile().deleteOnExit();
+            extracted = true;
          }
-         nativeLoaded = true;
-         LOGGER.info("Prepared embedded lwjgl_nanovg.dll at {}", target);
+         if (!extracted) return;
+         dir.toFile().deleteOnExit();
+         String path = dir.toAbsolutePath().toString();
+         String current = org.lwjgl.system.Configuration.LIBRARY_PATH.get(System.getProperty("org.lwjgl.librarypath", ""));
+         org.lwjgl.system.Configuration.LIBRARY_PATH.set(current.isEmpty() ? path : path + File.pathSeparator + current);
+         LOGGER.info("Unpacked bundled LWJGL natives to {}", dir);
       } catch (Throwable t) {
-         LOGGER.error("Failed to load embedded lwjgl_nanovg.dll", t);
+         LOGGER.error("Failed to unpack bundled LWJGL natives", t);
       }
    }
 

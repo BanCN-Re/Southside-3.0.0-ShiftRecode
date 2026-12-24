@@ -1,5 +1,6 @@
 package dev.southside.module.impl.combat;
 
+import net.minecraft.network.protocol.game.ServerboundAttackPacket;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DisableRotationEvent;
 import dev.southside.module.Category;
@@ -15,7 +16,7 @@ import dev.southside.utils.Rotation;
 import dev.southside.utils.rotation.MoveFixMode;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.network.protocol.game.ServerboundPunchPacket;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
@@ -51,8 +52,8 @@ public class AutoCrystal extends Module {
                      Rotation rotation2 = RotationManager.computeRotation(Module.mc.player.getEyePosition(), vec, false);
                      RotationManager.rotationRequests.add(new ValuePair<>(rotation2, this.getHeightAlt()));
                      RotationManager.moveFixMode = MoveFixMode.Silent;
-                     PacketUtils.sendPacketDirect(ServerboundInteractPacket.createAttackPacket(entity, Module.mc.player.isShiftKeyDown()));
-                     PacketUtils.sendPacketDirect(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+                     PacketUtils.sendPacketDirect(new ServerboundAttackPacket(entity.getId()));
+                     PacketUtils.sendPacketDirect(ServerboundPunchPacket.INSTANCE);
                   }
                   break;
                }

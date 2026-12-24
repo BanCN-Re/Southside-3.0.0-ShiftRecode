@@ -1,5 +1,6 @@
 package dev.southside.module.impl.misc;
 
+import dev.southside.utils.ClientChat;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.ClientWorldEvent;
@@ -169,7 +170,7 @@ public class AutoPixelParty extends Module {
 
    private void applyText(String text) {
       if (mc2.player != null) {
-         mc2.player.displayClientMessage(Component.literal("[AutoPixelParty] " + text), false);
+         ClientChat.print(Component.literal("[AutoPixelParty] " + text));
       }
    }
 
@@ -242,7 +243,7 @@ public class AutoPixelParty extends Module {
                   for (int k = this.minY; k <= this.maxY && this.isValid(); k++) {
                      this.cursor.set(n3, k, n4);
                      if (chunk.getBlockState(this.cursor).getBlock() == this.block) {
-                        double dist = this.origin.distanceToSqr(this.cursor.getCenter());
+                        double dist = this.origin.distanceToSqr(Vec3.atCenterOf(this.cursor));
                         if (this.closest == null || dist < this.closestDistanceSquared) {
                            this.closest = this.cursor.immutable();
                            this.closestDistanceSquared = dist;

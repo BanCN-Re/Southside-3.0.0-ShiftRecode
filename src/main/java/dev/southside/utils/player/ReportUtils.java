@@ -1,5 +1,6 @@
 package dev.southside.utils.player;
 
+import dev.southside.utils.ClientChat;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ScreenEvent;
@@ -11,7 +12,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.world.inventory.ChestMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Items;
 
@@ -60,7 +61,7 @@ public class ReportUtils {
 
    private static void performAction(ContainerScreen genericContainerScreen, Slot slot) {
       short s = 30132;
-      mc.gameMode.handleInventoryMouseClick(((ChestMenu)genericContainerScreen.getMenu()).containerId, slot.index, 0, ClickType.PICKUP, mc.player);
+      mc.gameMode.handleContainerInput(((ChestMenu)genericContainerScreen.getMenu()).containerId, slot.index, 0, ContainerInput.PICKUP, mc.player);
       short s2 = -17274;
       applyText("Report submitted.", null);
       Southside.INSTANCE.getEventBus().unsubscribeClass(ReportUtils.class);
@@ -78,7 +79,7 @@ public class ReportUtils {
             text2.setStyle(Style.EMPTY.withColor(formatting));
          }
 
-         mc.gui.getChat().addMessage(Component.empty().append(IText.TEXT).append(text2));
+         ClientChat.print(Component.empty().append(IText.TEXT).append(text2));
       }
    }
 }

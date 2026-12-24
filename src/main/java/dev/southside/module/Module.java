@@ -96,7 +96,7 @@ public abstract class Module extends Config implements IChatFeedback, ISerializa
    }
 
    public void toggleFromKeybind() {
-      if (mc.screen == null) {
+      if (mc.gui.screen() == null) {
          this.setEnabled(!super.enabled.getValue());
       }
    }

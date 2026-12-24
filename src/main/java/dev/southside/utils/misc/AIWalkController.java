@@ -1,5 +1,6 @@
 package dev.southside.utils.misc;
 
+import dev.southside.utils.ClientChat;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.CameraEvent;
@@ -70,7 +71,7 @@ public class AIWalkController {
 
    private static void applyText(String text, ChatFormatting formatting) {
       if (mc.gui != null) {
-         mc.gui.getChat().addMessage(Component.empty().append(IText.TEXT).append(Component.literal(text).setStyle(Style.EMPTY.withColor(formatting))));
+         ClientChat.print(Component.empty().append(IText.TEXT).append(Component.literal(text).setStyle(Style.EMPTY.withColor(formatting))));
       }
    }
 
@@ -117,7 +118,7 @@ public class AIWalkController {
 
    @EventTarget
    public void onDisableRotation(DisableRotationEvent disableRotationEvent) {
-      if (active && mc.player != null && mc.level != null && mc.screen == null) {
+      if (active && mc.player != null && mc.level != null && mc.gui.screen() == null) {
          Vec3 pos = mc.player.position();
          BlockPos pos2 = null;
          double max_value = Double.MAX_VALUE;
@@ -128,14 +129,14 @@ public class AIWalkController {
             }
 
             for (BlockPos pos3 : path) {
-               double dist = pos.distanceToSqr(pos3.getCenter());
+               double dist = pos.distanceToSqr(Vec3.atCenterOf(pos3));
                if (dist < max_value) {
                   max_value = dist;
                   pos2 = pos3;
                }
             }
 
-            while (!path.isEmpty() && pos.distanceToSqr(path.peek().getCenter()) < 0.2) {
+            while (!path.isEmpty() && pos.distanceToSqr(Vec3.atCenterOf(path.peek())) < 0.2) {
                path.poll();
             }
          }

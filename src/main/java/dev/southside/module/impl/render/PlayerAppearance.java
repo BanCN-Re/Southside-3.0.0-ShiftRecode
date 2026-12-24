@@ -13,7 +13,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.Locale;
 import java.util.function.Consumer;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import dev.southside.utils.render.Textures;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
@@ -113,24 +113,9 @@ public class PlayerAppearance extends Module {
    }
 
    private static Identifier getId(String text, NativeImage nativeImage) {
-      DynamicTexture nativeImageBackedTexture = null;
-      boolean flag = false;
-
-      try {
-         nativeImageBackedTexture = new DynamicTexture(() -> "southside_" + text, nativeImage);
-         Identifier id = getId(text);
-         mc2.getTextureManager().register(id, nativeImageBackedTexture);
-         flag = true;
-         return id;
-      } finally {
-         if (!flag) {
-            if (nativeImageBackedTexture != null) {
-               nativeImageBackedTexture.close();
-            } else {
-               nativeImage.close();
-            }
-         }
-      }
+      Identifier id = getId(text);
+      Textures.register(id, nativeImage);
+      return id;
    }
 
    private static Identifier getId(String text, Identifier id) {
@@ -173,11 +158,11 @@ public class PlayerAppearance extends Module {
 
    private void performActionAlt() {
       if (TEXTURE_ID_DATA.equals(this.capeTexture)) {
-         mc2.getTextureManager().release(TEXTURE_ID_DATA);
+         Textures.release(TEXTURE_ID_DATA);
       }
 
       if (TEXTURE_ID_REF.equals(this.skinTexture)) {
-         mc2.getTextureManager().release(TEXTURE_ID_REF);
+         Textures.release(TEXTURE_ID_REF);
       }
 
       this.capeTexture = null;

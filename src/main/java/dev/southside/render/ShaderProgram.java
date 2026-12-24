@@ -1,6 +1,6 @@
 package dev.southside.render;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import dev.southside.render.GlStateManager;
 import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
 import java.util.Map;
 import org.lwjgl.opengl.GL20C;

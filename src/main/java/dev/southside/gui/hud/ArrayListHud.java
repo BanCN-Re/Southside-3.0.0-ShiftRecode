@@ -27,8 +27,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
-import java.util.concurrent.atomic.AtomicReference;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.joml.Matrix3x2fStack;
 
 public class ArrayListHud extends Hud {
@@ -71,8 +70,8 @@ public class ArrayListHud extends Hud {
    }
 
    @Override
-   public void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
-      if (!flag && (mc.level == null || mc.player == null || mc.getOverlay() != null)) {
+   public void draw(GuiGraphicsExtractor context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
+      if (!flag && (mc.level == null || mc.player == null || mc.gui.overlay() != null)) {
          return;
       }
       switch (style.getDisplayTextEx()) {
@@ -90,13 +89,13 @@ public class ArrayListHud extends Hud {
             int n = Southside.INSTANCE.getModuleManager().getModule(Watermark.class).isEnabled() ? 22 : 2;
 
             for (ArrayListHud.Inner inner : this.entries) {
-               context.drawString(mc.font, inner.module.getNameKey(), 1, n, -1);
+               context.text(mc.font, inner.module.getNameKey(), 1, n, -1);
                n += 9;
             }
       }
    }
 
-   private void render(GuiGraphics context, float f, float f2, float f3) {
+   private void render(GuiGraphicsExtractor context, float f, float f2, float f3) {
       if (this.gradient == null) {
          this.performAction();
       }
@@ -108,11 +107,11 @@ public class ArrayListHud extends Hud {
          this.precomputeVanillaWidths(f3);
       }
 
-      AtomicReference atomicReference = new AtomicReference();
+      // getEntry also paints, so the NanoVG path only knows the size once the queued draw has run.
       if (useVanillaFont && !(Boolean)background.getValue()) {
-         atomicReference.set(this.getEntry(0L, f, f2, f3));
+         this.applySize(this.getEntry(0L, f, f2, f3), f3);
       } else {
-         NanoVGHelper.INSTANCE.performAction(true, l -> atomicReference.set(this.getEntry(l, f, f2, f3)));
+         NanoVGHelper.INSTANCE.performAction(true, l -> this.applySize(this.getEntry(l, f, f2, f3), f3));
       }
 
       if (useVanillaFont) {
@@ -120,15 +119,16 @@ public class ArrayListHud extends Hud {
             inner.render(context);
          }
       }
+   }
 
-      ArrayListHud.Entry entry = (ArrayListHud.Entry)atomicReference.get();
+   private void applySize(ArrayListHud.Entry entry, float scale) {
       if (entry != null && entry.isHasEntries()) {
-         if (mc.screen instanceof HudGui hudGui && hudGui.isScaling) {
+         if (mc.gui.screen() instanceof HudGui hudGui && hudGui.isScaling) {
             return;
          }
 
-         this.unscaledHeight = entry.getHeight() / f3;
-         this.unscaledWidth = entry.getWidth() / f3;
+         this.unscaledHeight = entry.getHeight() / scale;
+         this.unscaledWidth = entry.getWidth() / scale;
       }
    }
 
@@ -164,7 +164,7 @@ public class ArrayListHud extends Hud {
          this.entries.sort((inner2, inner3) -> (int)(10000.0F * inner3.precomputedWidth - 10000.0F * inner2.precomputedWidth));
       } else {
          NanoVGHelper nvg = NanoVGHelper.INSTANCE;
-         nvg.performAction(true, l -> this.entries.sort((inner2, inner3) -> this.draw(nvg, l, f, inner2, inner3)));
+         nvg.measure(l -> this.entries.sort((inner2, inner3) -> this.draw(nvg, l, f, inner2, inner3)));
       }
    }
 
@@ -315,13 +315,13 @@ public class ArrayListHud extends Hud {
          this.module = module2;
       }
 
-      public void render(GuiGraphics context) {
+      public void render(GuiGraphicsExtractor context) {
          if (this.textDirty) {
             Matrix3x2fStack matrices = context.pose();
             matrices.pushMatrix();
             matrices.translate(this.textX, this.textY);
             matrices.scale(this.textScale, this.textScale);
-            context.drawString(IMinecraft.mc.font, this.text, 0, 0, this.textColor, !(Boolean)ArrayListHud.removeShadow.getValue());
+            context.text(IMinecraft.mc.font, this.text, 0, 0, this.textColor, !(Boolean)ArrayListHud.removeShadow.getValue());
             matrices.popMatrix();
             this.textDirty = false;
          }

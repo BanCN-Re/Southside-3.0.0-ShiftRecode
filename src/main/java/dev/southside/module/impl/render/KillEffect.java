@@ -1,5 +1,6 @@
 package dev.southside.module.impl.render;
 
+import net.minecraft.world.entity.EntityTypes;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.ClientWorldEvent;
@@ -15,6 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.network.protocol.game.ClientboundEntityEventPacket;
+import dev.southside.utils.FakePlayerEntity;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LightningBolt;
@@ -104,7 +106,8 @@ public class KillEffect extends Module {
             Vec3 pos = entity.position();
             mc2.execute(() -> {
                if (this.isEnabled() && mc2.level == world) {
-                  LightningBolt lightningEntity = new LightningBolt(EntityType.LIGHTNING_BOLT, world);
+                  LightningBolt lightningEntity = new LightningBolt(EntityTypes.LIGHTNING_BOLT, world);
+                  lightningEntity.setId(FakePlayerEntity.nextClientId());
                   lightningEntity.snapTo(pos.x, pos.y, pos.z);
                   world.addEntity(lightningEntity);
                }

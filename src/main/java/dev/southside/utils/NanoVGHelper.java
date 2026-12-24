@@ -15,6 +15,12 @@ public interface NanoVGHelper {
 
    void performAction(float f, LongConsumer callback);
 
+   /**
+    * Runs {@code callback} immediately with the context, for text measurement and image loading. The
+    * performAction calls are queued until the GUI pass, so their results are not available on return.
+    */
+   void measure(LongConsumer callback);
+
    void drawRect(long vg, float x, float y, float width, float height, int color);
 
    void draw(long vg, double x, double y, double width, double height, int color);
@@ -156,13 +162,6 @@ public interface NanoVGHelper {
    int[] getIntList(int n, int n2, int n3, int n4);
 
    boolean isNvgFrameActive();
-
-   @Deprecated
-   int computeInt(String text, float f, float f2, int n, int n2);
-
-   @Deprecated
-   void applyText(String text, float f, float f2, int n, NanoVGHelper.Mode2 mode2, float f3);
-
    void translate(long l, float f, float f2);
 
    void rotate(long l, double d);
@@ -195,7 +194,6 @@ public interface NanoVGHelper {
          }
       }
 
-      // $VF: synthetic method
       private static NanoVGHelper.Mode[] getModeList() {
          NanoVGHelper.Mode[] modeArray = new NanoVGHelper.Mode[(int)DEFAULT_LONG];
          modeArray[0] = DOWN;
@@ -206,25 +204,5 @@ public interface NanoVGHelper {
          modeArray[5] = DIAGONAL_UP;
          return modeArray;
       }
-
-
-   }
-
-   enum Mode2 {
-      NONE,
-      SHADOW,
-      FULL;
-
-
-      public static NanoVGHelper.Mode2 fromOrdinal(int n) {
-         return values()[n];
-      }
-
-      // $VF: synthetic method
-      private static NanoVGHelper.Mode2[] getMode2Array() {
-         return new NanoVGHelper.Mode2[]{NONE, SHADOW, FULL};
-      }
-
-
    }
 }

@@ -38,7 +38,7 @@ import net.minecraft.client.gui.screens.options.VideoSettingsScreen;
 import net.minecraft.client.gui.screens.options.controls.ControlsScreen;
 import net.minecraft.client.gui.screens.packs.PackSelectionScreen;
 import net.minecraft.client.gui.screens.worldselection.CreateWorldScreen;
-import net.minecraft.client.gui.screens.worldselection.EditGameRulesScreen;
+import net.minecraft.client.gui.screens.worldselection.AbstractGameRulesScreen;
 import net.minecraft.client.gui.screens.worldselection.EditWorldScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.realms.RealmsScreen;
@@ -109,7 +109,7 @@ public class DiscordPresence extends Module {
             isValidEx |= this.isValidImpl();
          } else if (!this.menuPresenceUpdated) {
             rpc.setDetails(Module.mc.getUser().getName());
-            rpc.setState(unregisterCustomState(Module.mc.screen));
+            rpc.setState(unregisterCustomState(Module.mc.gui.screen()));
             isValidEx = true;
          }
 
@@ -233,7 +233,7 @@ public class DiscordPresence extends Module {
          }
 
          if (Module.mc.level != null) {
-            text2 = text2.replace("{server.difficulty}", Module.mc.level.getDifficulty().getKey());
+            text2 = text2.replace("{server.difficulty}", Module.mc.level.getDifficulty().getSerializedName());
          } else {
             text2 = text2.replace("{server.difficulty}", "Unknown");
          }
@@ -260,7 +260,7 @@ public class DiscordPresence extends Module {
          return "Selecting world";
       }
 
-      if (screen instanceof CreateWorldScreen || screen instanceof EditGameRulesScreen) {
+      if (screen instanceof CreateWorldScreen || screen instanceof AbstractGameRulesScreen) {
          return "Creating world";
       }
 
@@ -349,11 +349,8 @@ public class DiscordPresence extends Module {
          DiscordPresence.rpc.applyText(this.smallImageKey, this.smallImageText);
       }
 
-      // $VF: synthetic method
       private static DiscordPresence.Mode[] createValues() {
          return new DiscordPresence.Mode[]{yige, LecitronArts};
       }
-
-
    }
 }

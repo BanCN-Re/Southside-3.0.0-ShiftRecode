@@ -1,5 +1,6 @@
 package dev.southside.render;
 
+import dev.southside.utils.math.Clamp;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DrawContextEvent;
@@ -15,7 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import org.jetbrains.annotations.Nullable;
@@ -94,7 +95,7 @@ public class ProgressBarOverlay implements IMinecraft {
    public synchronized void performAction(long l, int n) {
       ProgressBarOverlay.Inner2 inner2 = this.tasks.get(l);
       if (inner2 != null) {
-         inner2.currentStep = Mth.clamp(n, 0, inner2.totalSteps);
+         inner2.currentStep = Clamp.clamp(n, 0, inner2.totalSteps);
          inner2.finishTime = inner2.currentStep >= inner2.totalSteps ? System.currentTimeMillis() : -1L;
       }
    }
@@ -122,13 +123,13 @@ public class ProgressBarOverlay implements IMinecraft {
          float f = 1.0F;
          long l = now - inner2.createdTime;
          if (l < 300L) {
-            f = Mth.clamp((float)l / 300.0F, 0.0F, 1.0F);
+            f = Clamp.clamp((float)l / 300.0F, 0.0F, 1.0F);
          }
 
          if (inner2.finishTime > 0L) {
             long l2 = now - inner2.finishTime;
             if (l2 > 800L) {
-               f = Mth.clamp(1.0F - (float)(l2 - 800L) / 400.0F, 0.0F, 1.0F);
+               f = Clamp.clamp(1.0F - (float)(l2 - 800L) / 400.0F, 0.0F, 1.0F);
             }
          }
 
@@ -156,12 +157,13 @@ public class ProgressBarOverlay implements IMinecraft {
          if (progressBarStyle.options[progressBarStyle.getValue()].equalsIgnoreCase("Classic")) {
             this.render(drawContextEvent.getDrawContext(), list, f);
          } else {
-            this.performAction(list, f);
+            // NanoVG has to be painted during the GUI pass, not while it is being collected
+            GuiLayers.draw(() -> this.performAction(list, f));
          }
       }
    }
 
-   private void render(GuiGraphics context, List<ProgressBarOverlay.Entry> list, float f) {
+   private void render(GuiGraphicsExtractor context, List<ProgressBarOverlay.Entry> list, float f) {
       Font textRenderer = mc.font;
       int scaledWidth = mc.getWindow().getGuiScaledWidth();
       int scaledHeight = mc.getWindow().getGuiScaledHeight();
@@ -178,16 +180,16 @@ public class ProgressBarOverlay implements IMinecraft {
             int width = textRenderer.width(text);
             int n5 = n4 - 12;
             if (entry.hasLabel) {
-               context.drawString(textRenderer, entry.text, n3, n5, computeInt(-1, f2), false);
+               context.text(textRenderer, entry.text, n3, n5, computeInt(-1, f2), false);
             }
 
-            context.drawString(textRenderer, Component.literal(text), n3 + n2 - width, n5, computeInt(-3355444, f2), false);
+            context.text(textRenderer, Component.literal(text), n3 + n2 - width, n5, computeInt(-3355444, f2), false);
             render(context, progress, n3, n4, n2, f2);
          }
       }
    }
 
-   private static void render(GuiGraphics context, float f, int n, int n2, int n3, float f2) {
+   private static void render(GuiGraphicsExtractor context, float f, int n, int n2, int n3, float f2) {
       int n4 = (int)Math.ceil(n3 * f);
       int n5 = computeInt(1627389951, f2);
       int n6 = computeInt(-11552513, f2);
@@ -213,19 +215,10 @@ public class ProgressBarOverlay implements IMinecraft {
          float f6 = scaledHeight / 2.0F + f5;
          GlStateStack.pushState();
          try {
-            RenderTarget mainTarget = Minecraft.getInstance().getMainRenderTarget();
+            RenderTarget mainTarget = Minecraft.getInstance().gameRenderer.mainRenderTarget();
             if (mainTarget != null) {
-               int fboId = GlHelper.getFboId(mainTarget);
-               if (fboId > 0) {
-                  GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, fboId);
-                  GL11C.glViewport(0, 0, mainTarget.width, mainTarget.height);
-                  if (mainTarget.useStencil) {
-                     GL11C.glDisable(GL11C.GL_SCISSOR_TEST);
-                     GL11C.glClearStencil(0);
-                     GL11C.glStencilMask(0xFF);
-                     GL11C.glClear(GL11C.GL_STENCIL_BUFFER_BIT);
-                  }
-               }
+               // The main target has no stencil buffer, so NanoVG draws through a framebuffer that adds one.
+            OverlayFramebuffer.bind(mainTarget);
             }
             NanoVGHelperImpl.resetTextureAndUnpackState();
             GL20C.glBlendEquationSeparate(GL14C.GL_FUNC_ADD, GL14C.GL_FUNC_ADD);
@@ -389,12 +382,12 @@ public class ProgressBarOverlay implements IMinecraft {
    }
 
    private static Color blendColor(Color color, float f) {
-      int clamped = Mth.clamp((int)(color.getAlpha() * f), 0, 255);
+      int clamped = Clamp.clamp((int)(color.getAlpha() * f), 0, 255);
       return new Color(color.getRed(), color.getGreen(), color.getBlue(), clamped);
    }
 
    private static int computeInt(int n, float f) {
-      int clamped = Mth.clamp((int)((n >> 24 & 0xFF) * f), 0, 255);
+      int clamped = Clamp.clamp((int)((n >> 24 & 0xFF) * f), 0, 255);
       return clamped << 24 | n & 16777215;
    }
 
@@ -402,7 +395,7 @@ public class ProgressBarOverlay implements IMinecraft {
 
       public float getProgress() {
          float f = this.totalSteps <= 0 ? 0.0F : (float)this.currentStep / this.totalSteps;
-         return Mth.clamp(f, 0.0F, 1.0F);
+         return Clamp.clamp(f, 0.0F, 1.0F);
       }
 
       public long getId() {

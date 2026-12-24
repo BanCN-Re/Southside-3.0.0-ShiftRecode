@@ -1,6 +1,7 @@
 package dev.southside.asm;
 
 import org.objectweb.asm.Opcodes;
+import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
@@ -11,116 +12,89 @@ import org.objectweb.asm.tree.VarInsnNode;
 
 public final class GuiPatches implements Opcodes {
    private static final String HOOKS = "dev/southside/patch/hooks/GuiHooks";
+   private static final String CTX_ONLY = "(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V";
 
    private GuiPatches() {
    }
 
    public static void register(PatchEngine engine) {
-      // 1. Gui
-      engine.register("net/minecraft/client/gui/Gui", cn -> {
+      engine.register("net/minecraft/client/gui/Hud", cn -> {
          boolean mod = false;
-         MethodNode eff = AsmUtils.findMethod(cn, "renderEffects", "(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V");
+         MethodNode eff = AsmUtils.findMethod(cn, "extractEffects", CTX_ONLY);
          if (eff != null) {
-            InsnList head = new InsnList();
-            LabelNode cont = new LabelNode();
-            head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "shouldCancelEffects", "()Z", false));
-            head.add(new JumpInsnNode(IFEQ, cont));
-            head.add(new InsnNode(RETURN));
-            head.add(cont);
-            AsmUtils.injectHead(eff, head);
+            cancelIf(eff, new InsnList(), "shouldCancelEffects", "()Z");
             mod = true;
          }
-         MethodNode hb = AsmUtils.findMethod(cn, "renderItemHotbar", "(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V");
+         MethodNode hb = AsmUtils.findMethod(cn, "extractItemHotbar", CTX_ONLY);
          if (hb != null) {
-            InsnList head = new InsnList();
-            LabelNode cont = new LabelNode();
-            head.add(new VarInsnNode(ALOAD, 0));
-            head.add(new VarInsnNode(ALOAD, 1));
-            head.add(new VarInsnNode(ALOAD, 2));
-            head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onRenderHotbarHead", "(Lnet/minecraft/client/gui/Gui;Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)Z", false));
-            head.add(new JumpInsnNode(IFEQ, cont));
-            head.add(new InsnNode(RETURN));
-            head.add(cont);
-            AsmUtils.injectHead(hb, head);
+            InsnList args = new InsnList();
+            args.add(new VarInsnNode(ALOAD, 0));
+            args.add(new VarInsnNode(ALOAD, 1));
+            cancelIf(hb, args, "onRenderHotbarHead", "(Lnet/minecraft/client/gui/Hud;Lnet/minecraft/client/gui/GuiGraphicsExtractor;)Z");
             mod = true;
          }
-         MethodNode hp = AsmUtils.findMethod(cn, "renderPlayerHealth", "(Lnet/minecraft/client/gui/GuiGraphics;)V");
-         if (hp != null) {
-            AsmUtils.delegateWholeMethod(hp, HOOKS, "renderPlayerHealth", "(Lnet/minecraft/client/gui/Gui;Lnet/minecraft/client/gui/GuiGraphics;)V");
-            mod = true;
+         for (String name : new String[]{"extractPlayerHealth", "extractVehicleHealth"}) {
+            MethodNode m = AsmUtils.findMethod(cn, name, CTX_ONLY);
+            if (m != null) {
+               AsmUtils.injectBeforeReturns(m, () -> withContext(1, "restoreStatusBars"));
+               AsmUtils.injectHead(m, withContext(1, "raiseStatusBars"));
+               mod = true;
+            }
          }
-         MethodNode sb = AsmUtils.findMethod(cn, "displayScoreboardSidebar", "(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/world/scores/Objective;)V");
+         MethodNode sb = AsmUtils.findMethod(cn, "displayScoreboardSidebar", "(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/world/scores/Objective;)V");
          if (sb != null) {
-            InsnList head = new InsnList();
-            LabelNode cont = new LabelNode();
-            head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "shouldCancelScoreboardSidebar", "()Z", false));
-            head.add(new JumpInsnNode(IFEQ, cont));
-            head.add(new InsnNode(RETURN));
-            head.add(cont);
-            AsmUtils.injectHead(sb, head);
+            cancelIf(sb, new InsnList(), "shouldCancelScoreboardSidebar", "()Z");
             mod = true;
          }
-         MethodNode ctxBg = AsmUtils.findMethod(cn, "renderContextualInfoBarBackground", "(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V");
-         if (ctxBg != null) {
-            InsnList head = new InsnList();
-            LabelNode cont = new LabelNode();
-            head.add(new VarInsnNode(ALOAD, 0));
-            head.add(new VarInsnNode(ALOAD, 1));
-            head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onRenderContextualInfoBarBg", "(Lnet/minecraft/client/gui/Gui;Lnet/minecraft/client/gui/GuiGraphics;)Z", false));
-            head.add(new JumpInsnNode(IFEQ, cont));
-            head.add(new InsnNode(RETURN));
-            head.add(cont);
-            AsmUtils.injectHead(ctxBg, head);
-            mod = true;
-         }
-         MethodNode ctxBar = AsmUtils.findMethod(cn, "renderContextualInfoBar", "(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V");
-         if (ctxBar != null) {
-            InsnList head = new InsnList();
-            LabelNode cont = new LabelNode();
-            head.add(new VarInsnNode(ALOAD, 0));
-            head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "shouldCancelContextualBar", "(Lnet/minecraft/client/gui/Gui;)Z", false));
-            head.add(new JumpInsnNode(IFEQ, cont));
-            head.add(new InsnNode(RETURN));
-            head.add(cont);
-            AsmUtils.injectHead(ctxBar, head);
-            mod = true;
-         }
-         MethodNode expLvl = AsmUtils.findMethod(cn, "renderExperienceLevel", "(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V");
-         if (expLvl != null) {
-            InsnList head = new InsnList();
-            LabelNode cont = new LabelNode();
-            head.add(new VarInsnNode(ALOAD, 0));
-            head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "shouldCancelExperienceLevel", "(Lnet/minecraft/client/gui/Gui;)Z", false));
-            head.add(new JumpInsnNode(IFEQ, cont));
-            head.add(new InsnNode(RETURN));
-            head.add(cont);
-            AsmUtils.injectHead(expLvl, head);
+         MethodNode deco = AsmUtils.findMethod(cn, "extractHotbarAndDecorations", CTX_ONLY);
+         if (deco != null) {
+            String bar = "net/minecraft/client/gui/contextualbar/ContextualBar";
+            String barHook = "(Lnet/minecraft/client/gui/contextualbar/ContextualBar;Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V";
+            AsmUtils.redirectInvoke(deco, bar, "extractBackground", CTX_ONLY, -1, HOOKS, "contextualBarBackground", barHook);
+            AsmUtils.redirectInvoke(deco, bar, "extractRenderState", CTX_ONLY, -1, HOOKS, "contextualBarState", barHook);
+            String level = "(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;I)V";
+            AsmUtils.redirectInvoke(deco, bar, "extractExperienceLevel", level, -1, HOOKS, "experienceLevel", level);
             mod = true;
          }
          return mod;
       });
 
-      // 2. ChatComponent
-      engine.register("net/minecraft/client/gui/components/ChatComponent", cn -> {
-         MethodNode r = AsmUtils.findMethod(cn, "render", "(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/gui/Font;IIIZZ)V");
-         if (r == null) return false;
+      engine.register("net/minecraft/client/gui/Gui", cn -> {
+         MethodNode ex = AsmUtils.findMethod(cn, "extractRenderState", "(Lnet/minecraft/client/DeltaTracker;ZZ)V");
+         if (ex == null) return false;
+         int local = extractorLocal(ex);
+         if (local < 0) {
+            AsmUtils.MISSES.add("in extractRenderState: GuiGraphicsExtractor local");
+            return false;
+         }
+         java.util.function.Supplier<InsnList> beforeScreen = () -> {
+            InsnList il = new InsnList();
+            il.add(new InsnNode(DUP));
+            il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "beforeScreenExtraction", CTX_ONLY, false));
+            return il;
+         };
+         AsmUtils.injectBeforeInvoke(ex, "net/minecraft/client/gui/screens/Overlay", "extractRenderState", CTX_ONLY, -1, beforeScreen);
+         AsmUtils.injectBeforeInvoke(ex, "net/minecraft/client/gui/screens/Screen", "extractRenderStateWithTooltipAndSubtitles", CTX_ONLY, -1, beforeScreen);
+         AsmUtils.injectBeforeReturns(ex, () -> withContext(local, "afterGuiExtraction"));
          InsnList head = new InsnList();
-         LabelNode cont = new LabelNode();
-         head.add(new VarInsnNode(ALOAD, 1));
-         head.add(new VarInsnNode(ILOAD, 3));
-         head.add(new VarInsnNode(ILOAD, 4));
-         head.add(new VarInsnNode(ILOAD, 5));
-         head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onChatRenderHead", "(Lnet/minecraft/client/gui/GuiGraphics;III)Z", false));
-         head.add(new JumpInsnNode(IFEQ, cont));
-         head.add(new InsnNode(RETURN));
-         head.add(cont);
-         AsmUtils.injectHead(r, head);
+         head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onGuiExtractionHead", "()V", false));
+         AsmUtils.injectHead(ex, head);
          return true;
       });
 
-      // 3. PlayerTabOverlay
+      engine.register("net/minecraft/client/gui/components/ChatComponent", cn -> {
+         MethodNode r = AsmUtils.findMethod(cn, "extractRenderState",
+            "(Lnet/minecraft/client/gui/GuiGraphicsExtractor;Lnet/minecraft/client/gui/Font;ILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;Z)V");
+         if (r == null) return false;
+         InsnList args = new InsnList();
+         args.add(new VarInsnNode(ALOAD, 1));
+         args.add(new VarInsnNode(ILOAD, 3));
+         cancelIf(r, args, "onChatRenderHead", "(Lnet/minecraft/client/gui/GuiGraphicsExtractor;I)Z");
+         return true;
+      });
+
       engine.register("net/minecraft/client/gui/components/PlayerTabOverlay", cn -> {
-         MethodNode r = AsmUtils.findMethod(cn, "render", "(Lnet/minecraft/client/gui/GuiGraphics;ILnet/minecraft/world/scores/Scoreboard;Lnet/minecraft/world/scores/Objective;)V");
+         MethodNode r = AsmUtils.findMethod(cn, "extractContents", "(Lnet/minecraft/client/gui/GuiGraphicsExtractor;ILnet/minecraft/world/scores/Scoreboard;Lnet/minecraft/world/scores/Objective;)V");
          if (r == null) return false;
          return AsmUtils.redirectInvoke(r, "net/minecraft/client/gui/components/PlayerTabOverlay", "getNameForDisplay",
             "(Lnet/minecraft/client/multiplayer/PlayerInfo;)Lnet/minecraft/network/chat/Component;", -1,
@@ -128,35 +102,23 @@ public final class GuiPatches implements Opcodes {
             "(Lnet/minecraft/client/gui/components/PlayerTabOverlay;Lnet/minecraft/client/multiplayer/PlayerInfo;)Lnet/minecraft/network/chat/Component;") > 0;
       });
 
-      // 4. Screen
       engine.register("net/minecraft/client/gui/screens/Screen", cn -> {
          boolean mod = false;
-         MethodNode rwts = AsmUtils.findMethod(cn, "renderWithTooltipAndSubtitles", "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V");
+         MethodNode rwts = AsmUtils.findMethod(cn, "extractRenderStateWithTooltipAndSubtitles", CTX_ONLY);
          if (rwts != null) {
-            AsmUtils.injectBeforeReturns(rwts, () -> {
-               InsnList il = new InsnList();
-               il.add(new VarInsnNode(ALOAD, 1));
-               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onScreenRenderTail", "(Lnet/minecraft/client/gui/GuiGraphics;)V", false));
-               return il;
-            });
+            AsmUtils.injectBeforeReturns(rwts, () -> withContext(1, "onScreenRenderTail"));
             mod = true;
          }
          MethodNode click = AsmUtils.findMethod(cn, "defaultHandleGameClickEvent", "(Lnet/minecraft/network/chat/ClickEvent;Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/gui/screens/Screen;)V");
          if (click != null) {
-            InsnList head = new InsnList();
-            LabelNode cont = new LabelNode();
-            head.add(new VarInsnNode(ALOAD, 0));
-            head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onHandleTextClickHead", "(Lnet/minecraft/network/chat/ClickEvent;)Z", false));
-            head.add(new JumpInsnNode(IFEQ, cont));
-            head.add(new InsnNode(RETURN));
-            head.add(cont);
-            AsmUtils.injectHead(click, head);
+            InsnList args = new InsnList();
+            args.add(new VarInsnNode(ALOAD, 0));
+            cancelIf(click, args, "onHandleTextClickHead", "(Lnet/minecraft/network/chat/ClickEvent;)Z");
             mod = true;
          }
          return mod;
       });
 
-      // 5. ServerReconfigScreen
       engine.register("net/minecraft/client/gui/screens/multiplayer/ServerReconfigScreen", cn -> {
          boolean mod = false;
          for (String name : new String[]{"tick", "init"}) {
@@ -174,23 +136,23 @@ public final class GuiPatches implements Opcodes {
          return mod;
       });
 
-      // 6. ContainerScreen
-      engine.register("net/minecraft/client/gui/screens/inventory/ContainerScreen", cn -> {
-         MethodNode r = AsmUtils.findMethod(cn, "render", "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V");
+      engine.register("net/minecraft/client/gui/screens/inventory/AbstractContainerScreen", cn -> {
+         MethodNode r = AsmUtils.findMethod(cn, "extractRenderState", CTX_ONLY);
          if (r == null) return false;
-         InsnList head = new InsnList();
-         LabelNode cont = new LabelNode();
-         head.add(new VarInsnNode(ALOAD, 0));
-         head.add(new VarInsnNode(ALOAD, 1));
-         head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onContainerRenderHead", "(Lnet/minecraft/client/gui/screens/inventory/ContainerScreen;Lnet/minecraft/client/gui/GuiGraphics;)Z", false));
-         head.add(new JumpInsnNode(IFEQ, cont));
-         head.add(new InsnNode(RETURN));
-         head.add(cont);
-         AsmUtils.injectHead(r, head);
+         InsnList args = new InsnList();
+         args.add(new VarInsnNode(ALOAD, 0));
+         args.add(new VarInsnNode(ALOAD, 1));
+         cancelIf(r, args, "onContainerRenderHead", "(Lnet/minecraft/client/gui/screens/inventory/AbstractContainerScreen;Lnet/minecraft/client/gui/GuiGraphicsExtractor;)Z");
          return true;
       });
 
-      // 7. CommandSuggestions
+      engine.register("net/minecraft/client/gui/screens/inventory/ContainerScreen", cn -> {
+         MethodNode bg = AsmUtils.findMethod(cn, "extractBackground", CTX_ONLY);
+         if (bg == null) return false;
+         cancelIf(bg, new InsnList(), "isSilentStealing", "()Z");
+         return true;
+      });
+
       engine.register("net/minecraft/client/gui/components/CommandSuggestions", cn -> {
          MethodNode m = AsmUtils.findMethod(cn, "updateCommandInfo", "()V");
          if (m == null) return false;
@@ -210,9 +172,8 @@ public final class GuiPatches implements Opcodes {
          }) > 0;
       });
 
-      // 8. GuiMessage$Line
-      engine.register("net/minecraft/client/GuiMessage$Line", cn -> {
-         MethodNode init = AsmUtils.findMethod(cn, "<init>", "(ILnet/minecraft/util/FormattedCharSequence;Lnet/minecraft/client/GuiMessageTag;Z)V");
+      engine.register("net/minecraft/client/multiplayer/chat/GuiMessage$Line", cn -> {
+         MethodNode init = AsmUtils.findMethod(cn, "<init>", "(Lnet/minecraft/client/multiplayer/chat/GuiMessage;Lnet/minecraft/util/FormattedCharSequence;Z)V");
          if (init == null) return false;
          InsnList head = new InsnList();
          head.add(new VarInsnNode(ALOAD, 2));
@@ -222,85 +183,82 @@ public final class GuiPatches implements Opcodes {
          return true;
       });
 
-      // 9. EditBox
       engine.register("net/minecraft/client/gui/components/EditBox", cn -> {
          boolean mod = false;
          MethodNode foc = AsmUtils.findMethod(cn, "setFocused", "(Z)V");
          if (foc != null) {
-            AsmUtils.injectBeforeReturns(foc, () -> {
-               InsnList il = new InsnList();
-               il.add(new VarInsnNode(ALOAD, 0));
-               il.add(new VarInsnNode(ILOAD, 1));
-               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onEditBoxFocus", "(Lnet/minecraft/client/gui/components/EditBox;Z)V", false));
-               return il;
-            });
+            AsmUtils.injectBeforeReturns(foc, () -> widgetFlag("onEditBoxFocus", "Lnet/minecraft/client/gui/components/EditBox;"));
             mod = true;
          }
          MethodNode ed = AsmUtils.findMethod(cn, "setEditable", "(Z)V");
          if (ed != null) {
-            AsmUtils.injectBeforeReturns(ed, () -> {
-               InsnList il = new InsnList();
-               il.add(new VarInsnNode(ALOAD, 0));
-               il.add(new VarInsnNode(ILOAD, 1));
-               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onEditBoxEditable", "(Lnet/minecraft/client/gui/components/EditBox;Z)V", false));
-               return il;
-            });
+            AsmUtils.injectBeforeReturns(ed, () -> widgetFlag("onEditBoxEditable", "Lnet/minecraft/client/gui/components/EditBox;"));
             mod = true;
          }
-         MethodNode rw = AsmUtils.findMethod(cn, "renderWidget", "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V");
+         MethodNode rw = AsmUtils.findMethod(cn, "extractWidgetRenderState", CTX_ONLY);
          if (rw != null) {
-            AsmUtils.injectBeforeReturns(rw, () -> {
-               InsnList il = new InsnList();
-               il.add(new VarInsnNode(ALOAD, 0));
-               il.add(new VarInsnNode(ALOAD, 1));
-               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onEditBoxRenderTail", "(Lnet/minecraft/client/gui/components/EditBox;Lnet/minecraft/client/gui/GuiGraphics;)V", false));
-               return il;
-            });
+            AsmUtils.injectBeforeReturns(rw, () -> widgetRender("onEditBoxRenderTail", "Lnet/minecraft/client/gui/components/EditBox;"));
             mod = true;
          }
          return mod;
       });
 
-      // 11. MultiLineEditBox
       engine.register("net/minecraft/client/gui/components/MultiLineEditBox", cn -> {
          boolean mod = false;
          MethodNode foc = AsmUtils.findMethod(cn, "setFocused", "(Z)V");
          if (foc != null) {
-            AsmUtils.injectBeforeReturns(foc, () -> {
-               InsnList il = new InsnList();
-               il.add(new VarInsnNode(ALOAD, 0));
-               il.add(new VarInsnNode(ILOAD, 1));
-               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onMultiLineEditBoxFocus", "(Lnet/minecraft/client/gui/components/MultiLineEditBox;Z)V", false));
-               return il;
-            });
+            AsmUtils.injectBeforeReturns(foc, () -> widgetFlag("onMultiLineEditBoxFocus", "Lnet/minecraft/client/gui/components/MultiLineEditBox;"));
             mod = true;
          }
-         MethodNode rc = AsmUtils.findMethod(cn, "renderContents", "(Lnet/minecraft/client/gui/GuiGraphics;IIF)V");
+         MethodNode rc = AsmUtils.findMethod(cn, "extractContents", CTX_ONLY);
          if (rc != null) {
-            AsmUtils.injectBeforeReturns(rc, () -> {
-               InsnList il = new InsnList();
-               il.add(new VarInsnNode(ALOAD, 0));
-               il.add(new VarInsnNode(ALOAD, 1));
-               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onMultiLineEditBoxRenderTail", "(Lnet/minecraft/client/gui/components/MultiLineEditBox;Lnet/minecraft/client/gui/GuiGraphics;)V", false));
-               return il;
-            });
+            AsmUtils.injectBeforeReturns(rc, () -> widgetRender("onMultiLineEditBoxRenderTail", "Lnet/minecraft/client/gui/components/MultiLineEditBox;"));
             mod = true;
          }
          return mod;
       });
+   }
 
-      // 12. AbstractSignEditScreen
-      engine.register("net/minecraft/client/gui/screens/inventory/AbstractSignEditScreen", cn -> {
-         MethodNode rst = AsmUtils.findMethod(cn, "renderSignText", "(Lnet/minecraft/client/gui/GuiGraphics;)V");
-         if (rst == null) return false;
-         AsmUtils.injectBeforeReturns(rst, () -> {
-            InsnList il = new InsnList();
-            il.add(new VarInsnNode(ALOAD, 0));
-            il.add(new VarInsnNode(ALOAD, 1));
-            il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onSignEditRenderTail", "(Lnet/minecraft/client/gui/screens/inventory/AbstractSignEditScreen;Lnet/minecraft/client/gui/GuiGraphics;)V", false));
-            return il;
-         });
-         return true;
-      });
+   private static void cancelIf(MethodNode method, InsnList args, String hook, String desc) {
+      LabelNode cont = new LabelNode();
+      args.add(new MethodInsnNode(INVOKESTATIC, HOOKS, hook, desc, false));
+      args.add(new JumpInsnNode(IFEQ, cont));
+      args.add(new InsnNode(RETURN));
+      args.add(cont);
+      AsmUtils.injectHead(method, args);
+   }
+
+   private static InsnList withContext(int local, String hook) {
+      InsnList il = new InsnList();
+      il.add(new VarInsnNode(ALOAD, local));
+      il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, hook, CTX_ONLY, false));
+      return il;
+   }
+
+   private static InsnList widgetFlag(String hook, String widget) {
+      InsnList il = new InsnList();
+      il.add(new VarInsnNode(ALOAD, 0));
+      il.add(new VarInsnNode(ILOAD, 1));
+      il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, hook, "(" + widget + "Z)V", false));
+      return il;
+   }
+
+   private static InsnList widgetRender(String hook, String widget) {
+      InsnList il = new InsnList();
+      il.add(new VarInsnNode(ALOAD, 0));
+      il.add(new VarInsnNode(ALOAD, 1));
+      il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, hook, "(" + widget + "Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", false));
+      return il;
+   }
+
+   private static int extractorLocal(MethodNode method) {
+      for (AbstractInsnNode insn : method.instructions) {
+         if (insn instanceof MethodInsnNode call && call.name.equals("<init>")
+            && call.owner.equals("net/minecraft/client/gui/GuiGraphicsExtractor")
+            && call.getNext() instanceof VarInsnNode store && store.getOpcode() == ASTORE) {
+            return store.var;
+         }
+      }
+      return -1;
    }
 }

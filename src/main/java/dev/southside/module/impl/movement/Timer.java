@@ -1,5 +1,6 @@
 package dev.southside.module.impl.movement;
 
+import dev.southside.utils.player.MouseState;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -10,7 +11,6 @@ import dev.southside.module.values.BooleanValue;
 import dev.southside.render.ProgressBarOverlay;
 import dev.southside.utils.TimerSpeedManager;
 import dev.southside.utils.NumberValue;
-import org.lwjgl.glfw.GLFW;
 
 public class Timer extends Module {
    public final NumberValue timerSpeed = new NumberValue("Timer Speed", 1.6F, 1.0F, 5.0F, 0.1F);
@@ -54,7 +54,7 @@ public class Timer extends Module {
                || Module.mc.options.keyLeft.isDown()
                || Module.mc.options.keyRight.isDown();
             boolean isOnGround = Module.mc.player.onGround();
-            if (GLFW.glfwGetMouseButton(Module.mc.getWindow().handle(), 3) == 1 && this.balance > 0.1F) {
+            if (MouseState.isDown(3) && this.balance > 0.1F) {
                float f = ((Number)this.timerSpeed.getValue()).floatValue();
                if (this.balance >= f - 1.0F) {
                   TimerSpeedManager.setTimerSpeed(f);

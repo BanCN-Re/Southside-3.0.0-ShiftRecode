@@ -28,17 +28,6 @@ import javax.swing.ListSelectionModel;
 import javax.swing.SwingUtilities;
 import javax.swing.SwingWorker;
 
-/**
- * Pure-Java GUI + CLI launcher using the standard JDK 21 Attach API (jdk.attach)
- * to hot-attach Southside into a running Minecraft 1.21.11 NeoForge JVM.
- *
- * Modes:
- *   1. Double-click / GUI:  Southside-Launcher.exe  OR  java -jar Southside-Launcher.jar [--gui]
- *   2. CLI list JVMs:       java -jar Southside-Launcher.jar --list
- *   3. CLI attach by PID:   java -jar Southside-Launcher.jar --pid <PID>
- *   4. CLI auto-attach:     java -jar Southside-Launcher.jar --auto
- *   5. Startup -javaagent:  java -javaagent:Southside-Launcher.jar ...
- */
 public final class AttachLauncher {
    private AttachLauncher() {
    }
@@ -107,7 +96,7 @@ public final class AttachLauncher {
 
       if (targetPid == null) {
          if (mcCandidates.isEmpty()) {
-            System.err.println("[Southside-Attach] No running Minecraft NeoForge JVM found. Use --list or --pid <pid>.");
+            System.err.println("[Southside-Attach] No running Minecraft Fabric JVM found. Use --list or --pid <pid>.");
             System.exit(1);
          }
          if (mcCandidates.size() > 1) {
@@ -140,7 +129,7 @@ public final class AttachLauncher {
       Color fg = new Color(235, 238, 245);
       Color muted = new Color(152, 160, 178);
 
-      JFrame frame = new JFrame("Southside 3.0.0 — MC 1.21.11 NeoForge 热附加加载器");
+      JFrame frame = new JFrame("Southside 3.0.0 — MC 26.4 Fabric 热附加加载器");
       frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
       frame.setSize(700, 460);
       frame.setMinimumSize(new Dimension(560, 380));
@@ -152,10 +141,10 @@ public final class AttachLauncher {
 
       JPanel header = new JPanel(new BorderLayout(4, 4));
       header.setBackground(bg);
-      JLabel title = new JLabel("Southside 3.0.0 — 0-Mixin 热附加加载器");
+      JLabel title = new JLabel("Southside 3.0.0 — 热注入启动器");
       title.setForeground(fg);
       title.setFont(new Font("Microsoft YaHei UI", Font.BOLD, 17));
-      JLabel subtitle = new JLabel("选择运行中的纯净 Minecraft 1.21.11 NeoForge 进程（双击条目或点击右下角按钮立即热附加）");
+      JLabel subtitle = new JLabel("选择运行中的 Minecraft 26.4 Fabric 进程（OpenGL）（双击条目或点击右下角按钮立即热附加）");
       subtitle.setForeground(muted);
       subtitle.setFont(new Font("Microsoft YaHei UI", Font.PLAIN, 12));
       header.add(title, BorderLayout.NORTH);
@@ -220,7 +209,7 @@ public final class AttachLauncher {
             vmList.setSelectedIndex(firstMcIdx);
             logArea.append("[就绪] 检测到 Minecraft 进程 PID " + listModel.get(firstMcIdx).pid + "\n");
          } else {
-            logArea.append("[提示] 当前发现 " + listModel.size() + " 个 Java 进程；请先启动 MC 1.21.11 NeoForge 后点击“刷新进程”。\n");
+            logArea.append("[提示] 当前发现 " + listModel.size() + " 个 Java 进程；请先启动 MC 26.4 Fabric（图形 API 选 OpenGL）后点击“刷新进程”。\n");
          }
          logArea.setCaretPosition(logArea.getDocument().getLength());
       };
@@ -334,15 +323,14 @@ public final class AttachLauncher {
 
    private static boolean isMinecraftVm(String displayName) {
       if (displayName == null) return false;
-      return displayName.contains("net.neoforged.fml.startup.Client")
+      return displayName.contains("KnotClient")
          || displayName.contains("net.minecraft.client.main.Main")
-         || displayName.contains("cpw.mods.bootstraplauncher")
          || displayName.contains("DevLaunch")
-         || displayName.contains("fml.mcVersion");
+         || displayName.contains("fabric-loader");
    }
 
    private static void printUsage() {
-      System.out.println("Southside 3.0.0 (0-Mixin / 0-AT) Hot-Attach Launcher");
+      System.out.println("Southside 3.0.0 Hot-Attach Launcher");
       System.out.println("  GUI mode:      Southside-Launcher.exe  OR  java -jar Southside-Launcher.jar [--gui]");
       System.out.println("  CLI attach:    java -jar Southside-Launcher.jar [--list | --auto | --pid <PID>]");
       System.out.println("  Startup mode:  java -javaagent:Southside-Launcher.jar ...");

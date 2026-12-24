@@ -1,5 +1,6 @@
 package dev.southside.patch;
 
+import dev.southside.asm.AsmUtils;
 import dev.southside.asm.PatchEngine;
 import dev.southside.asm.PatchRegistry;
 import java.lang.instrument.ClassFileTransformer;
@@ -9,369 +10,195 @@ import java.lang.reflect.Method;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.ProtectionDomain;
-import java.util.LinkedHashMap;
-import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Dual-mode Java Agent entry point (0-Mixin, 0-AccessTransformer):
- *  - premain:   -javaagent:Southside-Launcher.jar (transforms classes at load time)
- *  - agentmain: invoked via JDK Attach API (com.sun.tools.attach.VirtualMachine.loadAgent)
- *               to hot-attach into an already-running Minecraft 1.21.11 NeoForge client.
+ * Java agent entry point for running without the mod in {@code mods/}:
+ *  - premain:   -javaagent:Southside-Launcher.jar (patches classes as they load)
+ *  - agentmain: JDK Attach API, into an already running Minecraft 26.4 Fabric client.
+ *
+ * The agent itself runs on the system class loader and only touches ASM and the patch engine. The
+ * client is added to Fabric's Knot class path, so the game loads it as it would a mod. The two sides
+ * share nothing but system properties.
  */
 public final class PatchAgent {
-   private static volatile Instrumentation instrumentation;
-   private static volatile Path agentJarPath;
-   private static volatile PayloadClassLoader payloadLoader;
-   private static volatile boolean premainMode = false;
-   private static final AtomicBoolean transformerInstalled = new AtomicBoolean(false);
-   private static final AtomicBoolean agentMainRan = new AtomicBoolean(false);
-   private static final Set<Module> bridgedModules = ConcurrentHashMap.newKeySet();
-   private static final Object BRIDGE_LOCK = new Object();
+   /** "fabric" when loaded as a mod, "agent" for -javaagent, "attach" for hot attach. */
+   public static final String MODE_PROPERTY = "southside.patcher.mode";
+   public static final String JAR_PROPERTY = "southside.agent.jar";
+
+   private static final String MINECRAFT = "net.minecraft.client.Minecraft";
+   private static final String LAUNCHER_BASE = "net.fabricmc.loader.impl.launch.FabricLauncherBase";
+   private static final AtomicBoolean TRANSFORMER_INSTALLED = new AtomicBoolean(false);
+   private static final AtomicBoolean ATTACHED = new AtomicBoolean(false);
+   private static final AtomicBoolean ON_CLASS_PATH = new AtomicBoolean(false);
+   private static volatile Path agentJar;
 
    private PatchAgent() {
    }
 
-   public static Instrumentation getInstrumentation() {
-      return instrumentation;
-   }
-
-   public static Path getAgentJarPath() {
-      return agentJarPath;
-   }
-
-   public static PayloadClassLoader getPayloadLoader() {
-      return payloadLoader;
-   }
-
-   public static boolean isPremainMode() {
-      return premainMode;
-   }
-
-   private static Path resolveJarPath(String args) {
-      if (args != null && !args.isBlank()) {
-         Path p = Path.of(args.trim());
-         if (Files.isRegularFile(p)) {
-            return p.toAbsolutePath();
-         }
-      }
-      try {
-         Path p = Path.of(PatchAgent.class.getProtectionDomain().getCodeSource().getLocation().toURI());
-         if (Files.isRegularFile(p)) {
-            return p.toAbsolutePath();
-         }
-      } catch (Throwable ignored) {
-      }
-      return null;
-   }
-
    public static void premain(String args, Instrumentation inst) {
-      instrumentation = inst;
-      premainMode = true;
-      System.setProperty("southside.patcher.mode", "agent");
-      agentJarPath = resolveJarPath(args);
-      openJdkModules(inst, PatchAgent.class.getModule());
-      System.out.println("[Southside-Agent] premain active, jar=" + agentJarPath);
-      installTransformerOnce(inst);
+      agentJar = resolveJar(args);
+      System.setProperty(MODE_PROPERTY, "agent");
+      log("premain, jar=" + agentJar);
+      installTransformer(inst);
    }
 
    public static void agentmain(String args, Instrumentation inst) {
-      if ("neoforge".equals(System.getProperty("southside.patcher.mode"))) {
-         System.out.println("[Southside-Agent] Southside is already loaded via mods/ (NeoForge ClassProcessor); skipping duplicate attach.");
+      String mode = System.getProperty(MODE_PROPERTY);
+      if (mode != null || !ATTACHED.compareAndSet(false, true)) {
+         log("Southside is already present in this JVM (" + mode + "); nothing to do");
          return;
       }
-      if (premainMode || !agentMainRan.compareAndSet(false, true)) {
-         System.out.println("[Southside-Agent] Southside agent is already attached to this JVM; ignoring duplicate attach.");
-         return;
-      }
-      instrumentation = inst;
-      System.setProperty("southside.patcher.mode", "agent");
-      if (agentJarPath == null) {
-         agentJarPath = resolveJarPath(args);
-      }
-      openJdkModules(inst, PatchAgent.class.getModule());
-      System.out.println("[Southside-Agent] agentmain attach active, jar=" + agentJarPath);
 
+      agentJar = resolveJar(args);
+      log("attach, jar=" + agentJar);
       try {
-         Class<?> mcClass = findLoadedClass(inst, "net.minecraft.client.Minecraft");
-         if (mcClass == null) {
-            System.err.println("[Southside-Agent] net.minecraft.client.Minecraft is not loaded yet; installing load-time transformer");
-            installTransformerOnce(inst);
+         Class<?> minecraft = findLoadedClass(inst, MINECRAFT);
+         if (minecraft == null) {
+            System.setProperty(MODE_PROPERTY, "agent");
+            installTransformer(inst);
+            log("Minecraft is not loaded yet; patching as classes load");
             return;
          }
 
-         ClassLoader gameLoader = mcClass.getClassLoader();
-         System.out.println("[Southside-Agent] Found Minecraft on classloader: " + gameLoader);
-
-         PayloadClassLoader pcl = ensurePayloadBridgeInstalled(gameLoader);
-         if (pcl == null) {
-            throw new IllegalStateException("Failed to install PayloadClassLoader onto " + gameLoader);
-         }
-
-         ensureModuleReads(mcClass.getModule(), pcl.getUnnamedModule());
-         installTransformerOnce(inst);
+         ClassLoader game = minecraft.getClassLoader();
+         requireOpenGl(game);
+         addToGameClassPath(inst);
+         System.setProperty(MODE_PROPERTY, "attach");
+         installTransformer(inst);
          retransformLoadedTargets(inst);
 
-         Class<?> bootstrap = Class.forName("dev.southside.patch.DllBootstrap", true, pcl);
-         Method start = bootstrap.getMethod("start", String.class);
-         start.invoke(null, agentJarPath != null ? agentJarPath.toString() : "");
+         Class<?> bootstrap = Class.forName("dev.southside.patch.DllBootstrap", true, game);
+         bootstrap.getMethod("start", String.class).invoke(null, agentJar.toString());
       } catch (Throwable t) {
-         System.err.println("[Southside-Agent] agentmain failed: " + t);
+         // Lets a second attempt run, e.g. after switching the graphics API
+         ATTACHED.set(false);
+         System.clearProperty(MODE_PROPERTY);
+         System.err.println("[Southside-Agent] attach failed: " + t.getMessage());
          t.printStackTrace(System.err);
+         throw new IllegalStateException(t.getMessage(), t);
       }
    }
 
-   private static Class<?> findLoadedClass(Instrumentation inst, String binaryName) {
-      for (Class<?> cls : inst.getAllLoadedClasses()) {
-         if (cls != null && binaryName.equals(cls.getName())) {
-            return cls;
+   /** The client draws with raw OpenGL, and a running game cannot change its graphics backend. */
+   private static void requireOpenGl(ClassLoader game) throws ReflectiveOperationException {
+      Class<?> renderSystem = Class.forName("com.mojang.blaze3d.systems.RenderSystem", false, game);
+      Object device = renderSystem.getMethod("getDevice").invoke(null);
+      Field field = device.getClass().getDeclaredField("backend");
+      field.setAccessible(true);
+      String backend = field.get(device).getClass().getName();
+      if (!backend.startsWith("com.mojang.renderpearl.backend.opengl.")) {
+         throw new IllegalStateException("游戏当前不是 OpenGL 后端。请在 视频设置 中把图形 API 改为 OpenGL，重启游戏后再附加。 (backend: " + backend + ")");
+      }
+   }
+
+   private static void addToGameClassPath(Instrumentation inst) throws ReflectiveOperationException {
+      if (!ON_CLASS_PATH.compareAndSet(false, true)) {
+         return;
+      }
+      if (agentJar == null) {
+         throw new IllegalStateException("Cannot locate the agent jar");
+      }
+      Class<?> base = findLoadedClass(inst, LAUNCHER_BASE);
+      if (base == null) {
+         throw new IllegalStateException("This is not a Fabric client: " + LAUNCHER_BASE + " is not loaded");
+      }
+      Object launcher = base.getMethod("getLauncher").invoke(null);
+      Class<?> api = Class.forName("net.fabricmc.loader.impl.launch.FabricLauncher", false, base.getClassLoader());
+      Method add = api.getMethod("addToClassPath", Path.class, String[].class);
+      System.setProperty(JAR_PROPERTY, agentJar.toString());
+      add.invoke(launcher, agentJar, new String[0]);
+      log("added to the game class path");
+   }
+
+   private static Path resolveJar(String args) {
+      try {
+         Path path = args != null && !args.isBlank()
+            ? Path.of(args.trim())
+            : Path.of(PatchAgent.class.getProtectionDomain().getCodeSource().getLocation().toURI());
+         return Files.isRegularFile(path) ? path.toAbsolutePath() : null;
+      } catch (Exception e) {
+         return null;
+      }
+   }
+
+   private static Class<?> findLoadedClass(Instrumentation inst, String name) {
+      for (Class<?> type : inst.getAllLoadedClasses()) {
+         if (name.equals(type.getName())) {
+            return type;
          }
       }
       return null;
    }
 
-   public static PayloadClassLoader ensurePayloadBridgeInstalled(ClassLoader gameLoader) {
-      if (gameLoader == null) return null;
-      if (findFallbackField(gameLoader.getClass()) == null) {
-         return payloadLoader;
-      }
-      PayloadClassLoader existing = payloadLoader;
-      if (existing != null && existing.getGameLoader() == gameLoader) {
-         recheckFallbackIfNeeded(gameLoader, existing);
-         return existing;
-      }
-      synchronized (BRIDGE_LOCK) {
-         if (payloadLoader != null && payloadLoader.getGameLoader() == gameLoader) {
-            recheckFallbackIfNeeded(gameLoader, payloadLoader);
-            return payloadLoader;
-         }
-         Path jar = agentJarPath;
-         if (jar == null || !Files.isRegularFile(jar)) {
-            System.err.println("[Southside-Agent] Cannot create PayloadClassLoader: agentJarPath=" + jar);
-            return null;
-         }
-         try {
-            ClassLoader origFallback = readFallbackClassLoader(gameLoader);
-            PayloadClassLoader pcl = new PayloadClassLoader(jar, gameLoader, origFallback);
-            openJdkModules(instrumentation, pcl.getUnnamedModule());
-            openJdkModules(instrumentation, gameLoader.getUnnamedModule());
-            writeFallbackClassLoader(gameLoader, pcl);
-            payloadLoader = pcl;
-            System.out.println("[Southside-Agent] Bridged PayloadClassLoader ("
-               + pcl.getClassCount() + " classes, " + pcl.getResourceCount() + " resources) into " + gameLoader);
-            return pcl;
-         } catch (Throwable t) {
-            System.err.println("[Southside-Agent] Failed wiring PayloadClassLoader into " + gameLoader + ": " + t);
-            t.printStackTrace(System.err);
-            return null;
-         }
-      }
-   }
-
-   private static void recheckFallbackIfNeeded(ClassLoader gameLoader, PayloadClassLoader pcl) {
-      try {
-         ClassLoader cur = readFallbackClassLoader(gameLoader);
-         if (cur != null && cur != pcl) {
-            writeFallbackClassLoader(gameLoader, pcl);
-         }
-      } catch (Throwable ignored) {
-      }
-   }
-
-   private static Field findFallbackField(Class<?> cls) {
-      Class<?> cur = cls;
-      while (cur != null) {
-         try {
-            return cur.getDeclaredField("fallbackClassLoader");
-         } catch (NoSuchFieldException ignored) {
-            cur = cur.getSuperclass();
-         }
-      }
-      return null;
-   }
-
-   private static ClassLoader readFallbackClassLoader(ClassLoader gameLoader) {
-      try {
-         Field f = findFallbackField(gameLoader.getClass());
-         if (f == null) return ClassLoader.getSystemClassLoader();
-         openPackageToAgent(f.getDeclaringClass().getModule(), f.getDeclaringClass().getPackageName());
-         f.setAccessible(true);
-         return (ClassLoader) f.get(gameLoader);
-      } catch (Throwable ignored) {
-         return ClassLoader.getSystemClassLoader();
-      }
-   }
-
-   private static void writeFallbackClassLoader(ClassLoader gameLoader, PayloadClassLoader pcl) throws Exception {
-      Method setter = null;
-      Class<?> cur = gameLoader.getClass();
-      while (cur != null && setter == null) {
-         try {
-            setter = cur.getDeclaredMethod("setFallbackClassLoader", ClassLoader.class);
-         } catch (NoSuchMethodException ignored) {
-            cur = cur.getSuperclass();
-         }
-      }
-      if (setter != null) {
-         openPackageToAgent(setter.getDeclaringClass().getModule(), setter.getDeclaringClass().getPackageName());
-         setter.setAccessible(true);
-         setter.invoke(gameLoader, pcl);
-         return;
-      }
-      Field f = findFallbackField(gameLoader.getClass());
-      if (f != null) {
-         openPackageToAgent(f.getDeclaringClass().getModule(), f.getDeclaringClass().getPackageName());
-         f.setAccessible(true);
-         f.set(gameLoader, pcl);
-      }
-   }
-
-   private static void openPackageToAgent(Module ownerMod, String pkg) {
-      Instrumentation inst = instrumentation;
-      if (inst == null || ownerMod == null || !ownerMod.isNamed() || pkg == null) return;
-      try {
-         Module self = PatchAgent.class.getModule();
-         inst.redefineModule(
-            ownerMod,
-            Set.of(),
-            Map.of(pkg, Set.of(self)),
-            Map.of(pkg, Set.of(self)),
-            Set.of(),
-            Map.of()
-         );
-      } catch (Throwable ignored) {
-      }
-   }
-
-   public static void ensureModuleReads(Module targetModule, Module payloadUnnamed) {
-      Instrumentation inst = instrumentation;
-      if (inst == null || targetModule == null || !targetModule.isNamed() || payloadUnnamed == null) {
-         return;
-      }
-      if (!bridgedModules.add(targetModule)) {
-         return;
-      }
-      try {
-         inst.redefineModule(
-            targetModule,
-            Set.of(payloadUnnamed),
-            Map.of(),
-            Map.of(),
-            Set.of(),
-            Map.of()
-         );
-      } catch (Throwable t) {
-         bridgedModules.remove(targetModule);
-         System.err.println("[Southside-Agent] redefineModule reads failed for " + targetModule.getName() + ": " + t);
-      }
-   }
-
-   public static void openJdkModules(Instrumentation inst, Module targetModule) {
-      if (inst == null || targetModule == null) return;
-      try {
-         Module javaBase = Object.class.getModule();
-         inst.redefineModule(
-            javaBase,
-            Set.of(),
-            Map.of("java.lang", Set.of(targetModule), "java.lang.invoke", Set.of(targetModule)),
-            Map.of("java.lang", Set.of(targetModule), "java.lang.invoke", Set.of(targetModule)),
-            Set.of(),
-            Map.of()
-         );
-      } catch (Throwable ignored) {
-      }
-   }
-
-   private static void installTransformerOnce(Instrumentation inst) {
-      if (transformerInstalled.compareAndSet(false, true)) {
+   private static void installTransformer(Instrumentation inst) {
+      if (TRANSFORMER_INSTALLED.compareAndSet(false, true)) {
          PatchEngine engine = PatchEngine.getInstance();
          PatchRegistry.registerAll(engine);
-         inst.addTransformer(new AgentTransformer(engine), true);
-         System.out.println("[Southside-PatchEngine] Installed transformer with " + engine.targetInternalNames().size() + " target classes");
+         inst.addTransformer(new AgentTransformer(engine, inst), true);
+         log("patching " + engine.targetInternalNames().size() + " classes");
       }
    }
 
-   private static int retransformLoadedTargets(Instrumentation inst) {
-      PatchEngine engine = PatchEngine.getInstance();
-      Set<String> targets = engine.targetInternalNames();
-      Map<String, Class<?>> loadedByInternal = new LinkedHashMap<>();
-      for (Class<?> cls : inst.getAllLoadedClasses()) {
-         if (cls == null || cls.isArray() || cls.isPrimitive()) continue;
-         String internal = cls.getName().replace('.', '/');
-         if (targets.contains(internal)) {
-            loadedByInternal.put(internal, cls);
+   private static void retransformLoadedTargets(Instrumentation inst) {
+      Set<String> targets = PatchEngine.getInstance().targetInternalNames();
+      List<Class<?>> loaded = new ArrayList<>();
+      for (Class<?> type : inst.getAllLoadedClasses()) {
+         if (!type.isArray() && targets.contains(type.getName().replace('.', '/')) && inst.isModifiableClass(type)) {
+            loaded.add(type);
          }
       }
 
-      PayloadClassLoader pcl = payloadLoader;
-      int ok = 0;
-      int fail = 0;
-      for (Map.Entry<String, Class<?>> entry : loadedByInternal.entrySet()) {
-         Class<?> cls = entry.getValue();
-         if (!inst.isModifiableClass(cls)) {
-            System.err.println("[Southside-PatchEngine] Target class not modifiable: " + cls.getName());
-            fail++;
-            continue;
-         }
-         if (pcl != null) {
-            ensureModuleReads(cls.getModule(), pcl.getUnnamedModule());
-         }
+      int failed = 0;
+      for (Class<?> type : loaded) {
          try {
-            inst.retransformClasses(cls);
-            ok++;
+            inst.retransformClasses(type);
          } catch (Throwable t) {
-            fail++;
-            System.err.println("[Southside-PatchEngine] Retransform failed for " + cls.getName() + ": " + t);
-            t.printStackTrace(System.err);
+            failed++;
+            System.err.println("[Southside-Agent] retransform failed for " + type.getName() + ": " + t);
          }
       }
-      System.out.println("[Southside-PatchEngine] Retransform complete: "
-         + ok + " ok, " + fail + " failed, " + (targets.size() - loadedByInternal.size()) + " deferred");
-      return ok;
+      log("retransformed " + (loaded.size() - failed) + " classes, " + failed + " failed, "
+         + (targets.size() - loaded.size()) + " not loaded yet");
+   }
+
+   private static void log(String message) {
+      System.out.println("[Southside-Agent] " + message);
    }
 
    private static final class AgentTransformer implements ClassFileTransformer {
       private final PatchEngine engine;
+      private final Instrumentation inst;
 
-      AgentTransformer(PatchEngine engine) {
+      AgentTransformer(PatchEngine engine, Instrumentation inst) {
          this.engine = engine;
+         this.inst = inst;
       }
 
       @Override
-      public byte[] transform(
-         Module module,
-         ClassLoader loader,
-         String className,
-         Class<?> classBeingRedefined,
-         ProtectionDomain protectionDomain,
-         byte[] classfileBuffer
-      ) {
-         if (className == null || classfileBuffer == null) return null;
-
-         if (loader != null && className.startsWith("net/minecraft/")) {
-            PayloadClassLoader pcl = ensurePayloadBridgeInstalled(loader);
-            if (pcl != null && module != null && module.isNamed()) {
-               ensureModuleReads(module, pcl.getUnnamedModule());
-            }
-         }
-
-         if (!this.engine.hasTarget(className)) {
+      public byte[] transform(ClassLoader loader, String name, Class<?> redefined, ProtectionDomain domain, byte[] bytes) {
+         if (name == null || !this.engine.hasTarget(name)) {
             return null;
          }
-
-         ClassLoader resolveLoader = loader;
-         if (resolveLoader == null && classBeingRedefined != null) {
-            resolveLoader = classBeingRedefined.getClassLoader();
-         }
-         if (classBeingRedefined != null) {
-            PayloadClassLoader pcl = payloadLoader;
-            if (pcl != null) {
-               ensureModuleReads(classBeingRedefined.getModule(), pcl.getUnnamedModule());
+         // With -javaagent, the first patched game class is the earliest point Knot surely exists
+         if ("agent".equals(System.getProperty(MODE_PROPERTY)) && name.startsWith("net/minecraft/") && !ON_CLASS_PATH.get()) {
+            try {
+               addToGameClassPath(this.inst);
+            } catch (ReflectiveOperationException e) {
+               System.err.println("[Southside-Agent] cannot reach the game class path: " + e);
+               return null;
             }
          }
-         return this.engine.transformBytes(resolveLoader, className, classfileBuffer);
+
+         synchronized (AsmUtils.MISSES) {
+            AsmUtils.MISSES.clear();
+            byte[] patched = this.engine.transformBytes(loader, name, bytes);
+            AsmUtils.MISSES.forEach(miss -> System.err.println("[Southside-Agent] patch point not found in " + name + ": " + miss));
+            return patched;
+         }
       }
    }
 }

@@ -122,7 +122,7 @@ public class TinyFDImpl implements TinyFD {
 
    @Override
    public boolean showMessageBox(String text, String text2, @NotNull String text3, String text4, boolean flag) {
-      return TinyFileDialogs.tinyfd_messageBox(text, text2, text3, text4, flag);
+      return TinyFileDialogs.tinyfd_messageBox(text, text2, text3, text4, flag ? 1 : 0) == 1;
    }
 
    @Override

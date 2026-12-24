@@ -51,6 +51,6 @@ public class ConfigCore {
       long l2 = 1890688126212972357L ^ l;
       byte b = -1;
       long l3 = l2;
-      Executors.newSingleThreadScheduledExecutor().scheduleAtFixedRate(ConfigCore::performAction, 0L, l3, TimeUnit.SECONDS);
+      Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("Southside-ConfigSave").factory()).scheduleAtFixedRate(ConfigCore::performAction, 0L, l3, TimeUnit.SECONDS);
    }
 }

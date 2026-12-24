@@ -1,5 +1,7 @@
 package dev.southside.module.impl.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
+import dev.southside.utils.math.Clamp;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ClientPlayerEntityEvent;
@@ -133,18 +135,18 @@ public class TabGUI extends Module {
 
    @EventTarget
    public void onKeyCodeEvent2(KeyPressEvent keyPressEvent) {
-      if (this.state != null && mc2.screen == null) {
+      if (this.state != null && mc2.gui.screen() == null) {
          switch (keyPressEvent.getKeyCode()) {
-            case 262:
+            case InputConstants.KEY_RIGHT:
                this.state.performAction();
                break;
-            case 263:
+            case InputConstants.KEY_LEFT:
                this.state.moduleListOpen = false;
                break;
-            case 264:
+            case InputConstants.KEY_DOWN:
                this.state.onKeyTyped(1);
                break;
-            case 265:
+            case InputConstants.KEY_UP:
                this.state.onKeyTyped(-1);
          }
       }
@@ -195,7 +197,7 @@ public class TabGUI extends Module {
       }
 
       public void onKeyTyped(int n) {
-         this.selectedModule = n == 0 ? 0 : Mth.clamp(this.selectedModule, 0, n - 1);
+         this.selectedModule = n == 0 ? 0 : Clamp.clamp(this.selectedModule, 0, n - 1);
       }
    }
 
@@ -278,11 +280,11 @@ public class TabGUI extends Module {
       }
 
       public void performAction(long l, float f) {
-         if (!(TabGUI.mc2.screen instanceof ChatScreen)) {
+         if (!(TabGUI.mc2.gui.screen() instanceof ChatScreen)) {
             this.performActionEx();
          }
 
-         float clamped = Mth.clamp(f, 0.0F, 1.0F);
+         float clamped = Clamp.clamp(f, 0.0F, 1.0F);
          NanoVGHelper.INSTANCE
             .drawGradientRect(
                l,
@@ -297,16 +299,16 @@ public class TabGUI extends Module {
       }
 
       private void performActionEx() {
-         com.mojang.blaze3d.pipeline.RenderTarget mainTarget = TabGUI.mc2.getMainRenderTarget();
+         com.mojang.blaze3d.pipeline.RenderTarget mainTarget = TabGUI.mc2.gameRenderer.mainRenderTarget();
          if (mainTarget == null) {
             return;
          }
          int framebufferWidth = mainTarget.width;
          int framebufferHeight = mainTarget.height;
-         int clamped = Mth.clamp(this.x, 0, framebufferWidth);
-         int clamped2 = Mth.clamp(this.y, 0, framebufferHeight);
-         int clamped3 = Mth.clamp(this.x + this.width, 0, framebufferWidth);
-         int clamped4 = Mth.clamp(this.y + this.height, 0, framebufferHeight);
+         int clamped = Clamp.clamp(this.x, 0, framebufferWidth);
+         int clamped2 = Clamp.clamp(this.y, 0, framebufferHeight);
+         int clamped3 = Clamp.clamp(this.x + this.width, 0, framebufferWidth);
+         int clamped4 = Clamp.clamp(this.y + this.height, 0, framebufferHeight);
          int n = clamped3 - clamped;
          int n2 = clamped4 - clamped2;
          if (n > 0 && n2 > 0) {

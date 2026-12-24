@@ -11,10 +11,9 @@ import dev.southside.utils.misc.TextRecord;
 import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2fStack;
 import org.joml.Vector2f;
@@ -75,7 +74,7 @@ public final class ImeOverlayManager {
          }
       }
 
-      if (this.screen != instance.screen) {
+      if (this.screen != instance.gui.screen()) {
          this.performActionImpl();
       } else if (!instance.isWindowActive()) {
          this.performActionDirect();
@@ -89,18 +88,18 @@ public final class ImeOverlayManager {
    }
 
    public void performActionAlt() {
-      if (this.screen != Minecraft.getInstance().screen) {
+      if (this.screen != Minecraft.getInstance().gui.screen()) {
          this.performActionImpl();
       }
    }
 
    public void performAction(IImeTextTarget iimetexttarget) {
       Minecraft instance = Minecraft.getInstance();
-      if (this.enabled && instance.screen != null && instance.isWindowActive()) {
-         if (this.owner != iimetexttarget || this.screen != instance.screen) {
+      if (this.enabled && instance.gui.screen() != null && instance.isWindowActive()) {
+         if (this.owner != iimetexttarget || this.screen != instance.gui.screen()) {
             this.performActionImpl();
             this.owner = iimetexttarget;
-            this.screen = instance.screen;
+            this.screen = instance.gui.screen();
             this.password = false;
             this.areaLeft = Integer.MIN_VALUE;
             this.backend.performActionEx();
@@ -145,15 +144,15 @@ public final class ImeOverlayManager {
    public void applyText(String text) {
       Minecraft instance = Minecraft.getInstance();
       IImeTextTarget owner2 = this.owner;
-      if (this.enabled && owner2 != null && this.screen == instance.screen && instance.isWindowActive() && !text.isEmpty()) {
+      if (this.enabled && owner2 != null && this.screen == instance.gui.screen() && instance.isWindowActive() && !text.isEmpty()) {
          this.committingText = true;
 
          try {
-            text.codePoints().takeWhile(n -> this.owner == owner2 && this.screen == instance.screen).forEach(n2 -> {
+            text.codePoints().takeWhile(n -> this.owner == owner2 && this.screen == instance.gui.screen()).forEach(n2 -> {
                if (this.screen instanceof OneConfigGui oneConfigGui) {
                   oneConfigGui.performActionEx(n2, 0);
                } else if (this.screen != null) {
-                  boolean flag = this.screen.charTyped(new CharacterEvent(n2, 0));
+                  boolean flag = this.screen.charTyped(new CharacterEvent(n2));
                   if (!flag) {
                      owner2.commitText(Character.toString(n2));
                   }
@@ -177,7 +176,7 @@ public final class ImeOverlayManager {
    }
 
    public boolean isKeyDown(int n) {
-      if (this.enabled && this.owner != null && n > 65535 && Character.isValidCodePoint(n) && this.screen == Minecraft.getInstance().screen) {
+      if (this.enabled && this.owner != null && n > 65535 && Character.isValidCodePoint(n) && this.screen == Minecraft.getInstance().gui.screen()) {
          this.applyText(Character.toString(n));
          return true;
       } else {
@@ -185,7 +184,7 @@ public final class ImeOverlayManager {
       }
    }
 
-   public void performAction(IImeTextTarget iimetexttarget, GuiGraphics context, float f, float f2, float f3, float f4) {
+   public void performAction(IImeTextTarget iimetexttarget, GuiGraphicsExtractor context, float f, float f2, float f3, float f4) {
       this.performAction(iimetexttarget);
       if (this.owner == iimetexttarget) {
          Vector2f vec = context.pose().transformPosition(new Vector2f(f, f2));
@@ -239,10 +238,10 @@ public final class ImeOverlayManager {
       }
    }
 
-   public void render(GuiGraphics context) {
+   public void render(GuiGraphicsExtractor context) {
       Minecraft instance = Minecraft.getInstance();
       TextRecord preedit2 = this.preedit;
-      if (this.enabled && preedit2 != null && this.owner != null && this.ownerFrame == this.frame && this.screen == instance.screen) {
+      if (this.enabled && preedit2 != null && this.owner != null && this.ownerFrame == this.frame && this.screen == instance.gui.screen()) {
          Font textRenderer = instance.font;
          String text = this.password ? "*".repeat(preedit2.getText().length()) : preedit2.getText();
          int n = Math.max(1, instance.getWindow().getGuiScaledWidth() - 10);
@@ -262,7 +261,7 @@ public final class ImeOverlayManager {
          int n5 = Math.max(0, width2 - n2 + 1);
          Matrix3x2fStack pose = context.pose();
          pose.pushMatrix();
-         context.blitSprite(RenderPipelines.GUI_TEXTURED, PREEDIT_ID, n3 - 5, n4 - 5, n2 + 10, b + 10);
+         context.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, PREEDIT_ID, n3 - 5, n4 - 5, n2 + 10, b + 10);
          context.enableScissor(n3, n4 - 1, n3 + n2 + 1, n4 + b + 2);
          if (preedit2.getSelectionEnd() > preedit2.getSelectionStart()) {
             int n6 = textRenderer.width(text.substring(0, preedit2.getSelectionStart())) - n5;
@@ -270,7 +269,7 @@ public final class ImeOverlayManager {
             context.fill(n3 + n6, n4 + b, n3 + n7, n4 + b + 1, -16777216);
          }
 
-         context.drawString(textRenderer, text, n3 - n5, n4, -16777216, false);
+         context.text(textRenderer, text, n3 - n5, n4, -16777216, false);
          if ((Util.getMillis() - this.preeditStartedAt) / 300L % 2L == 0L) {
             context.fill(n3 + width2 - n5, n4 - 1, n3 + width2 - n5 + 1, n4 + b, -16777216);
          }

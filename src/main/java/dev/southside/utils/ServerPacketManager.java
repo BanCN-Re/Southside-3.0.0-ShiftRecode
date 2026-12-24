@@ -24,7 +24,7 @@ public final class ServerPacketManager {
    }
 
    public static boolean shouldHandlePacket(Packet<?> packet) {
-      if (mc.screen instanceof ConnectScreen) {
+      if (mc.gui.screen() instanceof ConnectScreen) {
          clear();
          return false;
       }

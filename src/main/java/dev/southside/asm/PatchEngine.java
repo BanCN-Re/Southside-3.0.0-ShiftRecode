@@ -9,22 +9,11 @@ import java.util.Set;
 import org.objectweb.asm.ClassReader;
 import org.objectweb.asm.tree.ClassNode;
 
-/**
- * Pure method-body ASM 9 bytecode patch engine (zero Sponge Mixin, zero AccessTransformer).
- * Shared identically by:
- *   1. NeoForge ClassProcessorProvider (mods/Southside.jar)
- *   2. Java Agent ClassFileTransformer (-javaagent & JDK Attach hot-loading)
- */
 public final class PatchEngine {
    private static final PatchEngine INSTANCE = new PatchEngine();
 
    @FunctionalInterface
    public interface ClassPatcher {
-      /**
-       * Modifies method bodies in-place on the given ClassNode.
-       * Must NOT add/remove fields, methods, or interfaces.
-       * @return true if bytecode was modified.
-       */
       boolean patch(ClassNode cn);
    }
 
@@ -62,18 +51,16 @@ public final class PatchEngine {
          if (list == null || list.isEmpty()) return false;
          list = new ArrayList<>(list);
       }
-      boolean modified = false;
+      boolean[] modified = new boolean[1];
       for (ClassPatcher patcher : list) {
          try {
-            if (patcher.patch(cn)) {
-               modified = true;
-            }
+            AsmUtils.withClass(cn, () -> modified[0] |= patcher.patch(cn));
          } catch (Throwable t) {
             System.err.println("[Southside-PatchEngine] Patcher failed on " + internalName + ": " + t);
             t.printStackTrace(System.err);
          }
       }
-      return modified;
+      return modified[0];
    }
 
    public byte[] transformBytes(ClassLoader resolveLoader, String internalName, byte[] classfileBuffer) {

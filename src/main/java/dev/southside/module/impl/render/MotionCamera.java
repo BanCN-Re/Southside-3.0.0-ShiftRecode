@@ -1,5 +1,6 @@
 package dev.southside.module.impl.render;
 
+import dev.southside.utils.math.Clamp;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.utils.NumberValue;
@@ -35,12 +36,12 @@ public final class MotionCamera extends Module {
       }
 
       long now = System.nanoTime();
-      double d = this.lastEyePosition == null ? 0.016666666666666666 : Mth.clamp((now - this.lastFrame) * 1.0E-9, 0.0, 0.05);
+      double d = this.lastEyePosition == null ? 0.016666666666666666 : Clamp.clamp((now - this.lastFrame) * 1.0E-9, 0.0, 0.05);
       this.lastFrame = now;
       if (flag && this.lastEyePosition != null && !(this.lastEyePosition.distanceToSqr(vec) > 64.0)) {
          double dist = this.anchor.distanceToSqr(vec);
          if (dist > 4.0E-6) {
-            double clamped = Mth.clamp(((Number)this.followSpeed.getValue()).doubleValue(), 0.0, 1.0);
+            double clamped = Clamp.clamp(((Number)this.followSpeed.getValue()).doubleValue(), 0.0, 1.0);
             double d2 = clamped * clamped * clamped;
             double d3 = 0.18 + d2 * 14.0 + Math.min(Math.sqrt(dist), 6.0) * (0.35 + d2 * 4.5);
             this.anchor = this.anchor.lerp(vec, -Math.expm1(-d3 * d));
@@ -50,7 +51,7 @@ public final class MotionCamera extends Module {
       }
 
       this.lastEyePosition = vec;
-      float f = flag ? Mth.clamp(((Number)this.distance.getValue()).floatValue(), 1.0F, 8.0F) : 0.0F;
+      float f = flag ? Clamp.clamp(((Number)this.distance.getValue()).floatValue(), 1.0F, 8.0F) : 0.0F;
       this.currentDistance = Mth.lerp((float)(-Math.expm1(-5.0 * d)), this.currentDistance, f);
       if (Math.abs(this.currentDistance - f) < 0.001F) {
          this.currentDistance = f;

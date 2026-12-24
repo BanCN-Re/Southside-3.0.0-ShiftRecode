@@ -2,7 +2,6 @@ package dev.southside.utils;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
@@ -42,20 +41,18 @@ public interface IChatFeedback {
 
    private void applyText(String text, ChatFormatting formatting, Object[] objArray) {
       if (text != null && Minecraft.getInstance().gui != null) {
-         ChatComponent chatHud = Minecraft.getInstance().gui.getChat();
          MutableComponent text2 = Component.empty().append(IText.TEXT);
          MutableComponent text3 = Component.literal(String.format(text, objArray));
          if (formatting != null) {
             text3.setStyle(Style.EMPTY.withColor(formatting));
          }
 
-         chatHud.addMessage(text2.append(text3));
+         ClientChat.print(text2.append(text3));
       }
    }
 
    private void applyTextEx(String text, ChatFormatting formatting, Object[] objArray) {
       if (text != null && Minecraft.getInstance().gui != null) {
-         ChatComponent chatHud = Minecraft.getInstance().gui.getChat();
          MutableComponent text2 = Component.empty().append(IText.TEXT);
 
          for (Object obj : objArray) {
@@ -67,7 +64,7 @@ public interface IChatFeedback {
             text3.setStyle(Style.EMPTY.withColor(formatting));
          }
 
-         chatHud.addMessage(text2.append(text3));
+         ClientChat.print(text2.append(text3));
       }
    }
 }

@@ -1,5 +1,6 @@
 package dev.southside.utils.freecookie;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import cc.polyfrost.oneconfig.libs.universal.UKeyboard;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -265,7 +266,7 @@ public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
          }
 
          float globalAlpha = nvg.getGlobalAlpha();
-         if (super.toggled && !super.disabled && Minecraft.getInstance().screen instanceof OneConfigGui) {
+         if (super.toggled && !super.disabled && Minecraft.getInstance().gui.screen() instanceof OneConfigGui) {
             float f5 = this.centered && !this.multiLine ? f + super.width / 2.0F - f4 + f3 : f + f3 + 12.0F;
             float f6 = this.multiLine ? f2 + 20.0F + this.computeInt(this.caretPos) * 24 : f2 + super.height / 2.0F;
             ImeOverlayManager.INSTANCE.performAction(this, l, f5, f6 - 10.0F, f5 + 1.0F, f6 + 10.0F, this.password);
@@ -382,13 +383,13 @@ public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
    }
 
    public void onKeyTypedEx(int n) {
-      if (n == 335) {
+      if (n == InputConstants.KEY_NUMPADENTER) {
          n = 257;
       }
 
       try {
          if (super.toggled) {
-            if (UKeyboard.hasControlDown() && n == 67) {
+            if (UKeyboard.hasControlDown() && n == InputConstants.KEY_C) {
                if (this.selectedText != null && this.start != 0.0F && this.end != 0.0F) {
                   Minecraft.getInstance().keyboardHandler.setClipboard(this.selectedText);
                }
@@ -396,7 +397,7 @@ public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
                return;
             }
 
-            if (UKeyboard.hasControlDown() && n == 86) {
+            if (UKeyboard.hasControlDown() && n == InputConstants.KEY_V) {
                try {
                   String clipboard = Minecraft.getInstance().keyboardHandler.getClipboard();
                   this.commitText(clipboard);
@@ -406,12 +407,12 @@ public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
                }
             }
 
-            if (n == 261) {
+            if (n == InputConstants.KEY_DELETE) {
                this.input = "";
             }
 
             if (UKeyboard.hasControlDown()) {
-               if (n == 259 && !UKeyboard.isKeyDownEx(n)) {
+               if (n == InputConstants.KEY_BACKSPACE && !UKeyboard.isKeyDownEx(n)) {
                   try {
                      this.input = this.input.substring(0, this.input.lastIndexOf(" "));
                      this.caretPos = this.input.length();
@@ -423,7 +424,7 @@ public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
                   return;
                }
 
-               if (n == 65) {
+               if (n == InputConstants.KEY_A) {
                   this.prevCaret = 0;
                   this.caretPos = this.input.length();
                   this.start = !this.centered ? this.x + 12.0F : this.x + super.width / 2.0F - this.computeFloat(this.vg, this.input) / 2.0F;
@@ -441,7 +442,7 @@ public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
                   return;
                }
 
-               if (n == 88) {
+               if (n == InputConstants.KEY_X) {
                   if (this.selectedText == null || this.start == 0.0F || this.end == 0.0F) {
                      return;
                   }
@@ -450,11 +451,11 @@ public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
                   n = 259;
                }
 
-               if (n == 263) {
+               if (n == InputConstants.KEY_LEFT) {
                   this.caretPos = this.input.substring(0, this.caretPos).lastIndexOf(32) + 1;
                }
 
-               if (n == 262) {
+               if (n == InputConstants.KEY_RIGHT) {
                   this.caretPos = this.input.indexOf(32, this.caretPos);
                   if (this.caretPos == -1) {
                      this.caretPos = this.input.length();
@@ -462,7 +463,7 @@ public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
                }
             }
 
-            if (n == 259) {
+            if (n == InputConstants.KEY_BACKSPACE) {
                if (this.input.length() > 0) {
                   if (this.start != 0.0F && this.end != 0.0F) {
                      this.start = 0.0F;
@@ -494,7 +495,7 @@ public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
                return;
             }
 
-            if (n == 258) {
+            if (n == InputConstants.KEY_TAB) {
                if (this.onlyNums) {
                   return;
                }
@@ -504,7 +505,7 @@ public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
                return;
             }
 
-            if (n == 262) {
+            if (n == InputConstants.KEY_RIGHT) {
                if (this.caretPos < this.input.length()) {
                   this.caretPos = this.input.offsetByCodePoints(this.caretPos, 1);
                }
@@ -519,7 +520,7 @@ public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
                return;
             }
 
-            if (n == 263) {
+            if (n == InputConstants.KEY_LEFT) {
                if (this.caretPos > 0) {
                   this.caretPos = this.input.offsetByCodePoints(this.caretPos, -1);
                }
@@ -534,9 +535,9 @@ public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
                return;
             }
 
-            if (n != 265 && n != 266) {
-               if (n != 264 && n != 267) {
-                  if (n == 257) {
+            if (n != InputConstants.KEY_UP && n != InputConstants.KEY_PAGEUP) {
+               if (n != InputConstants.KEY_DOWN && n != InputConstants.KEY_PAGEDOWN) {
+                  if (n == InputConstants.KEY_RETURN) {
                      this.setInput();
                      super.toggled = false;
                      if (this.start != 0.0F && this.end != 0.0F) {
@@ -545,7 +546,7 @@ public class FreeCookieAPI extends BasicElement implements IImeTextTarget {
                      }
                   }
 
-                  if (n == 269) {
+                  if (n == InputConstants.KEY_END) {
                      this.setInput();
                      super.toggled = false;
                   }

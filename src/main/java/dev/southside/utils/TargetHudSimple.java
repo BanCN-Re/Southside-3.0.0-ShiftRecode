@@ -1,7 +1,7 @@
 package dev.southside.utils;
 
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.player.AbstractClientPlayer;
 import org.joml.Matrix3x2fStack;
 
@@ -21,13 +21,13 @@ public class TargetHudSimple {
       this.player = player2;
    }
 
-   public void render(GuiGraphics context, float f, float f2, float f3) {
+   public void render(GuiGraphicsExtractor context, float f, float f2, float f3) {
       Matrix3x2fStack matrices = context.pose();
       matrices.pushMatrix();
       matrices.translate(f2, f3 + this.offsetAnimation.getValue());
       float f4 = 32.0F * f;
       float f5 = (44.0F * f - f4) / 2.0F;
-      PlayerFaceRenderer.draw(context, this.player.getSkin(), (int)f5, (int)f5, (int)f4);
+      PlayerFaceExtractor.extractRenderState(context, this.player.getSkin(), (int)f5, (int)f5, (int)f4);
       matrices.popMatrix();
    }
 

@@ -2,21 +2,20 @@ package dev.southside.gui;
 
 import dev.southside.Southside;
 import dev.southside.patch.DllBootstrap;
-import dev.southside.utils.IGameRendererExt;
 import dev.southside.utils.ImageAsset;
 import dev.southside.utils.NanoVGHelper;
 import dev.southside.utils.OneConfigFonts;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
 import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
+import com.mojang.blaze3d.platform.InputConstants;
 import org.lwjgl.nanovg.NanoVG;
 
 public class ModdedMainMenu extends Screen {
@@ -62,7 +61,7 @@ public class ModdedMainMenu extends Screen {
             buttonWidth,
             buttonHeight,
             Component.translatable("menu.singleplayer"),
-            () -> this.minecraft.setScreen(new SelectWorldScreen(this))
+            () -> this.minecraft.gui.setScreen(new SelectWorldScreen(this))
          )
       );
       this.addMenuButton(
@@ -72,7 +71,7 @@ public class ModdedMainMenu extends Screen {
             buttonWidth,
             buttonHeight,
             Component.translatable("menu.multiplayer"),
-            () -> this.minecraft.setScreen(new JoinMultiplayerScreen(this))
+            () -> this.minecraft.gui.setScreen(new JoinMultiplayerScreen(this))
          )
       );
       this.addMenuButton(
@@ -82,7 +81,7 @@ public class ModdedMainMenu extends Screen {
             buttonWidth,
             buttonHeight,
             Component.translatable("menu.options"),
-            () -> this.minecraft.setScreen(new OptionsScreen(this, this.minecraft.options))
+            () -> this.minecraft.gui.setScreen(new OptionsScreen(this, this.minecraft.options))
          )
       );
       this.addMenuButton(
@@ -104,11 +103,11 @@ public class ModdedMainMenu extends Screen {
 
    @Override
    public boolean keyPressed(KeyEvent event) {
-      if (event.key() == GLFW.GLFW_KEY_LEFT) {
+      if (event.key() == InputConstants.KEY_LEFT) {
          this.currentBackground = this.currentBackground <= 0 ? this.backgrounds.length - 1 : this.currentBackground - 1;
          return true;
       }
-      if (event.key() == GLFW.GLFW_KEY_RIGHT) {
+      if (event.key() == InputConstants.KEY_RIGHT) {
          this.currentBackground = (this.currentBackground + 1 >= this.backgrounds.length) ? 0 : this.currentBackground + 1;
          return true;
       }
@@ -116,16 +115,15 @@ public class ModdedMainMenu extends Screen {
    }
 
    @Override
-   public void renderBackground(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-      // Background is rendered in NanoVG inside render()
+   public void extractBackground(GuiGraphicsExtractor guiGraphics) {
    }
 
    @Override
-   public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
+   public void extractRenderState(GuiGraphicsExtractor guiGraphics) {
       if (!Southside.isRuntimeReady()) {
          DllBootstrap.ensureClientInitialized();
          if (!Southside.isRuntimeReady()) {
-            super.render(guiGraphics, mouseX, mouseY, partialTick);
+            super.extractRenderState(guiGraphics);
             return;
          }
       }
@@ -138,7 +136,6 @@ public class ModdedMainMenu extends Screen {
       }
       double finalValue = value;
 
-      IGameRendererExt.flushGui();
       NanoVGHelper nanovg = NanoVGHelper.INSTANCE;
       nanovg.performAction(true, vg -> {
          nanovg.draw(vg, this.backgrounds[this.currentBackground], 0.0F, 0.0F, this.width, this.height);
@@ -157,6 +154,6 @@ public class ModdedMainMenu extends Screen {
          }
       });
 
-      super.render(guiGraphics, mouseX, mouseY, partialTick);
+      super.extractRenderState(guiGraphics);
    }
 }

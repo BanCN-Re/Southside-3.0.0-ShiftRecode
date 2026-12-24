@@ -30,7 +30,7 @@ public class ProjectionUtils {
       short s = 29745;
       Camera camera = IMinecraft.mc.getEntityRenderDispatcher().camera;
       if (camera == null) {
-         camera = IMinecraft.mc.gameRenderer.getMainCamera();
+         camera = IMinecraft.mc.gameRenderer.mainCamera();
       }
       long l = 6499590768744336571L;
       int height = IMinecraft.mc.getWindow().getHeight();
@@ -80,7 +80,7 @@ public class ProjectionUtils {
       matrix.set(matrix2);
       matrixValue.set(matrix3);
       matrixData.set(matrix4);
-      vector.set(IMinecraft.mc.gameRenderer.getMainCamera().position().toVector3f());
+      vector.set(IMinecraft.mc.gameRenderer.mainCamera().position().toVector3f());
       vectorValue.set(vector);
       vectorValue.negate();
       value = IMinecraft.mc.getWindow().getGuiScale();

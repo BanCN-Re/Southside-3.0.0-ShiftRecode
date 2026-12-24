@@ -3,7 +3,7 @@ package dev.southside.render.pipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat.Mode;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import dev.southside.render.GlStateTracker;
 import dev.southside.render.ShaderProgram;
 import dev.southside.utils.IMinecraft;
@@ -18,7 +18,7 @@ public class Mesh {
    public final RenderPass renderer;
    public PoseStack matrixStack;
    public final VertexFormat vertexFormat;
-   public final Mode drawMode;
+   public final PrimitiveTopology drawMode;
    public final int vertexStride;
    public final int firstVertexCount;
    public ByteBuffer vertexData;
@@ -31,7 +31,7 @@ public class Mesh {
    public boolean building;
    public boolean worldSpace;
 
-   public Mesh(ShaderProgram program, VertexFormat vertexFormat2, Mode drawMode2) {
+   public Mesh(ShaderProgram program, VertexFormat vertexFormat2, PrimitiveTopology drawMode2) {
       this.renderer = new RenderPass(vertexFormat2, drawMode2);
       this.renderer.setShader(program);
       this.vertexFormat = vertexFormat2;
@@ -87,8 +87,8 @@ public class Mesh {
    public Mesh getMesh(float x, float y, float z) {
       long vertexWritePointer2 = this.vertexWritePointer;
       if (this.worldSpace) {
-         float f = (float)(x - IMinecraft.mc.gameRenderer.getMainCamera().position().x());
-         float f2 = (float)(z - IMinecraft.mc.gameRenderer.getMainCamera().position().z());
+         float f = (float)(x - IMinecraft.mc.gameRenderer.mainCamera().position().x());
+         float f2 = (float)(z - IMinecraft.mc.gameRenderer.mainCamera().position().z());
          MemoryUtil.memPutFloat(vertexWritePointer2, f);
          MemoryUtil.memPutFloat(vertexWritePointer2 + 4L, y);
          MemoryUtil.memPutFloat(vertexWritePointer2 + 8L, f2);
@@ -228,7 +228,7 @@ public class Mesh {
       }
 
       if (this.worldSpace) {
-         Vec3 pos = IMinecraft.mc.gameRenderer.getMainCamera().position();
+         Vec3 pos = IMinecraft.mc.gameRenderer.mainCamera().position();
          modelViewStack.translate(0.0F, (float)(-pos.y), 0.0F);
       }
 

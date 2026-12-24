@@ -175,7 +175,7 @@ public class BowAimAssist extends Module {
    }
 
    private Vec3 computePosition(LivingEntity living) {
-      return living.getInterpolation().position();
+      return living.getInterpolation().target().position();
    }
 
    public Vec3 computePositionEx(LivingEntity living) {

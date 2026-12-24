@@ -1,5 +1,6 @@
 package dev.southside.module.impl.world;
 
+import net.minecraft.world.entity.EntityTypes;
 import dev.southside.Southside;
 import dev.southside.module.Category;
 import dev.southside.module.Module;
@@ -47,20 +48,20 @@ public class EntityEditor extends Module {
    public static EntityType<? extends Mob> getEntityType() {
       EntityEditor entityEditor = getEntityEditor();
       if (entityEditor == null) {
-         return EntityType.PIG;
+         return EntityTypes.PIG;
       }
 
       return switch (entityEditor.model.getValue()) {
-         case 1 -> EntityType.SHEEP;
-         case 2 -> EntityType.WOLF;
-         case 3 -> EntityType.CAMEL;
-         case 4 -> EntityType.DONKEY;
-         case 5 -> EntityType.CREEPER;
-         case 6 -> EntityType.SKELETON;
-         case 7 -> EntityType.ZOMBIE;
-         case 8 -> EntityType.BLAZE;
-         case 9 -> EntityType.IRON_GOLEM;
-         default -> EntityType.PIG;
+         case 1 -> EntityTypes.SHEEP;
+         case 2 -> EntityTypes.WOLF;
+         case 3 -> EntityTypes.CAMEL;
+         case 4 -> EntityTypes.DONKEY;
+         case 5 -> EntityTypes.CREEPER;
+         case 6 -> EntityTypes.SKELETON;
+         case 7 -> EntityTypes.ZOMBIE;
+         case 8 -> EntityTypes.BLAZE;
+         case 9 -> EntityTypes.IRON_GOLEM;
+         default -> EntityTypes.PIG;
       };
    }
 

@@ -1,5 +1,6 @@
 package dev.southside.utils;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import cc.polyfrost.oneconfig.images.OneImage;
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
 import dev.southside.utils.freecookie.FreeCookieAPI;
@@ -269,7 +270,7 @@ public class MusicPlayerPage extends GuiPage {
 
    @Override
    public void onKeyTypedEx(int n) {
-      boolean flag = this.search.isToggled() && (n == 257 || n == 335);
+      boolean flag = this.search.isToggled() && (n == InputConstants.KEY_RETURN || n == InputConstants.KEY_NUMPADENTER);
       this.search.onKeyTypedEx(n);
       this.controller.setKeywords(this.search.getInput());
       if (flag) {

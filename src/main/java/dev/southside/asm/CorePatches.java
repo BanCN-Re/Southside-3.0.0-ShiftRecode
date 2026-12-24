@@ -18,7 +18,6 @@ public final class CorePatches implements Opcodes {
    }
 
    public static void register(PatchEngine engine) {
-      // 1. net.minecraft.client.Minecraft
       engine.register("net/minecraft/client/Minecraft", cn -> {
          boolean mod = false;
 
@@ -43,31 +42,38 @@ public final class CorePatches implements Opcodes {
                il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "beforeRenderTaskRun", "()V", false));
                return il;
             });
-            AsmUtils.injectBeforeInvoke(runTick, "net/minecraft/client/renderer/GameRenderer", "render", "(Lnet/minecraft/client/DeltaTracker;Z)V", -1, () -> {
+            AsmUtils.injectBeforeReturns(runTick, () -> {
+               InsnList il = new InsnList();
+               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onRunTickReturn", "()V", false));
+               return il;
+            });
+            mod = true;
+         }
+
+         // 26.4 renders and presents from renderFrame instead of runTick
+         MethodNode renderFrame = AsmUtils.findMethod(cn, "renderFrame", "(Z)V");
+         if (renderFrame != null) {
+            AsmUtils.injectBeforeInvoke(renderFrame, "net/minecraft/client/renderer/GameRenderer", "render", "()V", -1, () -> {
                InsnList il = new InsnList();
                il.add(new VarInsnNode(ALOAD, 0));
                il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "beforeGameRendererRender", "(Lnet/minecraft/client/Minecraft;)V", false));
                return il;
             });
-            AsmUtils.injectAfterInvoke(runTick, "net/minecraft/client/renderer/GameRenderer", "render", "(Lnet/minecraft/client/DeltaTracker;Z)V", -1, () -> {
+            AsmUtils.injectAfterInvoke(renderFrame, "net/minecraft/client/renderer/GameRenderer", "render", "()V", -1, () -> {
                InsnList il = new InsnList();
                il.add(new VarInsnNode(ALOAD, 0));
                il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "afterGameRendererRender", "(Lnet/minecraft/client/Minecraft;)V", false));
                return il;
             });
-            AsmUtils.injectBeforeInvoke(runTick, "com/mojang/blaze3d/pipeline/RenderTarget", "blitToScreen", "()V", -1, () -> {
+            String blitDesc = "(Lcom/mojang/renderpearl/api/commands/CommandEncoder;Lcom/mojang/renderpearl/api/textures/GpuTextureView;)V";
+            AsmUtils.injectBeforeInvoke(renderFrame, "com/mojang/renderpearl/api/device/GpuSurface", "blitFromTexture", blitDesc, -1, () -> {
                InsnList il = new InsnList();
                il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "beforeFramebufferDraw", "()V", false));
                return il;
             });
-            AsmUtils.injectAfterInvoke(runTick, "com/mojang/blaze3d/pipeline/RenderTarget", "blitToScreen", "()V", -1, () -> {
+            AsmUtils.injectAfterInvoke(renderFrame, "com/mojang/renderpearl/api/device/GpuSurface", "blitFromTexture", blitDesc, -1, () -> {
                InsnList il = new InsnList();
                il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "afterFramebufferDraw", "()V", false));
-               return il;
-            });
-            AsmUtils.injectBeforeReturns(runTick, () -> {
-               InsnList il = new InsnList();
-               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onRunTickReturn", "()V", false));
                return il;
             });
             mod = true;
@@ -79,7 +85,7 @@ public final class CorePatches implements Opcodes {
             head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onTickHead", "()V", false));
             AsmUtils.injectHead(tick, head);
 
-            AsmUtils.injectBeforeInvoke(tick, "net/minecraft/client/renderer/GameRenderer", "pick", "(F)V", -1, () -> {
+            AsmUtils.injectBeforeInvoke(tick, "net/minecraft/client/Minecraft", "pick", "(F)V", -1, () -> {
                InsnList il = new InsnList();
                il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "beforePick", "()V", false));
                return il;
@@ -137,35 +143,6 @@ public final class CorePatches implements Opcodes {
             mod = true;
          }
 
-         MethodNode setScreen = AsmUtils.findMethod(cn, "setScreen", "(Lnet/minecraft/client/gui/screens/Screen;)V");
-         if (setScreen != null) {
-            // Inject before original returns first so early HEAD cancellation does not fire onSetScreenReturn
-            AsmUtils.injectBeforeReturns(setScreen, () -> {
-               InsnList il = new InsnList();
-               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onSetScreenReturn", "()V", false));
-               return il;
-            });
-
-            AsmUtils.injectBeforeInvoke(setScreen, "net/neoforged/neoforge/client/ClientHooks", "clearGuiLayers", "(Lnet/minecraft/client/Minecraft;)V", 0, () -> {
-               InsnList il = new InsnList();
-               il.add(new VarInsnNode(ALOAD, 1));
-               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "rewriteScreen", "(Lnet/minecraft/client/gui/screens/Screen;)Lnet/minecraft/client/gui/screens/Screen;", false));
-               il.add(new VarInsnNode(ASTORE, 1));
-               return il;
-            });
-
-            InsnList head = new InsnList();
-            LabelNode cont = new LabelNode();
-            head.add(new VarInsnNode(ALOAD, 0));
-            head.add(new VarInsnNode(ALOAD, 1));
-            head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onSetScreenHead", "(Lnet/minecraft/client/Minecraft;Lnet/minecraft/client/gui/screens/Screen;)Z", false));
-            head.add(new JumpInsnNode(IFEQ, cont));
-            head.add(new InsnNode(RETURN));
-            head.add(cont);
-            AsmUtils.injectHead(setScreen, head);
-            mod = true;
-         }
-
          MethodNode updateLevel = AsmUtils.findMethod(cn, "updateLevelInEngines", "(Lnet/minecraft/client/multiplayer/ClientLevel;)V");
          if (updateLevel != null) {
             InsnList head = new InsnList();
@@ -206,7 +183,30 @@ public final class CorePatches implements Opcodes {
          return mod;
       });
 
-      // 2. ClientLevel
+      // Screen changes are handled by Gui on 26.4
+      engine.register("net/minecraft/client/gui/Gui", cn -> {
+         MethodNode setScreen = AsmUtils.findMethod(cn, "setScreen", "(Lnet/minecraft/client/gui/screens/Screen;)V");
+         if (setScreen == null) return false;
+         // Inject before original returns first so early HEAD cancellation does not fire onSetScreenReturn
+         AsmUtils.injectBeforeReturns(setScreen, () -> {
+            InsnList il = new InsnList();
+            il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onSetScreenReturn", "()V", false));
+            return il;
+         });
+         InsnList head = new InsnList();
+         LabelNode cont = new LabelNode();
+         head.add(new VarInsnNode(ALOAD, 1));
+         head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onSetScreenHead", "(Lnet/minecraft/client/gui/screens/Screen;)Z", false));
+         head.add(new JumpInsnNode(IFEQ, cont));
+         head.add(new InsnNode(RETURN));
+         head.add(cont);
+         head.add(new VarInsnNode(ALOAD, 1));
+         head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "rewriteScreen", "(Lnet/minecraft/client/gui/screens/Screen;)Lnet/minecraft/client/gui/screens/Screen;", false));
+         head.add(new VarInsnNode(ASTORE, 1));
+         AsmUtils.injectHead(setScreen, head);
+         return true;
+      });
+
       engine.register("net/minecraft/client/multiplayer/ClientLevel", cn -> {
          boolean mod = false;
          MethodNode rem = AsmUtils.findMethod(cn, "removeEntity", "(ILnet/minecraft/world/entity/Entity$RemovalReason;)V");
@@ -233,10 +233,10 @@ public final class CorePatches implements Opcodes {
          return mod;
       });
 
-      // 3. DeltaTracker$Timer
       engine.register("net/minecraft/client/DeltaTracker$Timer", cn -> {
          MethodNode adv = AsmUtils.findMethod(cn, "advanceGameTime", "(J)I");
          if (adv == null) return false;
+         AsmUtils.requireField(adv, PUTFIELD, "lastMs");
          for (AbstractInsnNode insn : adv.instructions) {
             if (insn.getOpcode() == PUTFIELD && insn instanceof FieldInsnNode fin && fin.name.equals("lastMs")) {
                InsnList il = new InsnList();
@@ -249,7 +249,6 @@ public final class CorePatches implements Opcodes {
          return false;
       });
 
-      // 6. KeyboardHandler
       engine.register("net/minecraft/client/KeyboardHandler", cn -> {
          boolean mod = false;
          MethodNode ct = AsmUtils.findMethod(cn, "charTyped", "(JLnet/minecraft/client/input/CharacterEvent;)V");
@@ -280,7 +279,6 @@ public final class CorePatches implements Opcodes {
          return mod;
       });
 
-      // 7. MouseHandler
       engine.register("net/minecraft/client/MouseHandler", cn -> {
          MethodNode onBtn = AsmUtils.findMethod(cn, "onButton", "(JLnet/minecraft/client/input/MouseButtonInfo;I)V");
          if (onBtn == null) return false;
@@ -296,7 +294,6 @@ public final class CorePatches implements Opcodes {
          return true;
       });
 
-      // 8. KeyboardInput
       engine.register("net/minecraft/client/player/KeyboardInput", cn -> {
          MethodNode tick = AsmUtils.findMethod(cn, "tick", "()V");
          if (tick == null) return false;
@@ -309,7 +306,6 @@ public final class CorePatches implements Opcodes {
          return true;
       });
 
-      // 9. ReloadableResourceManager (serves southside: & oneconfig: resources transparently in hot-inject mode)
       engine.register("net/minecraft/server/packs/resources/ReloadableResourceManager", cn -> {
          boolean mod = false;
          MethodNode getRes = AsmUtils.findMethod(cn, "getResource", "(Lnet/minecraft/resources/Identifier;)Ljava/util/Optional;");
@@ -353,7 +349,7 @@ public final class CorePatches implements Opcodes {
             AsmUtils.injectHead(createReload, head);
             mod = true;
          }
-         MethodNode listRes = AsmUtils.findMethod(cn, "listResources", "(Ljava/lang/String;Ljava/util/function/Predicate;)Ljava/util/Map;");
+         MethodNode listRes = AsmUtils.findMethod(cn, "listResources", "(Ljava/lang/String;Lnet/minecraft/server/packs/resources/ResourceManager$Selector;)Ljava/util/Map;");
          if (listRes != null) {
             AsmUtils.injectBeforeReturns(listRes, () -> {
                InsnList il = new InsnList();
@@ -362,7 +358,7 @@ public final class CorePatches implements Opcodes {
                il.add(new VarInsnNode(ALOAD, 1));
                il.add(new VarInsnNode(ALOAD, 2));
                il.add(new VarInsnNode(ALOAD, tmp));
-               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onListResources", "(Ljava/lang/String;Ljava/util/function/Predicate;Ljava/util/Map;)Ljava/util/Map;", false));
+               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onListResources", "(Ljava/lang/String;Lnet/minecraft/server/packs/resources/ResourceManager$Selector;Ljava/util/Map;)Ljava/util/Map;", false));
                return il;
             });
             mod = true;

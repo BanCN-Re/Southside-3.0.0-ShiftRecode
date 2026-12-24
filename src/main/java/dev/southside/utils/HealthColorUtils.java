@@ -1,5 +1,6 @@
 package dev.southside.utils;
 
+import dev.southside.utils.math.Clamp;
 import java.awt.Color;
 import net.minecraft.util.Mth;
 
@@ -10,7 +11,7 @@ public class HealthColorUtils {
 
    public static Color blendColor(float x, float y) {
       float f = x * (20.0F / y);
-      float clamped = Mth.clamp(f / 20.0F, 0.0F, 1.0F);
+      float clamped = Clamp.clamp(f / 20.0F, 0.0F, 1.0F);
       int[] intList = getIntList(DEFAULT_FLOATS, clamped);
       float f2 = DEFAULT_FLOATS[intList[0]];
       float f3 = DEFAULT_FLOATS[intList[1]];
@@ -19,7 +20,7 @@ public class HealthColorUtils {
    }
 
    public static Color blendColor(Color color, int n) {
-      return new Color(color.getRed(), color.getGreen(), color.getBlue(), Mth.clamp(n, 0, (int)DEFAULT_LONG));
+      return new Color(color.getRed(), color.getGreen(), color.getBlue(), Clamp.clamp(n, 0, (int)DEFAULT_LONG));
    }
 
    public static Color blendColor(Color color, Color color2, float f) {

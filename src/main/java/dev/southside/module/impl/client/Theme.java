@@ -32,7 +32,6 @@ public class Theme extends Module {
       this.setEnabled(false);
    }
 
-   // $VF: Irreducible bytecode was duplicated to produce valid code
    static {
       HUE_CYCLE_DEGREES = 360L;
       colorMode = new ModeValue("Color", "Sky", "Sky");

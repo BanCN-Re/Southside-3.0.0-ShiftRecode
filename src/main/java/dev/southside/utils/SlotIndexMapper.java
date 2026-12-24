@@ -212,7 +212,7 @@ public class SlotIndexMapper implements IMinecraft {
    }
 
    public static int computeIntV2(int n) {
-      return mc.screen instanceof CreativeModeInventoryScreen
+      return mc.gui.screen() instanceof CreativeModeInventoryScreen
             && McAccess.getStaticObject(CreativeModeInventoryScreen.class, "selectedTab") == BuiltInRegistries.CREATIVE_MODE_TAB.getValue(CreativeModeTabs.INVENTORY)
          ? computeIntAlt(n)
          : -1;

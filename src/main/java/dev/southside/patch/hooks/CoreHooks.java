@@ -3,6 +3,7 @@ package dev.southside.patch.hooks;
 import com.mojang.realmsclient.RealmsMainScreen;
 import com.mojang.realmsclient.gui.screens.RealmsGenericErrorScreen;
 import dev.southside.Southside;
+import dev.southside.utils.player.MouseState;
 import dev.southside.event.Stage;
 import dev.southside.event.events.ButtonEvent;
 import dev.southside.event.events.ClientWorldEvent;
@@ -39,7 +40,6 @@ import dev.southside.utils.TimerSpeedManager;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Predicate;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.Minecraft;
@@ -60,6 +60,7 @@ import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.KeyboardInput;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -76,8 +77,6 @@ public final class CoreHooks {
    private static boolean ready() {
       return Southside.isRuntimeReady();
    }
-
-   // ---- Minecraft hooks ----
 
    public static void onMinecraftInitTail() {
       DllBootstrap.ensureClientInitialized();
@@ -212,13 +211,13 @@ public final class CoreHooks {
             || useAction.equals(ItemUseAnimation.BOW)
             || mc.player.getUseItem().getItem() instanceof PotionItem;
          if (flag && mc.options.keyAttack.isDown() && mc.hitResult.getType() == HitResult.Type.BLOCK) {
-            mc.player.swing(InteractionHand.MAIN_HAND, false);
+            mc.player.swing(InteractionHand.MAIN_HAND, mc.player.getMainHandItem().getAttackAnimation(), false);
          }
       }
    }
 
-   public static boolean onSetScreenHead(Minecraft mc, Screen screen) {
-      Screen currentScreen = mc.screen;
+   public static boolean onSetScreenHead(Screen screen) {
+      Screen currentScreen = Minecraft.getInstance().gui.screen();
       if (screen == null
          && !(currentScreen instanceof CreateWorldScreen)
          && !(currentScreen instanceof JoinMultiplayerScreen)
@@ -239,7 +238,8 @@ public final class CoreHooks {
    }
 
    public static Screen rewriteScreen(Screen screen) {
-      if (screen instanceof TitleScreen) {
+      // Without a level vanilla replaces a null screen with the title screen itself
+      if (screen instanceof TitleScreen || screen == null && Minecraft.getInstance().level == null) {
          DllBootstrap.ensureClientInitialized();
          return new ModdedMainMenu();
       }
@@ -264,8 +264,6 @@ public final class CoreHooks {
       return "杀不死我的 只会让我更强大";
    }
 
-   // ---- ClientLevel hooks ----
-
    public static void onRemoveEntityHead(ClientLevel world, int id, Entity.RemovalReason reason) {
       if (!ready()) return;
       Entity entity = world.getEntity(id);
@@ -277,14 +275,10 @@ public final class CoreHooks {
       Southside.INSTANCE.getEventBus().dispatch(new EntityAddEvent(entity, world));
    }
 
-   // ---- DeltaTracker.Timer hook ----
-
    public static void applyTimerSpeed(DeltaTracker.Timer timer) {
       float deltaTicks = McAccess.getFloat(DeltaTracker.Timer.class, timer, "deltaTicks");
       McAccess.setFloat(DeltaTracker.Timer.class, timer, "deltaTicks", deltaTicks * TimerSpeedManager.getTimerSpeed());
    }
-
-   // ---- KeyboardHandler hooks ----
 
    public static boolean onCharTypedHead(KeyboardHandler handler, long window, CharacterEvent event) {
       Minecraft mc = McAccess.getObject(KeyboardHandler.class, handler, "minecraft");
@@ -294,26 +288,23 @@ public final class CoreHooks {
    public static void onKeyPressHead(KeyboardHandler handler, long window, int action, KeyEvent event) {
       if (!ready()) return;
       Minecraft mc = McAccess.getObject(KeyboardHandler.class, handler, "minecraft");
-      if (mc != null && window == mc.getWindow().handle() && mc.screen == null) {
+      if (mc != null && window == mc.getWindow().handle() && mc.gui.screen() == null) {
          int key = event.key();
-         Southside.INSTANCE.getEventBus().dispatch(new KeyCodeEvent(key, event.scancode(), action, event.modifiers()));
+         Southside.INSTANCE.getEventBus().dispatch(new KeyCodeEvent(key, event.keycode(), action, event.modifiers()));
          if (action == 1 && key != -1) {
             Southside.INSTANCE.getEventBus().dispatch(new KeyPressEvent(key));
          }
       }
    }
 
-   // ---- MouseHandler hooks ----
-
    public static void onMouseButtonTail(MouseHandler handler, long window, MouseButtonInfo info, int action) {
       if (!ready()) return;
       Minecraft mc = McAccess.getObject(MouseHandler.class, handler, "minecraft");
       if (mc != null && window == mc.getWindow().handle()) {
-         Southside.INSTANCE.getEventBus().postEvent(new ButtonEvent(info.button(), action, info.modifiers()));
+         // Consumers use the client's own numbering (0 left, 1 right, 2 middle), not SDL's
+         Southside.INSTANCE.getEventBus().postEvent(new ButtonEvent(MouseState.fromSdl(info.button()), action, info.modifiers()));
       }
    }
-
-   // ---- KeyboardInput hook ----
 
    private static float calcImpulse(boolean pos, boolean neg) {
       if (pos == neg) return 0.0F;
@@ -400,8 +391,6 @@ public final class CoreHooks {
       Southside.INSTANCE.getEventBus().postEvent(new KeyboardInputEvent());
    }
 
-   // ---- Virtual ResourceManager hooks for southside: / oneconfig: assets ----
-
    public static Optional<Resource> onGetResource(Identifier id, Optional<Resource> vanilla) {
       if (vanilla != null && vanilla.isPresent()) {
          return vanilla;
@@ -453,8 +442,8 @@ public final class CoreHooks {
       }
    }
 
-   public static Map<Identifier, Resource> onListResources(String path, Predicate<Identifier> filter, Map<Identifier, Resource> vanilla) {
-      Map<Identifier, Resource> extra = PayloadResources.listMcResources(path, filter);
+   public static Map<Identifier, Resource> onListResources(String path, ResourceManager.Selector selector, Map<Identifier, Resource> vanilla) {
+      Map<Identifier, Resource> extra = PayloadResources.listMcResources(path, selector::isIncluded);
       if (extra.isEmpty()) return vanilla;
       Map<Identifier, Resource> merged = new java.util.TreeMap<>(vanilla);
       merged.putAll(extra);

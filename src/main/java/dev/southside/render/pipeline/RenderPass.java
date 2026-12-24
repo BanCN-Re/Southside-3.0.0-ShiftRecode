@@ -1,10 +1,10 @@
 package dev.southside.render.pipeline;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.opengl.GlStateManager;
+import dev.southside.render.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat.Mode;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import dev.southside.render.GlHelper;
 import dev.southside.render.ProjectionUtils;
 import dev.southside.render.ShaderUniform;
@@ -32,7 +32,7 @@ public class RenderPass {
    public ByteBuffer vertexData;
    public ByteBuffer indexData;
    public final VertexFormat vertexFormat;
-   public final Mode drawMode;
+   public final PrimitiveTopology drawMode;
    public ShaderProgram shader;
    public Matrix4f modelViewMatrix;
    public RenderTarget framebuffer;
@@ -43,7 +43,7 @@ public class RenderPass {
    public static FloatBuffer proj;
    public static long timestamp;
 
-   public RenderPass(VertexFormat vertexFormat2, Mode drawMode2) {
+   public RenderPass(VertexFormat vertexFormat2, PrimitiveTopology drawMode2) {
       super();
       this.vertexFormat = vertexFormat2;
       this.drawMode = drawMode2;
@@ -128,13 +128,13 @@ public class RenderPass {
                ShaderUniform uniform = this.shader.getUniform("ProjMat");
                Matrix4f matrix = this.projectionMatrix != null ? this.projectionMatrix : ProjectionUtils.getProjectionMatrix();
                uniform.performAction(matrix);
-               Camera camera = IMinecraft.mc.gameRenderer.getMainCamera();
+               Camera camera = IMinecraft.mc.gameRenderer.mainCamera();
                Matrix4f matrix2 = new Matrix4f().rotation(camera.rotation().conjugate(new Quaternionf()));
                matrix2.mul(RenderSystem.getModelViewStack());
                this.shader.getUniform("ModelMat").performAction(matrix2);
                this.shader
                   .getUniform("ScreenSize")
-                  .performAction((float)IMinecraft.mc.getMainRenderTarget().width, (float)IMinecraft.mc.getMainRenderTarget().height);
+                  .performAction((float)IMinecraft.mc.gameRenderer.mainRenderTarget().width, (float)IMinecraft.mc.gameRenderer.mainRenderTarget().height);
             } else {
                UniformBufferObject uniformBufferObject = ShaderFactory.getUniformBufferObject("matrix");
                uniformBufferObject.bindBufferBase();
@@ -142,7 +142,7 @@ public class RenderPass {
                   this.modelViewBuffer = MemoryUtil.memAllocFloat(64);
                }
 
-               Camera camera2 = IMinecraft.mc.gameRenderer.getMainCamera();
+               Camera camera2 = IMinecraft.mc.gameRenderer.mainCamera();
                Matrix4f matrix3 = new Matrix4f().rotation(camera2.rotation().conjugate(new Quaternionf()));
                matrix3.mul(RenderSystem.getModelViewStack());
                matrix3.get(this.modelViewBuffer);
@@ -153,7 +153,7 @@ public class RenderPass {
          this.shader.performAction();
          GlStateManager._glBindBuffer(34962, this.vertexBufferId);
          GlStateManager._glBindBuffer(34963, this.indexBufferId);
-         GlStateManager._drawElements(com.mojang.blaze3d.opengl.GlConst.toGl(this.drawMode), n, 5125, 0L);
+         GlStateManager._drawElements(com.mojang.renderpearl.backend.opengl.GlConst.toGl(this.drawMode), n, 5125, 0L);
       } finally {
          if (useUbo) {
             if (prevUboSlot0 != 0) {
@@ -206,8 +206,8 @@ public class RenderPass {
       }
 
       matrix.get(modelView);
-      MemoryUtil.memPutFloat(timestamp, IMinecraft.mc.getMainRenderTarget().width);
-      MemoryUtil.memPutFloat(timestamp + 4L, IMinecraft.mc.getMainRenderTarget().height);
+      MemoryUtil.memPutFloat(timestamp, IMinecraft.mc.gameRenderer.mainRenderTarget().width);
+      MemoryUtil.memPutFloat(timestamp + 4L, IMinecraft.mc.gameRenderer.mainRenderTarget().height);
       uniformBufferObject.upload(0L, 64L, MemoryUtil.memAddress0(modelView));
       uniformBufferObject.upload(128L, 8L, timestamp);
    }

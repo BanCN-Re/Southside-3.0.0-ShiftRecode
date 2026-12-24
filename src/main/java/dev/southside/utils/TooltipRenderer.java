@@ -123,15 +123,12 @@ public class TooltipRenderer {
 
       private static String[] names;
 
-      // $VF: synthetic method
       private static TooltipRenderer.Mode[] createValues() {
          return new TooltipRenderer.Mode[]{LEFT, MIDDLE, RIGHT};
       }
 
-
       public static void setNames(String[] textArray) {
          names = textArray;
       }
-
    }
 }

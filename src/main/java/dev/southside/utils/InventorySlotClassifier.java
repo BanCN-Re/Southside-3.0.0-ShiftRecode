@@ -1,5 +1,6 @@
 package dev.southside.utils;
 
+import dev.southside.utils.player.ItemKinds;
 import dev.southside.module.impl.world.Scaffold;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -10,7 +11,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.core.NonNullList;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.inventory.Slot;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
@@ -20,7 +20,6 @@ import net.minecraft.world.item.FishingRodItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.WritableBookItem;
 import net.minecraft.world.item.WrittenBookItem;
 import net.minecraft.world.item.enchantment.Enchantments;
@@ -56,7 +55,7 @@ public class InventorySlotClassifier {
 
    public static boolean matchesSlotDirect(Slot slot) {
       ItemStack stack = slot.getItem();
-      return !stack.isEmpty() && stack.getItem() instanceof AxeItem && !isValidItemAlt(stack) && isValidItem(stack);
+      return !stack.isEmpty() && ItemKinds.isAxe(stack.getItem()) && !isValidItemAlt(stack) && isValidItem(stack);
    }
 
    public static boolean matchesSlotSafe(Slot slot) {
@@ -66,7 +65,7 @@ public class InventorySlotClassifier {
 
    public static boolean matchesSlotCustom(Slot slot) {
       ItemStack stack = slot.getItem();
-      return !stack.isEmpty() && stack.getItem() instanceof ShovelItem && isValidItem(stack);
+      return !stack.isEmpty() && ItemKinds.isShovel(stack.getItem()) && isValidItem(stack);
    }
 
    public static boolean matchesSlotWithOffset(Slot slot) {
@@ -81,7 +80,7 @@ public class InventorySlotClassifier {
 
    public static boolean matchesSlotInternal(Slot slot) {
       ItemStack stack = slot.getItem();
-      return !stack.isEmpty() && stack.getItem() instanceof AxeItem && isValidItemAlt(stack) && isValidItem(stack) && !isValidItemEx(stack);
+      return !stack.isEmpty() && ItemKinds.isAxe(stack.getItem()) && isValidItemAlt(stack) && isValidItem(stack) && !isValidItemEx(stack);
    }
 
    private static boolean isValidItemEx(ItemStack stack) {
@@ -132,7 +131,7 @@ public class InventorySlotClassifier {
    public static float computeFloatImpl(ItemStack stack) {
       if (stack != null && !stack.isEmpty()) {
          float f = 0.0F;
-         if (stack.getItem() instanceof AxeItem && isValidItemAlt(stack)) {
+         if (ItemKinds.isAxe(stack.getItem()) && isValidItemAlt(stack)) {
             Item item = stack.getItem();
             if (item == Items.WOODEN_AXE || item == Items.GOLDEN_AXE) {
                f += 4.0F;

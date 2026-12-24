@@ -19,6 +19,7 @@ import java.util.List;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.network.protocol.game.ServerboundAttackPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
 import net.minecraft.network.protocol.game.ServerboundUseItemPacket;
@@ -75,10 +76,11 @@ public class AutoRod extends Module {
 
    @EventTarget
    public void onDirection(DirectionEvent directionEvent) {
-      if (directionEvent.getPacket() instanceof ServerboundInteractPacket) {
+      // Attacks have their own packet since 26.x
+      if (directionEvent.getPacket() instanceof ServerboundInteractPacket || directionEvent.getPacket() instanceof ServerboundAttackPacket) {
          this.performActionAlt();
       } else if (directionEvent.getPacket() instanceof ServerboundUseItemPacket playerInteractItemC2SPacket) {
-         ItemStack stack = playerInteractItemC2SPacket.getHand() == InteractionHand.MAIN_HAND ? Module.mc.player.getMainHandItem() : Module.mc.player.getOffhandItem();
+         ItemStack stack = playerInteractItemC2SPacket.hand() == InteractionHand.MAIN_HAND ? Module.mc.player.getMainHandItem() : Module.mc.player.getOffhandItem();
          if (!(stack.getItem() instanceof FishingRodItem)) {
             this.performActionAlt();
          }
@@ -97,7 +99,7 @@ public class AutoRod extends Module {
       if (Minecraft.getInstance() != null
          && Minecraft.getInstance().player != null
          && Minecraft.getInstance().level != null
-         && Module.mc.screen == null
+         && Module.mc.gui.screen() == null
          && !Module.mc.player.isUsingItem()
          && !Southside.INSTANCE.getModuleManager().getModule(Scaffold.class).isEnabled()) {
          long now = System.currentTimeMillis();

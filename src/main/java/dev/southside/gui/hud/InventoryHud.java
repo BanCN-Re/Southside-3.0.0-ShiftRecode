@@ -6,7 +6,7 @@ import dev.southside.module.impl.render.InventoryHUD;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.render.UIMatrixStack;
 import dev.southside.utils.NumberValue;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import org.joml.Matrix3x2fStack;
@@ -26,7 +26,7 @@ public class InventoryHud extends Hud {
    public final BooleanValue bindToTab = new BooleanValue("Bind to Tab", false);
 
    @Override
-   public void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
+   public void draw(GuiGraphicsExtractor context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
       if (mc.player != null) {
          if (!flag && this.bindToTab != null && (Boolean)this.bindToTab.getValue()) {
             if (!mc.options.keyPlayerList.isDown()) {
@@ -57,7 +57,7 @@ public class InventoryHud extends Hud {
       return this.showTitle != null && (Boolean)this.showTitle.getValue();
    }
 
-   private void drawInventory(GuiGraphics context, float f, float f2, float f3) {
+   private void drawInventory(GuiGraphicsExtractor context, float f, float f2, float f3) {
       Inventory inventory = mc.player.getInventory();
       boolean flag = InventoryHUD.style.matches("Simple");
       int n = !flag && this.isValidImpl() ? 12 : 0;
@@ -80,8 +80,8 @@ public class InventoryHud extends Hud {
             int n5 = 4 + n + i * 18;
             context.fill(n4, n5, n4 + 16, n5 + 16, 1073741824);
             if (!stack.isEmpty()) {
-               context.renderItem(stack, n4, n5);
-               context.renderItemDecorations(mc.font, stack, n4, n5);
+               context.item(stack, n4, n5);
+               context.itemDecorations(mc.font, stack, n4, n5);
             }
          }
       }
@@ -89,7 +89,7 @@ public class InventoryHud extends Hud {
       matrices.popMatrix();
    }
 
-   private void render(GuiGraphics context, int n) {
+   private void render(GuiGraphicsExtractor context, int n) {
       if (this.background != null && (Boolean)this.background.getValue()) {
          int n2 = this.backgroundAlpha != null ? ((Number)this.backgroundAlpha.getValue()).intValue() : 120;
          context.fill(0, 0, 168, n, n2 << 24 | 1315860);
@@ -100,7 +100,7 @@ public class InventoryHud extends Hud {
       }
 
       if (this.isValidImpl()) {
-         context.drawString(mc.font, "Inventory", 4, 2, -1, false);
+         context.text(mc.font, "Inventory", 4, 2, -1, false);
       }
    }
 }

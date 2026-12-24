@@ -1,5 +1,6 @@
 package dev.southside.module.impl.render;
 
+import net.minecraft.world.phys.Vec3;
 import cc.polyfrost.oneconfig.config.core.OneColor;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
@@ -50,7 +51,7 @@ public class ChestESP extends Module {
          for (BlockEntity blockEntity : WorldBlockEntityUtils.getIterable()) {
             if (blockEntity instanceof ChestBlockEntity) {
                BlockPos pos = blockEntity.getBlockPos();
-               if (!(mc2.player.position().distanceToSqr(pos.getCenter()) > d2)) {
+               if (!(mc2.player.position().distanceToSqr(Vec3.atCenterOf(pos)) > d2)) {
                   ColorValue colorValue;
                   ColorValue colorValue2;
                   if (!chestTracker.chestPositions.contains(pos)) {

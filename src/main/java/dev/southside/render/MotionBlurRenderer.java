@@ -1,6 +1,6 @@
 package dev.southside.render;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import dev.southside.render.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import java.nio.FloatBuffer;
@@ -41,7 +41,7 @@ public final class MotionBlurRenderer {
                GlStateManager._disableScissorTest();
                if (!flag) {
                   if (this.history == null) {
-                     this.history = new TextureTarget("Southside MotionBlur", textureWidth, textureHeight, false);
+                     this.history = new TextureTarget("Southside MotionBlur", textureWidth, textureHeight, com.mojang.renderpearl.api.GpuFormat.RGBA8_UNORM, null);
                   } else {
                      this.history.resize(textureWidth, textureHeight);
                   }

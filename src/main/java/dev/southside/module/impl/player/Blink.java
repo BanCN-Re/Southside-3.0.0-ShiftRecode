@@ -1,5 +1,6 @@
 package dev.southside.module.impl.player;
 
+import net.minecraft.world.InteractionHand;
 import dev.southside.event.EventTarget;
 import dev.southside.event.TransferOrigin;
 import dev.southside.event.events.ClientWorldEvent;
@@ -21,7 +22,7 @@ import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Pos;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.PosRot;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket.Rot;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.network.protocol.game.ServerboundPunchPacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Entity.RemovalReason;
 import net.minecraft.world.entity.item.PrimedTnt;
@@ -262,8 +263,8 @@ public class Blink extends Module {
             }
          } else if (packet instanceof net.minecraft.network.protocol.game.ServerboundPlayerInputPacket inputPacket) {
             this.fakePlayer.setShiftKeyDown(inputPacket.input().shift());
-         } else if (packet instanceof ServerboundSwingPacket handSwingC2SPacket) {
-            this.fakePlayer.swing(handSwingC2SPacket.getHand());
+         } else if (packet instanceof ServerboundPunchPacket) {
+            this.fakePlayer.swing(InteractionHand.MAIN_HAND, this.fakePlayer.getMainHandItem().getAttackAnimation(), false);
          }
       }
    }

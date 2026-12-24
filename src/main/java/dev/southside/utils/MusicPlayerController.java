@@ -391,7 +391,6 @@ public final class MusicPlayerController {
       private static int[] values;
       private static final long DEFAULT_LONG = -2812553346601189370L;
 
-      // $VF: synthetic method
       private static MusicPlayerController.Mode[] getModeList() {
          MusicPlayerController.Mode[] modeArray = new MusicPlayerController.Mode[(int)DEFAULT_LONG];
          modeArray[0] = OFF;
@@ -403,11 +402,9 @@ public final class MusicPlayerController {
          return modeArray;
       }
 
-
       public static void setValues(int[] values2) {
          values = values2;
       }
-
    }
 
    public enum Mode2 {
@@ -415,12 +412,8 @@ public final class MusicPlayerController {
       LOADING,
       ERROR;
 
-
-      // $VF: synthetic method
       private static MusicPlayerController.Mode2[] getMode2Array() {
          return new MusicPlayerController.Mode2[]{IDLE, LOADING, ERROR};
       }
-
-
    }
 }

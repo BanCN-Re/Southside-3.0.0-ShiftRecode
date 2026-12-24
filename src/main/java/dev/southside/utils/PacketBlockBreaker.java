@@ -1,5 +1,6 @@
 package dev.southside.utils;
 
+import dev.southside.utils.player.Swings;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
@@ -70,7 +71,7 @@ public final class PacketBlockBreaker implements IMinecraft {
          this.sendSequencedPacket(Action.START_DESTROY_BLOCK, this.targetPos, this.targetFace);
          float f = blockState.getDestroyProgress(player, player.level(), this.targetPos);
          if (player.getAbilities().instabuild || f >= 1.0F) {
-            player.swing(InteractionHand.MAIN_HAND);
+            Swings.attack(player, InteractionHand.MAIN_HAND);
             this.swung = true;
             this.progress = 1.0F;
             this.performAction(blockState);
@@ -85,7 +86,7 @@ public final class PacketBlockBreaker implements IMinecraft {
    public void performAction() {
       if (this.breaking && this.targetPos != null && this.targetFace != null && mc.player != null) {
          if (!this.swung && mc.player != null) {
-            mc.player.swing(InteractionHand.MAIN_HAND);
+            Swings.attack(mc.player, InteractionHand.MAIN_HAND);
          }
 
          this.sendSequencedPacket(Action.ABORT_DESTROY_BLOCK, this.targetPos, this.targetFace);
@@ -123,7 +124,7 @@ public final class PacketBlockBreaker implements IMinecraft {
          } else {
             float f = blockState.getDestroyProgress(player, player.level(), this.targetPos);
             if (!(f <= 0.0F)) {
-               player.swing(InteractionHand.MAIN_HAND);
+               Swings.attack(player, InteractionHand.MAIN_HAND);
                this.swung = true;
                this.progress += f;
                mc.level.destroyBlockProgress(player.getId(), this.targetPos, (int)(this.progress * 10.0F) - 1);
@@ -138,7 +139,7 @@ public final class PacketBlockBreaker implements IMinecraft {
    private void performAction(BlockState state) {
       if (mc.player != null && mc.gameMode != null && this.targetPos != null && this.targetFace != null) {
          if (!this.swung && mc.player != null) {
-            mc.player.swing(InteractionHand.MAIN_HAND);
+            Swings.attack(mc.player, InteractionHand.MAIN_HAND);
             this.swung = true;
          }
 

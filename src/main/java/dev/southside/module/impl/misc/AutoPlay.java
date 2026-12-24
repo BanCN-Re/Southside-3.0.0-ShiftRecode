@@ -1,5 +1,6 @@
 package dev.southside.module.impl.misc;
 
+import dev.southside.utils.ClientChat;
 import cc.polyfrost.oneconfig.utils.Notifications;
 import dev.southside.event.EventTarget;
 import dev.southside.event.TransferOrigin;
@@ -123,7 +124,7 @@ public class AutoPlay extends Module {
       String text = "[AutoScreenshot]" + new SimpleDateFormat("yyyy-MM-dd-HH-mm-ss").format(new Date()) + ".jpg";
 
       try {
-         Screenshot.grab(mc2.gameDirectory, text, mc2.getMainRenderTarget(), 1, text2 -> this.applyText(text, text2));
+         Screenshot.grab(mc2.gameDirectory, text, mc2.gameRenderer.mainRenderTarget(), 1, text2 -> this.applyText(text, text2));
       } finally {
          if ((Boolean)this.auto3rdPerson.getValue()) {
             mc2.options.setCameraType(CameraType.FIRST_PERSON);
@@ -133,7 +134,7 @@ public class AutoPlay extends Module {
 
    private void applyText(String text, Component text2) {
       mc2.execute(() -> {
-         mc2.gui.getChat().addMessage(text2);
+         ClientChat.print(text2);
          if ((Boolean)this.screenCopy.getValue()) {
             File file = new File(mc2.gameDirectory, "screenshots/" + text);
             EventQueue.invokeLater(() -> performAction(file));
@@ -158,7 +159,7 @@ public class AutoPlay extends Module {
    }
 
    private static void applyText(String text, OneConfigIcon oneConfigIcon, double d) {
-      if (mc2.level != null || mc2.screen instanceof OneConfigScreen) {
+      if (mc2.level != null || mc2.gui.screen() instanceof OneConfigScreen) {
          double d2 = d * 1000.0;
          EaseInOutCubicAnimation easeInOutCubicAnimation = new EaseInOutCubicAnimation((int)d2, 0.0F, 1.0F, false);
          Notifications.INSTANCE.send("AutoPlay", text, oneConfigIcon, (float)d2, () -> Notification.computeFloat(easeInOutCubicAnimation));

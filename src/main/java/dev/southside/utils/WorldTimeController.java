@@ -1,12 +1,19 @@
 package dev.southside.utils;
 
+import java.util.Map;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;
+import net.minecraft.world.clock.ClockInstance;
+import net.minecraft.world.clock.ClockNetworkState;
+import net.minecraft.world.clock.WorldClock;
+import net.minecraft.world.clock.WorldClocks;
 
+/** Overrides the overworld clock on the client and restores the server's value afterwards. */
 public final class WorldTimeController {
    private ClientLevel world;
-   private long serverTimeOfDay;
-   private boolean serverTicksTimeOfDay;
+   private ClockNetworkState serverClock;
    private long fastTime;
    private long lastFastTickMillis;
    private boolean fastMode;
@@ -18,9 +25,9 @@ public final class WorldTimeController {
       this.fastMode = false;
       this.lastFastTickMillis = System.currentTimeMillis();
       if (world2 != null) {
-         this.serverTimeOfDay = world2.getDayTime();
-         this.serverTicksTimeOfDay = dev.southside.patch.McAccess.getTickDayTime(world2);
-         this.fastTime = this.serverTimeOfDay;
+         ClockInstance clock = world2.clockManager().getInstance(overworldClock(world2));
+         this.serverClock = new ClockNetworkState(clock.totalTicks(), clock.partialTick(), clock.rate());
+         this.fastTime = clock.totalTicks();
       }
    }
 
@@ -39,7 +46,7 @@ public final class WorldTimeController {
 
          this.active = true;
          this.fastMode = false;
-         world2.setTimeFromServer(world2.getGameTime(), l, false);
+         apply(world2, new ClockNetworkState(l, 0.0F, 0.0F));
       }
    }
 
@@ -52,7 +59,7 @@ public final class WorldTimeController {
 
          long now = System.currentTimeMillis();
          if (!this.fastMode) {
-            this.fastTime = world2.getDayTime();
+            this.fastTime = world2.clockManager().getInstance(overworldClock(world2)).totalTicks();
             this.lastFastTickMillis = now;
             this.fastMode = true;
          }
@@ -61,26 +68,40 @@ public final class WorldTimeController {
          this.lastFastTickMillis = now;
          this.fastTime += (long)(l / 50.0 * d * 20.0);
          this.active = true;
-         world2.setTimeFromServer(world2.getGameTime(), this.fastTime, false);
+         apply(world2, new ClockNetworkState(this.fastTime, 0.0F, 0.0F));
       }
    }
 
    public void update(ClientLevel world2, ClientboundSetTimePacket worldTimeUpdateS2CPacket) {
       this.performActionEx(world2);
       if (world2 != null) {
-         this.serverTimeOfDay = worldTimeUpdateS2CPacket.dayTime();
-         this.serverTicksTimeOfDay = worldTimeUpdateS2CPacket.tickDayTime();
-         world2.setTimeFromServer(worldTimeUpdateS2CPacket.gameTime(), this.active ? world2.getDayTime() : this.serverTimeOfDay, !this.active && this.serverTicksTimeOfDay);
+         ClockNetworkState update = worldTimeUpdateS2CPacket.clockUpdates().get(overworldClock(world2));
+         if (update != null) {
+            this.serverClock = update;
+         }
+
+         world2.setTimeFromServer(worldTimeUpdateS2CPacket.gameTime());
+         if (!this.active && update != null) {
+            apply(world2, update);
+         }
       }
    }
 
    public void performActionAlt(ClientLevel world2) {
-      if (this.active && this.world != null && this.world == world2) {
-         this.world.setTimeFromServer(this.world.getGameTime(), this.serverTimeOfDay, this.serverTicksTimeOfDay);
+      if (this.active && this.world != null && this.world == world2 && this.serverClock != null) {
+         apply(this.world, this.serverClock);
       }
 
       this.active = false;
       this.fastMode = false;
       this.world = null;
+   }
+
+   private static Holder<WorldClock> overworldClock(ClientLevel level) {
+      return level.registryAccess().lookupOrThrow(Registries.WORLD_CLOCK).getOrThrow(WorldClocks.OVERWORLD);
+   }
+
+   private static void apply(ClientLevel level, ClockNetworkState state) {
+      level.clockManager().handleUpdates(level.getGameTime(), Map.of(overworldClock(level), state));
    }
 }

@@ -18,13 +18,11 @@ import java.util.Map;
 import java.util.Set;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.network.protocol.game.ServerboundPunchPacket;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult.Success;
-import net.minecraft.world.InteractionResult.SwingSource;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffects;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.Potion;
@@ -95,9 +93,7 @@ public class AutoPot extends Module {
          dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), this.potionSlot);
 
          try {
-            if (mc2.gameMode.useItem(mc2.player, InteractionHand.MAIN_HAND) instanceof Success success && success.swingSource() == SwingSource.CLIENT) {
-               PacketUtils.sendPacket(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
-            }
+            mc2.gameMode.useItem(mc2.player, InteractionHand.MAIN_HAND);
          } finally {
             dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), selectedSlot);
             dev.southside.patch.McAccess.ensureHasSentCarriedItem(mc2.gameMode);
@@ -170,7 +166,7 @@ public class AutoPot extends Module {
                if (n2 != -1) {
                   int n3 = this.computeInt(set);
                   if (n3 != -1) {
-                     mc2.gameMode.handleInventoryMouseClick(0, n2, n3, ClickType.SWAP, mc2.player);
+                     mc2.gameMode.handleContainerInput(0, n2, n3, ContainerInput.SWAP, mc2.player);
                      this.refillSlots.put(mode2, n3);
                      return;
                   }
@@ -219,11 +215,8 @@ public class AutoPot extends Module {
          }
       }
 
-      // $VF: synthetic method
       private static AutoPot.Mode[] createValues() {
          return new AutoPot.Mode[]{HEALING, SPEED, JUMP_BOOST, FIRE_RESISTANCE};
       }
-
-
    }
 }

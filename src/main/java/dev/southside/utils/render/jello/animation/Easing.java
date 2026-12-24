@@ -236,7 +236,6 @@ public enum Easing {
          : (Math.pow(2.0 * val - 2.0, 2.0) * ((d2 + 1.0) * (val * 2.0 - 2.0) + d2) + 2.0) / 2.0;
    }
 
-   // $VF: synthetic method
    private static Easing[] getEasingArray() {
       return new Easing[]{
          LINEAR,
@@ -271,6 +270,4 @@ public enum Easing {
          EASE_IN_OUT_BACK
       };
    }
-
-
 }

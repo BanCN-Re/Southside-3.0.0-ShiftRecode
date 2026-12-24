@@ -7,9 +7,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.Map;
-import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -28,7 +26,7 @@ public class PotionEffectsHud extends Hud {
    }
 
    @Override
-   public void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
+   public void draw(GuiGraphicsExtractor context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
       if (mc.player != null) {
          Collection statusEffects = mc.player.getActiveEffects();
          if (!(this.listHeight.getValue() < 1.0F) || flag || !statusEffects.isEmpty()) {
@@ -176,14 +174,14 @@ public class PotionEffectsHud extends Hud {
          }
       }
 
-      public void render(GuiGraphics context, float f, float f2, float f3) {
+      public void render(GuiGraphicsExtractor context, float f, float f2, float f3) {
          if (!(this.slideOffset.getValue() < -30.0F)) {
             float f4 = this.slideOffset.getValue() + f2;
             Matrix3x2fStack matrices = context.pose();
             matrices.pushMatrix();
             matrices.translate(f, f4);
             matrices.scale(f3 * 1.25F, f3 * 1.25F);
-            context.blitSprite(RenderPipelines.GUI_TEXTURED, Gui.getMobEffectSprite(this.effect.getEffect()), 5, 5, 18, 18);
+            context.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, net.minecraft.client.gui.Hud.getMobEffectSprite(this.effect.getEffect()), 5, 5, 18, 18);
             matrices.popMatrix();
          }
       }
@@ -203,13 +201,9 @@ public class PotionEffectsHud extends Hud {
          MIDDLE,
          LAST;
 
-
-         // $VF: synthetic method
          private static PotionEffectsHud.Inner.Mode[] createValues() {
             return new PotionEffectsHud.Inner.Mode[]{SINGLE, FIRST, MIDDLE, LAST};
          }
-
-
       }
    }
 }

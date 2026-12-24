@@ -16,8 +16,9 @@ import dev.southside.utils.IMinecraft;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
-import net.minecraft.client.multiplayer.ClientSuggestionProvider;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.client.multiplayer.ClientPacketListener;
+import net.minecraft.client.multiplayer.ClientSuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.MappedRegistry;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
@@ -26,8 +27,9 @@ import org.jetbrains.annotations.NotNull;
 public class CommandManager {
    public static CommandManager INSTANCE;
    public static final CommandManager.Inner INNER = new CommandManager.Inner();
-   public final CommandDispatcher<SharedSuggestionProvider> commandDispatcher = new CommandDispatcher();
-   public final SharedSuggestionProvider commandSource = new ClientSuggestionProvider(null, IMinecraft.mc, net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS);
+   public final CommandDispatcher<SuggestionContext> commandDispatcher = new CommandDispatcher();
+   private SuggestionContext commandSource;
+   private ClientPacketListener sourceConnection;
    public final List<Command> commands = new ArrayList<>();
 
    public void performAction(Command command) {
@@ -53,8 +55,19 @@ public class CommandManager {
       this.commands.sort(Command::compareTo);
    }
 
+   /** 26.4 needs a live connection to build the source, so it is only created once in a world. */
+   public SuggestionContext commandSource() {
+      ClientPacketListener connection = IMinecraft.mc.getConnection();
+      if (this.commandSource == null || this.sourceConnection != connection) {
+         this.commandSource = new ClientSuggestionContext(connection, IMinecraft.mc, net.minecraft.server.permissions.PermissionSet.ALL_PERMISSIONS);
+         this.sourceConnection = connection;
+      }
+
+      return this.commandSource;
+   }
+
    public void applyText(String text) throws CommandSyntaxException {
-      this.commandDispatcher.execute(text, this.commandSource);
+      this.commandDispatcher.execute(text, this.commandSource());
    }
 
    public CommandManager() {

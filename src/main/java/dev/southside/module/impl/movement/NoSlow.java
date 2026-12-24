@@ -66,7 +66,7 @@ public class NoSlow extends Module {
          if (directionEvent.getPacket() instanceof ServerboundPlayerActionPacket playerActionC2SPacket && playerActionC2SPacket.getAction() == Action.RELEASE_USE_ITEM && activeValue) {
             this.flushPending = true;
          } else if (directionEvent.getPacket() instanceof ServerboundUseItemPacket playerInteractItemC2SPacket) {
-            ItemStack stackInHand = mc2.player.getItemInHand(playerInteractItemC2SPacket.getHand());
+            ItemStack stackInHand = mc2.player.getItemInHand(playerInteractItemC2SPacket.hand());
             if (MovementMathUtils.isCrossbowItem(stackInHand) || isValidItemEx(stackInHand)) {
                return;
             }
@@ -81,8 +81,8 @@ public class NoSlow extends Module {
                directionEvent.setCancelled(true);
                this.performActionSafe();
                this.swapPending = true;
-               InteractionHand hand = playerInteractItemC2SPacket.getHand() == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
-               PacketUtils.sendPacketDirect(new ServerboundUseItemPacket(hand, playerInteractItemC2SPacket.getSequence(), playerInteractItemC2SPacket.getYRot(), playerInteractItemC2SPacket.getXRot()));
+               InteractionHand hand = playerInteractItemC2SPacket.hand() == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+               PacketUtils.sendPacketDirect(new ServerboundUseItemPacket(hand, playerInteractItemC2SPacket.sequence(), playerInteractItemC2SPacket.yRot(), playerInteractItemC2SPacket.xRot()));
             }
 
             ServerPacketManager.performAction();

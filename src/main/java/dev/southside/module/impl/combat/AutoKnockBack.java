@@ -1,5 +1,6 @@
 package dev.southside.module.impl.combat;
 
+import dev.southside.utils.player.Swings;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -89,7 +90,7 @@ public class AutoKnockBack extends Module {
    public void onDisableRotation(DisableRotationEvent disableRotationEvent) {
       if (Module.mc.player != null && Module.mc.level != null && !Module.mc.player.isUsingItem()) {
          if (!Southside.INSTANCE.getModuleManager().getModule(Scaffold.class).isEnabled()
-            && Module.mc.screen == null
+            && Module.mc.gui.screen() == null
             && !Module.mc.options.keyAttack.isDown()) {
             if (!BowSpammer.activeValue && !KeyPearl.isWorking()) {
                Optional target2 = getTarget(((Number)this.minRange.getValue()).floatValue(), ((Number)this.maxRange.getValue()).floatValue());
@@ -189,7 +190,7 @@ public class AutoKnockBack extends Module {
       LocalPlayer player = Module.mc.player;
       InteractionResult actionResult = Module.mc.gameMode != null ? Module.mc.gameMode.useItem(player, hand) : InteractionResult.FAIL;
       if (actionResult.consumesAction()) {
-         Module.mc.player.swing(hand);
+         Swings.use(Module.mc.player, hand);
          this.throwTimer.reset();
          this.throwQueued = false;
       }

@@ -7,7 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.Font.DisplayMode;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.network.chat.Component;
@@ -15,14 +15,13 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.FormattedCharSink;
 import net.minecraft.world.phys.Vec3;
-import org.joml.Matrix4f;
 
 public class LineBreakFormattor extends Module {
    public LineBreakFormattor() {
       super(Category.Render, "LineBreakFormattor", "Render nametags that contain literal \\n on multiple lines.");
    }
 
-   public boolean renderMultilineLabel(EntityRenderState entityRenderState, Component text, PoseStack matrices, MultiBufferSource vertexConsumers, int n) {
+   public boolean renderMultilineLabel(EntityRenderState entityRenderState, Component text, PoseStack matrices, SubmitNodeCollector collector, int n) {
       if (this.isEnabled() && text != null && entityRenderState != null) {
          EntityRenderDispatcher entityRenderDispatcher = Module.mc.getEntityRenderDispatcher();
          if (entityRenderDispatcher == null || Module.mc.font == null || Module.mc.options == null) {
@@ -53,15 +52,14 @@ public class LineBreakFormattor extends Module {
 
          try {
             matrices.translate(nameLabelPos.x, nameLabelPos.y + 0.5, nameLabelPos.z);
-            matrices.mulPose(entityRenderDispatcher.camera.rotation());
+            matrices.rotate(entityRenderDispatcher.camera.rotation());
             matrices.scale(0.025F, -0.025F, 0.025F);
-            Matrix4f positionMatrix = matrices.last().pose();
             float textBackgroundOpacity = Module.mc.options.getBackgroundOpacity(0.25F);
             int n2 = (int)(textBackgroundOpacity * 255.0F) << 24;
 
             for (Object obj : lines) {
                FormattedCharSequence orderedText = (FormattedCharSequence)obj;
-               render(textRenderer, positionMatrix, vertexConsumers, orderedText, sneaking, n2, n, f3);
+               render(textRenderer, matrices, collector, orderedText, sneaking, n2, n, f3);
                f3 += f2;
             }
          } finally {
@@ -74,12 +72,12 @@ public class LineBreakFormattor extends Module {
       }
    }
 
-   private static void render(Font textRenderer, Matrix4f matrix, MultiBufferSource vertexConsumers, FormattedCharSequence orderedText, boolean flag, int n, int n2, float f) {
+   private static void render(Font textRenderer, PoseStack matrices, SubmitNodeCollector collector, FormattedCharSequence orderedText, boolean flag, int n, int n2, float f) {
       float f2 = -textRenderer.width(orderedText) / 2.0F;
       DisplayMode textLayerType = flag ? DisplayMode.SEE_THROUGH : DisplayMode.NORMAL;
-      textRenderer.drawInBatch(orderedText, f2, f, 553648127, false, matrix, vertexConsumers, textLayerType, n, n2);
+      collector.submitText(matrices, f2, f, orderedText, false, textLayerType, n2, 553648127, n, 0);
       if (!flag) {
-         textRenderer.drawInBatch(orderedText, f2, f, -1, false, matrix, vertexConsumers, DisplayMode.NORMAL, 0, n2);
+         collector.submitText(matrices, f2, f, orderedText, false, DisplayMode.NORMAL, n2, -1, 0, 0);
       }
    }
 

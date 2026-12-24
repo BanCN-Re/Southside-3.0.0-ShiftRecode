@@ -1,5 +1,8 @@
 package dev.southside.module.impl.player;
 
+import dev.southside.utils.player.Swings;
+import net.minecraft.network.protocol.game.ServerboundAttackPacket;
+import dev.southside.utils.player.ItemKinds;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.DirectionEvent;
@@ -13,13 +16,11 @@ import dev.southside.utils.AttackTracker;
 import dev.southside.utils.EnchantmentUtils;
 import dev.southside.utils.PacketUtils;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.MaceItem;
@@ -96,7 +97,7 @@ public class AutoTool extends Module {
             if (InventoryUtils.isSword(stack)) {
                f2 = InventoryUtils.computeFloatImpl(stack);
             } else {
-               if (!(stack.getItem() instanceof AxeItem) || isValidItem(stack) || !InventoryUtils.isEmptyV3(stack)) {
+               if (!(ItemKinds.isAxe(stack.getItem())) || isValidItem(stack) || !InventoryUtils.isEmptyV3(stack)) {
                   continue;
                }
 
@@ -119,7 +120,7 @@ public class AutoTool extends Module {
 
       for (int i = 0; i < 9; i++) {
          ItemStack stack = mc2.player.getInventory().getItem(i);
-         if (stack.getItem() instanceof AxeItem) {
+         if (ItemKinds.isAxe(stack.getItem())) {
             float f2 = this.computeFloat(stack);
             if (!(f > f2)) {
                f = f2;
@@ -248,10 +249,10 @@ public class AutoTool extends Module {
          }
 
          dev.southside.patch.McAccess.ensureHasSentCarriedItem(mc2.gameMode);
-         PacketUtils.sendPacket(ServerboundInteractPacket.createAttackPacket(entityEvent.entity, mc2.player.isShiftKeyDown()));
+         PacketUtils.sendPacket(new ServerboundAttackPacket(entityEvent.entity.getId()));
          mc2.player.attack(entityEvent.entity);
          mc2.player.resetAttackStrengthTicker();
-         mc2.player.swing(InteractionHand.MAIN_HAND);
+         Swings.attack(mc2.player, InteractionHand.MAIN_HAND);
          AttackTracker.INSTANCE.performAction();
          this.shieldBreakPerformed = true;
       }
@@ -273,8 +274,7 @@ public class AutoTool extends Module {
    public void onDirection(DirectionEvent directionEvent) {
       if (mc2.player != null
          && (Boolean)this.shieldBreak.getValue()
-         && directionEvent.getPacket() instanceof ServerboundInteractPacket playerInteractEntityC2SPacket
-         && dev.southside.patch.McAccess.isAttackInteractPacket(playerInteractEntityC2SPacket)) {
+         && directionEvent.getPacket() instanceof ServerboundAttackPacket) {
          int n = this.computeIntAlt();
          if (n != -1 && mc2.player.getMainHandItem() == mc2.player.getInventory().getItem(n)) {
             this.shieldBreakPacketSent = true;

@@ -47,7 +47,7 @@ public class FriendManager {
    }
 
    private boolean getFriends() {
-      return Module.mc.level != null || Module.mc.screen instanceof OneConfigScreen;
+      return Module.mc.level != null || Module.mc.gui.screen() instanceof OneConfigScreen;
    }
 
 }

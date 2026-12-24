@@ -26,7 +26,6 @@ public class ClientSettings extends Module {
       this.setEnabled(false);
    }
 
-   // $VF: Irreducible bytecode was duplicated to produce valid code
    static {
       soundStyle = new ModeValue("Sound Style", "Default", "None", "Default", "Piano", "Sigma");
       soundVolume = new NumberValue("Volume", 1, 0.1, 1, 0.01);

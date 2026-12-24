@@ -55,12 +55,8 @@ public class Teams extends Module {
       SCOREBOARD,
       COLOR;
 
-
-      // $VF: synthetic method
       private static Teams.Mode[] createValues() {
          return new Teams.Mode[]{SCOREBOARD, COLOR};
       }
-
-
    }
 }

@@ -131,7 +131,7 @@ public class BedwarsHelper extends Module {
 
    private void performAction(Set<BlockPos> set) {
       for (Player player : mc2.level.players()) {
-         if (player != mc2.player && !Teams.isValidTarget(player) && player.swinging) {
+         if (player != mc2.player && !Teams.isValidTarget(player) && player.isSwinging()) {
             String name = player.getGameProfile().name();
             if (!this.reportedBedBreakers.contains(name)) {
                BlockPos hitResult = this.raycast(player);

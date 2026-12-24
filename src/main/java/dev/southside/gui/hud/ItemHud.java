@@ -9,7 +9,7 @@ import dev.southside.utils.SlotIndexMapper;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Predicate;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -54,7 +54,7 @@ public class ItemHud extends Hud {
    }
 
    @Override
-   public void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
+   public void draw(GuiGraphicsExtractor context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
       if (mc.isGameLoadFinished() && mc.font != null && this.isValidImpl()) {
          List list = this.collectItems(flag);
          if (!list.isEmpty()) {
@@ -72,11 +72,11 @@ public class ItemHud extends Hud {
                ItemHud.Entry entry = (ItemHud.Entry)list.get(i);
                int n3 = 5 + i * 20;
                int n4 = n3 + 5;
-               context.renderItem(entry.getStack(), 5, n3 + 2);
-               context.drawString(mc.font, entry.getName(), 27, n4, -1, false);
+               context.item(entry.getStack(), 5, n3 + 2);
+               context.text(mc.font, entry.getName(), 27, n4, -1, false);
                int width = mc.font.width(entry.getDisplayText());
                int n5 = n2 + (n - width);
-               context.drawString(mc.font, entry.getDisplayText(), n5, n4, -8064, false);
+               context.text(mc.font, entry.getDisplayText(), n5, n4, -8064, false);
             }
 
             matrices2.popMatrix();

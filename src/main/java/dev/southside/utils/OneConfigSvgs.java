@@ -59,7 +59,6 @@ public class OneConfigSvgs {
    public static final SvgAsset POP_OUT;
    public static final SvgAsset WARNING;
 
-   // $VF: Irreducible bytecode was duplicated to produce valid code
    static {
       ONE_CONFIG_FULL_DARK = new SvgAsset("/assets/oneconfig/icons/OneConfigFullDark.svg");
       ONE_CONFIG_HEAD_DARK = new SvgAsset("/assets/oneconfig/icons/OneConfigHeadDark.svg");

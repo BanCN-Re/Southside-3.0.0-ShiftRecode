@@ -1,5 +1,6 @@
 package dev.southside.module.impl.combat;
 
+import dev.southside.utils.player.Swings;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.ClientPlayerEntityEvent;
@@ -121,7 +122,7 @@ public class KBController extends Module {
          } else {
             this.replayingAttack = true;
             Module.mc.gameMode.attack(Module.mc.player, this.target);
-            Module.mc.player.swing(InteractionHand.MAIN_HAND);
+            Swings.attack(Module.mc.player, InteractionHand.MAIN_HAND);
             this.performActionAlt();
          }
       }

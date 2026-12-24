@@ -119,7 +119,7 @@ public class Detector extends Module {
             float f6 = f3 * list.size() + 12.0F;
             float f7 = vec2f.x - f5 / 2.0F;
             float f8 = vec2f.y + ((Number)this.offsetY.getValue()).floatValue() - f6;
-            double dist = mc2.gameRenderer.getMainCamera().position().distanceTo(player.getPosition(f));
+            double dist = mc2.gameRenderer.mainCamera().position().distanceTo(player.getPosition(f));
             float f9 = this.customScale.getValue()
                ? (float)this.scale.getCurrentValue()
                : (this.distanceScale.getValue() ? (float)Math.max(0.5, 1.0 - dist * 0.01) : 1.0F);

@@ -1,5 +1,6 @@
 package dev.southside.module.impl.player;
 
+import dev.southside.utils.player.ItemKinds;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -13,8 +14,7 @@ import java.util.NoSuchElementException;
 import java.util.function.Predicate;
 import java.util.function.ToDoubleFunction;
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
-import net.minecraft.world.inventory.ClickType;
-import net.minecraft.world.item.AxeItem;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.ShearsItem;
@@ -48,12 +48,12 @@ public class QuickbarManager extends Module {
          && mc2.player != null
          && mc2.level != null
          && mc2.getConnection() != null
-         && mc2.screen == null
+         && mc2.gui.screen() == null
          && !this.isValidEx()
          && !this.isValidAlt()) {
          if (!this.ensureSlot(this.swordSlot, InventoryUtils::isSword, InventoryUtils::computeFloatImpl)
             && !this.ensureSlot(this.pickaxeSlot, InventoryUtils::isPickaxe, InventoryUtils::computeFloatEx)
-            && !this.ensureSlot(this.axeSlot, stack3 -> stack3.getItem() instanceof AxeItem, InventoryUtils::computeFloatEx)
+            && !this.ensureSlot(this.axeSlot, stack3 -> ItemKinds.isAxe(stack3.getItem()), InventoryUtils::computeFloatEx)
             && !this.ensureSlot(this.shearsSlot, stack4 -> stack4.getItem() instanceof ShearsItem, QuickbarManager::computeDoubleEx)
             && !this.ensureSlot(this.goldenAppleSlot, QuickbarManager::isValidItem, QuickbarManager::computeDouble)) {
             this.ensureSlot(this.fireballSlot, stack5 -> stack5.getItem() == Items.FIRE_CHARGE, ItemStack::getCount);
@@ -62,7 +62,7 @@ public class QuickbarManager extends Module {
    }
 
    private boolean isValidEx() {
-      if (mc2.player.isUsingItem() || mc2.player.swinging || mc2.options.keyUse.isDown()) {
+      if (mc2.player.isUsingItem() || mc2.player.isSwinging() || mc2.options.keyUse.isDown()) {
          this.useCooldownTicks = 5;
          return true;
       } else if (this.useCooldownTicks > 0) {
@@ -108,7 +108,7 @@ public class QuickbarManager extends Module {
          } else if (n >= 0 && n < dev.southside.patch.McAccess.getInventoryItems(mc2.player.getInventory()).size()) {
             int n3 = n < 9 ? n + 36 : n;
             int syncId = mc2.player.inventoryMenu.containerId;
-            mc2.gameMode.handleInventoryMouseClick(syncId, n3, n2, ClickType.SWAP, mc2.player);
+            mc2.gameMode.handleContainerInput(syncId, n3, n2, ContainerInput.SWAP, mc2.player);
             mc2.player.connection.send(new ServerboundContainerClosePacket(syncId));
             this.swapCooldown.reset();
             return true;

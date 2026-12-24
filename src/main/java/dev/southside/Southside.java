@@ -1,10 +1,11 @@
 package dev.southside;
 
+import net.fabricmc.api.ClientModInitializer;
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormat.Mode;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import dev.southside.command.CommandManager;
 import dev.southside.event.EventBus;
 import dev.southside.manager.ConfigManager;
@@ -13,6 +14,7 @@ import dev.southside.manager.StickerManager;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.misc.AntiNick;
 import dev.southside.nanovg.NanoFontRenderer;
+import dev.southside.render.GlStateStack;
 import dev.southside.render.GlShader;
 import dev.southside.render.NanoVGContext;
 import dev.southside.render.ProgressBarOverlay;
@@ -34,8 +36,6 @@ import dev.southside.utils.NanoFontManager;
 import dev.southside.utils.OneConfigCore;
 import dev.southside.utils.OneConfigEventManager;
 import dev.southside.utils.OrbitEventBus;
-import dev.southside.utils.RenderContextHolder;
-import dev.southside.utils.RenderDrawBuffer;
 import dev.southside.utils.RotationManager;
 import dev.southside.utils.SouthsideSounds;
 import dev.southside.utils.heypixel.VIPList;
@@ -67,18 +67,13 @@ import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
-import net.neoforged.api.distmarker.Dist;
-import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.common.Mod;
-import net.neoforged.neoforge.client.event.ConfigureMainRenderTargetEvent;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.lwjgl.nanovg.NanoVG;
 import org.lwjgl.nanovg.NanoVGGL3;
 import org.lwjgl.opengl.GL;
 
-@Mod(value = "southside", dist = Dist.CLIENT)
-public class Southside implements IMinecraft {
+public class Southside implements IMinecraft, ClientModInitializer {
    public static String CLIENT_NAME = "Southside";
    public static String CLIENT_VERSION = "896.3";
    public static String username = "User";
@@ -100,7 +95,7 @@ public class Southside implements IMinecraft {
       } catch (Throwable ignored) {
       }
       try {
-         return new File(net.neoforged.fml.loading.FMLPaths.GAMEDIR.get().toFile(), CLIENT_NAME);
+         return new File(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().toFile(), CLIENT_NAME);
       } catch (Throwable ignored) {
       }
       return new File(".", CLIENT_NAME);
@@ -116,7 +111,8 @@ public class Southside implements IMinecraft {
    private volatile boolean runtimeReady = false;
    public ChestTracker chestTracker;
    public StickerManager stickerManager;
-   public ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor();
+   // Daemon: the game exits by letting its threads finish, and saving happens in the shutdown hook
+   public ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(Thread.ofPlatform().daemon().name("Southside-Scheduler").factory());
    public AtomicBoolean shutdownStarted = new AtomicBoolean(false);
 
    public void performAction() {
@@ -279,7 +275,12 @@ public class Southside implements IMinecraft {
    public void performActionEx() {
       info("Start Initializing");
       this.update();
-      this.performActionAlt();
+      GlStateStack.pushState();
+      try {
+         this.performActionAlt();
+      } finally {
+         GlStateStack.popState();
+      }
       this.performActionImpl();
       this.performActionDirect();
       info("Finish Initializing");
@@ -304,18 +305,19 @@ public class Southside implements IMinecraft {
       GlShader glShader = ShaderFactory.getGlShader(Identifier.fromNamespaceAndPath("southside", "g/pos_color.vert"), "v_pos_color", ShaderType.VERTEX);
       GlShader glShader2 = ShaderFactory.getGlShader(Identifier.fromNamespaceAndPath("southside", "g/pos_color.frag"), "f_pos_color", ShaderType.FRAGMENT);
       ShaderProgram shaderProgram = ShaderFactory.getShaderProgram(glShader, glShader2);
-      BoxMeshRenderer.renderMesh = new Mesh(shaderProgram, DefaultVertexFormat.POSITION_COLOR, Mode.TRIANGLES);
-      BoxMeshRenderer.renderMeshValue = new Mesh(shaderProgram, DefaultVertexFormat.POSITION_COLOR, Mode.DEBUG_LINES);
-      NanoVGContext.timestamp = NanoVGGL3.nvgCreate(3);
+      BoxMeshRenderer.renderMesh = new Mesh(shaderProgram, DefaultVertexFormat.POSITION_COLOR, PrimitiveTopology.TRIANGLES);
+      BoxMeshRenderer.renderMeshValue = new Mesh(shaderProgram, DefaultVertexFormat.POSITION_COLOR, PrimitiveTopology.DEBUG_LINES);
+      // A failed bootstrap is retried; fonts stay marked as loaded, so the context must be the same one
+      if (NanoVGContext.timestamp == 0L) {
+         NanoVGContext.timestamp = NanoVGGL3.nvgCreate(3);
+      }
       NanoVG.nvgShapeAntiAlias(NanoVGContext.timestamp, true);
       GL.createCapabilities();
       FontHelper.INSTANCE.initialize(NanoVGContext.timestamp);
       NanoFontManager.nanoFontRenderer = new NanoFontRenderer("harmony", "wqy_microhei");
       NanoFontManager.nanoFontRenderers.add(NanoFontManager.nanoFontRenderer);
       info("Initializing GUI vertex buffer");
-      RenderContextHolder.renderDrawBufferValue = new RenderDrawBuffer(16384);
       info("Initializing text vertex buffer");
-      RenderContextHolder.renderDrawBuffer = new RenderDrawBuffer(2097152);
    }
 
    private void performActionImpl() {
@@ -340,15 +342,17 @@ public class Southside implements IMinecraft {
       return this.initialized;
    }
 
-   public Southside(IEventBus modEventBus) {
+   public Southside() {
       INSTANCE = this;
       if (!FOLDER.exists()) {
          FOLDER.mkdirs();
       }
-      if (modEventBus != null) {
-         modEventBus.addListener((ConfigureMainRenderTargetEvent event) -> event.enableStencil());
-         modEventBus.addListener(SouthsideSounds::onRegister);
-      }
+   }
+
+   @Override
+   public void onInitializeClient() {
+      SouthsideSounds.register();
+      HiddenItemsKit.register();
    }
 
    public void setInitialized(boolean flag) {

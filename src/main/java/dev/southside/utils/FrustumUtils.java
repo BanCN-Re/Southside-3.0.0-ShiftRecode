@@ -21,7 +21,7 @@ public final class FrustumUtils {
    }
 
    public static boolean isBoxVisible(AABB box) {
-      Camera camera = IMinecraft.mc.gameRenderer.getMainCamera();
+      Camera camera = IMinecraft.mc.gameRenderer.mainCamera();
       Frustum frustum = getFrustum();
       if (frustum == null) {
          return false;

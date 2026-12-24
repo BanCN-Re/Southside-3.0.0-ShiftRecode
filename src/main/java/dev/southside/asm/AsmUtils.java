@@ -2,24 +2,26 @@ package dev.southside.asm;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Predicate;
 import org.objectweb.asm.ClassWriter;
+import org.objectweb.asm.Handle;
 import org.objectweb.asm.Opcodes;
 import org.objectweb.asm.Type;
 import org.objectweb.asm.tree.AbstractInsnNode;
 import org.objectweb.asm.tree.ClassNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
+import org.objectweb.asm.tree.InvokeDynamicInsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
-/**
- * Pure method-body ASM 9 transformation utilities.
- * Never adds/removes fields, methods, or interfaces (100% HotSpot RetransformClasses safe).
- */
 public final class AsmUtils implements Opcodes {
+   /** Anchors that did not match. A patch that misses its anchor is otherwise silent; tests require this to be empty. */
+   public static final List<String> MISSES = java.util.Collections.synchronizedList(new ArrayList<>());
+
    private AsmUtils() {
    }
 
@@ -29,6 +31,7 @@ public final class AsmUtils implements Opcodes {
             return mn;
          }
       }
+      MISSES.add(cn.name + " method " + name + desc);
       return null;
    }
 
@@ -51,9 +54,6 @@ public final class AsmUtils implements Opcodes {
       mn.instructions.insert(insns);
    }
 
-   /**
-    * Inserts a cloned InsnList before every normal return instruction (RETURN/ARETURN/IRETURN/...).
-    */
    public static int injectBeforeReturns(MethodNode mn, java.util.function.Supplier<InsnList> factory) {
       if (mn == null) return 0;
       List<AbstractInsnNode> targets = new ArrayList<>();
@@ -68,67 +68,152 @@ public final class AsmUtils implements Opcodes {
       return targets.size();
    }
 
-   /**
-    * Finds all MethodInsnNodes matching (owner, name, desc). Null fields act as wildcards.
-    */
    public static List<MethodInsnNode> findInvokes(MethodNode mn, String owner, String name, String desc) {
       List<MethodInsnNode> out = new ArrayList<>();
       if (mn == null) return out;
       for (AbstractInsnNode insn : mn.instructions) {
-         if (insn instanceof MethodInsnNode min) {
-            if ((owner == null || min.owner.equals(owner))
-               && (name == null || min.name.equals(name))
-               && (desc == null || min.desc.equals(desc))) {
-               out.add(min);
+         if (matches(insn, owner, name, desc)) {
+            out.add((MethodInsnNode) insn);
+         }
+      }
+      if (out.isEmpty()) {
+         MISSES.add("in " + mn.name + ": invoke " + owner + "." + name + desc);
+      }
+      return out;
+   }
+
+   private record Site(MethodNode method, MethodInsnNode call, boolean bridged) {
+   }
+
+   private static final ThreadLocal<ClassNode> CURRENT = new ThreadLocal<>();
+
+   static void withClass(ClassNode cn, Runnable body) {
+      CURRENT.set(cn);
+      try {
+         body.run();
+      } finally {
+         CURRENT.remove();
+      }
+   }
+
+   /**
+    * On an already loaded class, calls that other mods wrapped with MixinExtras sit in private bridge methods
+    * reached through invokedynamic, so those are searched too, in the order the calls had originally.
+    */
+   private static List<Site> findSites(MethodNode mn, String owner, String name, String desc) {
+      List<Site> out = new ArrayList<>();
+      if (mn == null) return out;
+      for (AbstractInsnNode insn : mn.instructions) {
+         if (matches(insn, owner, name, desc)) {
+            out.add(new Site(mn, (MethodInsnNode) insn, false));
+         } else if (insn instanceof InvokeDynamicInsnNode indy) {
+            MethodNode bridge = bridgeOf(indy);
+            if (bridge != null) {
+               for (AbstractInsnNode inner : bridge.instructions) {
+                  if (matches(inner, owner, name, desc)) {
+                     out.add(new Site(bridge, (MethodInsnNode) inner, true));
+                  }
+               }
             }
          }
       }
       return out;
    }
 
-   public static int injectBeforeInvoke(MethodNode mn, String owner, String name, String desc, int ordinal, java.util.function.Supplier<InsnList> factory) {
-      List<MethodInsnNode> matches = findInvokes(mn, owner, name, desc);
+   private static MethodNode bridgeOf(InvokeDynamicInsnNode indy) {
+      ClassNode cn = CURRENT.get();
+      if (cn == null) return null;
+      for (Object arg : indy.bsmArgs) {
+         if (arg instanceof Handle h && h.getOwner().equals(cn.name) && h.getName().startsWith("mixinextras$bridge$")) {
+            for (MethodNode m : cn.methods) {
+               if (m.name.equals(h.getName()) && m.desc.equals(h.getDesc())) return m;
+            }
+         }
+      }
+      return null;
+   }
+
+   private static boolean matches(AbstractInsnNode insn, String owner, String name, String desc) {
+      return insn instanceof MethodInsnNode min
+         && (owner == null || min.owner.equals(owner))
+         && (name == null || min.name.equals(name))
+         && (desc == null || min.desc.equals(desc));
+   }
+
+   private static boolean usesLocals(InsnList insns) {
+      for (AbstractInsnNode insn : insns) {
+         if (insn instanceof VarInsnNode) return true;
+      }
+      return false;
+   }
+
+   private static int applyAt(MethodNode mn, String owner, String name, String desc, int ordinal, Predicate<Site> action) {
+      List<Site> sites = findSites(mn, owner, name, desc);
       int count = 0;
-      for (int i = 0; i < matches.size(); i++) {
-         if (ordinal < 0 || i == ordinal) {
-            mn.instructions.insertBefore(matches.get(i), factory.get());
+      for (int i = 0; i < sites.size(); i++) {
+         if ((ordinal < 0 || i == ordinal) && action.test(sites.get(i))) {
             count++;
          }
+      }
+      if (count == 0 && mn != null) {
+         MISSES.add("in " + mn.name + ": " + (sites.isEmpty() ? "invoke " : "ordinal " + ordinal + " of ") + owner + "." + name + desc);
       }
       return count;
    }
 
-   public static int injectAfterInvoke(MethodNode mn, String owner, String name, String desc, int ordinal, java.util.function.Supplier<InsnList> factory) {
-      List<MethodInsnNode> matches = findInvokes(mn, owner, name, desc);
-      int count = 0;
-      for (int i = 0; i < matches.size(); i++) {
-         if (ordinal < 0 || i == ordinal) {
-            mn.instructions.insert(matches.get(i), factory.get());
-            count++;
+   public static void requireDeclaredField(org.objectweb.asm.tree.ClassNode cn, String field, String desc) {
+      if (cn.fields.stream().noneMatch(f -> f.name.equals(field) && f.desc.equals(desc))) {
+         MISSES.add("field " + cn.name + "." + field + " " + desc);
+      }
+   }
+
+   public static void requireField(MethodNode mn, int opcode, String field) {
+      for (AbstractInsnNode insn : mn.instructions) {
+         if (insn.getOpcode() == opcode && insn instanceof org.objectweb.asm.tree.FieldInsnNode fin && fin.name.equals(field)) {
+            return;
          }
       }
-      return count;
+      MISSES.add("in " + mn.name + ": field " + field);
+   }
+
+   public static int injectBeforeInvoke(MethodNode mn, String owner, String name, String desc, int ordinal, java.util.function.Supplier<InsnList> factory) {
+      return applyAt(mn, owner, name, desc, ordinal, site -> {
+         InsnList insns = factory.get();
+         if (site.bridged() && usesLocals(insns)) return false;
+         site.method().instructions.insertBefore(site.call(), insns);
+         return true;
+      });
+   }
+
+   public static int injectAfterInvoke(MethodNode mn, String owner, String name, String desc, int ordinal, java.util.function.Supplier<InsnList> factory) {
+      return applyAt(mn, owner, name, desc, ordinal, site -> {
+         InsnList insns = factory.get();
+         if (site.bridged() && usesLocals(insns)) return false;
+         site.method().instructions.insert(site.call(), insns);
+         return true;
+      });
    }
 
    public static int redirectInvoke(MethodNode mn, String owner, String name, String desc, int ordinal,
                                     String hookOwner, String hookName, String hookDesc) {
-      List<MethodInsnNode> matches = findInvokes(mn, owner, name, desc);
-      int count = 0;
-      for (int i = 0; i < matches.size(); i++) {
-         if (ordinal < 0 || i == ordinal) {
-            MethodInsnNode target = matches.get(i);
-            MethodInsnNode replacement = new MethodInsnNode(INVOKESTATIC, hookOwner, hookName, hookDesc, false);
-            mn.instructions.set(target, replacement);
-            count++;
-         }
-      }
-      return count;
+      return applyAt(mn, owner, name, desc, ordinal, site -> {
+         retarget(site.call(), hookOwner, hookName, hookDesc);
+         return true;
+      });
    }
 
    /**
-    * Replaces the entire body of a method with a single static delegation call.
-    * For instance methods, passes `this` as arg 0 followed by all original parameters.
+    * Points an existing call at a static hook. The node is rewritten rather than replaced: other mods'
+    * MixinExtras injectors run after us and hold on to the node they are going to wrap.
     */
+   public static void retarget(MethodInsnNode call, String hookOwner, String hookName, String hookDesc) {
+      call.setOpcode(INVOKESTATIC);
+      call.owner = hookOwner;
+      call.name = hookName;
+      call.desc = hookDesc;
+      call.itf = false;
+   }
+
    public static void delegateWholeMethod(MethodNode mn, String hookOwner, String hookName) {
       boolean isStatic = (mn.access & ACC_STATIC) != 0;
       Type[] argTypes = Type.getArgumentTypes(mn.desc);
@@ -172,10 +257,6 @@ public final class AsmUtils implements Opcodes {
       mn.instructions.add(list);
    }
 
-   /**
-    * Helper to build a cancellable HEAD check for void methods:
-    * if (hookOwner.hookName(args...)) return;
-    */
    public static InsnList cancellableVoidHead(MethodNode mn, String hookOwner, String hookName, String hookDesc) {
       boolean isStatic = (mn.access & ACC_STATIC) != 0;
       Type[] argTypes = Type.getArgumentTypes(mn.desc);

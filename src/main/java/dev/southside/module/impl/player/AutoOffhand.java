@@ -20,7 +20,7 @@ import java.util.stream.Stream;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -70,8 +70,8 @@ public class AutoOffhand extends Module {
          && mc2.level != null
          && mc2.getConnection() != null
          && !mc2.player.isDeadOrDying()
-         && !(mc2.screen instanceof InventoryScreen)) {
-         if (mc2.player.isUsingItem() || mc2.player.swinging || mc2.options.keyUse.isDown()) {
+         && !(mc2.gui.screen() instanceof InventoryScreen)) {
+         if (mc2.player.isUsingItem() || mc2.player.isSwinging() || mc2.options.keyUse.isDown()) {
             this.swapCooldownTicks = 4;
          } else if (this.swapCooldownTicks > 0) {
             this.swapCooldownTicks--;
@@ -223,7 +223,7 @@ public class AutoOffhand extends Module {
             ItemStack stack = mc2.player.getInventory().getItem(n);
             if (stack.isEmpty() || !ItemStack.isSameItem(stack, mc2.player.getOffhandItem())) {
                int syncId = mc2.player.inventoryMenu.containerId;
-               mc2.gameMode.handleInventoryMouseClick(syncId, n + 36, 40, ClickType.SWAP, mc2.player);
+               mc2.gameMode.handleContainerInput(syncId, n + 36, 40, ContainerInput.SWAP, mc2.player);
                mc2.player.connection.send(new ServerboundContainerClosePacket(syncId));
                this.swapCooldownTicks = Math.max(this.swapCooldownTicks, 3);
             }

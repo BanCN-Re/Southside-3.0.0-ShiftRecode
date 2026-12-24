@@ -1,5 +1,6 @@
 package dev.southside.module.impl.world;
 
+import dev.southside.utils.player.Swings;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ClientWorldEvent;
@@ -190,7 +191,7 @@ public class AntiLiquid extends Module {
             } else {
                InteractionResult actionResult = Module.mc.gameMode.useItemOn(Module.mc.player, InteractionHand.MAIN_HAND, hitResult);
                if (actionResult.consumesAction()) {
-                  Module.mc.player.swing(InteractionHand.MAIN_HAND);
+                  Swings.use(Module.mc.player, InteractionHand.MAIN_HAND);
                }
 
                this.performActionDirect();
@@ -280,12 +281,8 @@ public class AntiLiquid extends Module {
       PLACE,
       RESTORE;
 
-
-      // $VF: synthetic method
       private static AntiLiquid.Mode[] createValues() {
          return new AntiLiquid.Mode[]{SCAN, DELAY, ROTATE, PLACE, RESTORE};
       }
-
-
    }
 }

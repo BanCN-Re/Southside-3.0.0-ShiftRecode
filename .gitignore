@@ -7,10 +7,6 @@ out/
 hs_err_pid*.log
 replay_pid*.log
 
-# Native build output
-native/southside_auth/build/
-native/southside_auth/tools/
-
 # IDE & Editor
 .idea/
 *.iml

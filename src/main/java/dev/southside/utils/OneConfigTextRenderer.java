@@ -1,54 +1,45 @@
 package dev.southside.utils;
 
-import cc.polyfrost.oneconfig.config.Config;
 import java.util.regex.Pattern;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import org.joml.Matrix3x2fStack;
 
-public class OneConfigTextRenderer {
-   private static final Pattern pattern = Pattern.compile("(?i)§[0-9a-f]");
-   private static boolean active = false;
+public final class OneConfigTextRenderer {
+   private static final Pattern COLOR_CODES = Pattern.compile("(?i)§[0-9a-f]");
 
-   public static int computeInt(String text, float f, float f2, int n, int n2) {
-      String text2 = pattern.matcher(text).replaceAll("§r");
-      active = true;
-      int n3 = 0;
-      if (n2 / 4 > 3) {
-         for (int i = -2; i <= 2; i++) {
-            for (int j = -2; j <= 2; j++) {
-               if (i * i != j * j) {
-                  n3 = (int)(n3 + OneConfigPlatform.getGLPlatform().computeFloat(text2, i / 2.0F + f, j / 2.0F + f2, n2 / 4 << 24, false));
-               }
+   private OneConfigTextRenderer() {
+   }
+
+   public static void applyText(GuiGraphicsExtractor context, String text, float x, float y, int color, OneConfigTextRenderer.Mode mode, float scale) {
+      Matrix3x2fStack pose = context.pose();
+      pose.pushMatrix();
+      pose.translate(x, y);
+      pose.scale(scale, scale);
+      Font font = Minecraft.getInstance().font;
+      // A colour with no alpha means fully opaque, as the old batched text renderer treated it.
+      int opaque = (color & 0xFC000000) == 0 ? color | 0xFF000000 : color;
+      if (mode == OneConfigTextRenderer.Mode.FULL) {
+         drawBorder(context, font, COLOR_CODES.matcher(text).replaceAll("§r"));
+      }
+
+      context.text(font, text, 0, 0, opaque, mode == OneConfigTextRenderer.Mode.SHADOW);
+      pose.popMatrix();
+   }
+
+   private static void drawBorder(GuiGraphicsExtractor context, Font font, String text) {
+      Matrix3x2fStack pose = context.pose();
+      for (int xOff = -2; xOff <= 2; xOff++) {
+         for (int yOff = -2; yOff <= 2; yOff++) {
+            if (xOff * xOff != yOff * yOff) {
+               pose.pushMatrix();
+               pose.translate(xOff / 2.0F, yOff / 2.0F);
+               context.text(font, text, 0, 0, 63 << 24, false);
+               pose.popMatrix();
             }
          }
       }
-
-      n3 += (int)OneConfigPlatform.getGLPlatform().computeFloat(text, f, f2, n, false);
-      active = false;
-      return n3;
-   }
-
-   public static float computeFloat(String text) {
-      return OneConfigPlatform.getGLPlatform().getWidth(text);
-   }
-
-   public static void applyText(String text, float f, float f2, int n, OneConfigTextRenderer.Mode mode, float f3) {
-      ModelViewStack.Inner.pushMatrix();
-      ModelViewStack.Inner.scale(f3, f3, 1.0F);
-      switch (mode) {
-         case NONE:
-            OneConfigPlatform.getGLPlatform().computeFloat(text, f * (1.0F / f3), f2 * (1.0F / f3), n, false);
-            break;
-         case SHADOW:
-            OneConfigPlatform.getGLPlatform().computeFloat(text, f * (1.0F / f3), f2 * (1.0F / f3), n, true);
-            break;
-         case FULL:
-            computeInt(text, f * (1.0F / f3), f2 * (1.0F / f3), n, 255);
-      }
-
-      ModelViewStack.Inner.popMatrix();
-   }
-
-   public static boolean isActive() {
-      return active;
    }
 
    public enum Mode {
@@ -56,21 +47,8 @@ public class OneConfigTextRenderer {
       SHADOW,
       FULL;
 
-      private static Config[] configCache;
-
       public static OneConfigTextRenderer.Mode fromOrdinal(int n) {
          return values()[n];
       }
-
-      // $VF: synthetic method
-      private static OneConfigTextRenderer.Mode[] createValues() {
-         return new OneConfigTextRenderer.Mode[]{NONE, SHADOW, FULL};
-      }
-
-
-      public static void setConfigCache(Config[] configArray) {
-         configCache = configArray;
-      }
-
    }
 }

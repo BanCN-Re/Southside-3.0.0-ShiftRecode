@@ -9,15 +9,14 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
-import java.lang.invoke.MethodHandle;
 import java.lang.invoke.MethodHandles;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Locale;
+import java.util.Map;
 import java.util.concurrent.CompletableFuture;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
-import org.lwjgl.glfw.GLFW;
 
 public class KeybindingArgumentType implements ArgumentType<KeybindingArgumentType.Entry> {
    public static final DynamicCommandExceptionType INVALID_KEY;
@@ -35,12 +34,40 @@ public class KeybindingArgumentType implements ArgumentType<KeybindingArgumentTy
       }
 
       try {
-         MethodHandle methodHandle = MethodHandles.publicLookup().findStaticGetter(GLFW.class, "GLFW_KEY_" + text.toUpperCase(Locale.ENGLISH), int.class);
-         int n = (int)methodHandle.invoke();
-         return new KeybindingArgumentType.Entry(n, InputConstants.getKey(new net.minecraft.client.input.KeyEvent(n, 0, 0)).getDisplayName().getString());
+         Integer unnamed = UNNAMED_KEYS.get(text.toLowerCase(Locale.ENGLISH));
+         int n = unnamed != null ? unnamed
+            : (int)MethodHandles.publicLookup().findStaticGetter(InputConstants.class, "KEY_" + keyConstantName(text), int.class).invoke();
+         return new KeybindingArgumentType.Entry(n, InputConstants.Type.KEYBOARD.getOrCreate(n).getDisplayName().getString());
       } catch (Throwable e) {
          throw INVALID_KEY.createWithContext(reader, text);
       }
+   }
+
+   // SDL scancodes that InputConstants has no constant for.
+   private static final Map<String, Integer> UNNAMED_KEYS = Map.of("kp_divide", 84, "kp_subtract", 86, "kp_decimal", 99, "menu", 101);
+
+   /** Maps the key names users already type to the InputConstants spelling. */
+   private static String keyConstantName(String key) {
+      return key.toUpperCase(Locale.ENGLISH)
+         .replaceFirst("^(LEFT|RIGHT)_(SHIFT|CONTROL|ALT)$", "$1$2")
+         .replaceFirst("^LEFT(SHIFT|CONTROL|ALT)$", "L$1")
+         .replaceFirst("^RIGHT(SHIFT|CONTROL|ALT)$", "R$1")
+         .replaceFirst("^(LEFT|RIGHT)_BRACKET$", "$1BRACKET")
+         .replace("LEFTBRACKET", "LBRACKET")
+         .replace("RIGHTBRACKET", "RBRACKET")
+         .replaceFirst("^GRAVE_ACCENT$", "GRAVE")
+         .replaceFirst("^ENTER$", "RETURN")
+         .replaceFirst("^CAPS_LOCK$", "CAPSLOCK")
+         .replaceFirst("^EQUAL$", "EQUALS")
+         .replaceFirst("^PAGE_(UP|DOWN)$", "PAGE$1")
+         .replaceFirst("^(SCROLL|NUM)_LOCK$", "$1LOCK")
+         .replaceFirst("^PRINT_SCREEN$", "PRINTSCREEN")
+         .replaceFirst("^(LEFT|RIGHT)_SUPER$", "$1SUPER")
+         .replaceFirst("^LEFTSUPER$", "LGUI")
+         .replaceFirst("^RIGHTSUPER$", "RGUI")
+         .replaceFirst("^KP_", "NUMPAD")
+         .replaceFirst("^NUMPAD(MULTIPLY|ADD)$", "$1")
+         .replaceFirst("^NUMPADEQUAL$", "NUMPADEQUALS");
    }
 
    public static KeybindingArgumentType.Entry getKeybinding(CommandContext<?> ctx, String text) {
@@ -56,7 +83,7 @@ public class KeybindingArgumentType implements ArgumentType<KeybindingArgumentTy
    }
 
    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> ctx, SuggestionsBuilder builder) {
-      return SharedSuggestionProvider.suggest(DEFAULT_NAMES, builder);
+      return SuggestionContext.suggest(DEFAULT_NAMES, builder);
    }
 
    static {

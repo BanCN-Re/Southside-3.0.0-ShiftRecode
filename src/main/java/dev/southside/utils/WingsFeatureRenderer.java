@@ -25,16 +25,16 @@ public class WingsFeatureRenderer extends RenderLayer<AvatarRenderState, PlayerM
 
    public void render(PoseStack matrices, SubmitNodeCollector nodeCollector, int light, AvatarRenderState renderState) {
       Color hsbcolor = Color.getHSBColor((float)(System.currentTimeMillis() % 1000L) / 1000.0F, 0.8F, 1.0F);
-      RenderType renderType = RenderTypes.entityCutoutNoCull(TEXTURE_ID);
+      RenderType renderType = RenderTypes.entityCutout(TEXTURE_ID);
       float f = (float)(System.currentTimeMillis() % 1000L) / 1000.0F * (float) Math.PI * 2.0F;
       this.wingsModel.setProgress(f);
       int color = hsbcolor.getRGB();
       matrices.pushPose();
-      nodeCollector.submitModel(this.wingsModel, renderState, matrices, renderType, light, OverlayTexture.NO_OVERLAY, color, null, renderState.outlineColor, null);
+      nodeCollector.submitModel(this.wingsModel, renderState, matrices, renderType, light, OverlayTexture.NO_OVERLAY, color, null, renderState.outlineColor);
       matrices.popPose();
       matrices.pushPose();
       matrices.scale(-1.0F, 1.0F, 1.0F);
-      nodeCollector.submitModel(this.wingsModel, renderState, matrices, renderType, light, OverlayTexture.NO_OVERLAY, color, null, renderState.outlineColor, null);
+      nodeCollector.submitModel(this.wingsModel, renderState, matrices, renderType, light, OverlayTexture.NO_OVERLAY, color, null, renderState.outlineColor);
       matrices.popPose();
    }
 
@@ -60,7 +60,7 @@ public class WingsFeatureRenderer extends RenderLayer<AvatarRenderState, PlayerM
       double d = 1.4;
       float interpolated = Mth.rotLerp(f, player.yBodyRotO, player.yBodyRot);
       matrices.scale((float)(-d), (float)(-d), (float)d);
-      matrices.mulPose(Axis.YP.rotationDegrees(180.0F + interpolated));
+      matrices.rotate(Axis.YP.rotationDegrees(180.0F + interpolated));
       matrices.translate(0.0, -1.25 / d, 0.0);
       matrices.translate(0.0, 0.0, 0.2 / d);
       if (player.isCrouching()) {

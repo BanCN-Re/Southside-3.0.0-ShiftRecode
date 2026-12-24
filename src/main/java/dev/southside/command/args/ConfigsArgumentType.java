@@ -11,7 +11,7 @@ import dev.southside.Southside;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
 
 public class ConfigsArgumentType implements ArgumentType<String> {
@@ -42,7 +42,7 @@ public class ConfigsArgumentType implements ArgumentType<String> {
    }
 
    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> ctx, SuggestionsBuilder builder) {
-      return SharedSuggestionProvider.suggest(Southside.INSTANCE.getConfigManager().configs.stream().map(gameCharacter -> gameCharacter.name), builder);
+      return SuggestionContext.suggest(Southside.INSTANCE.getConfigManager().configs.stream().map(gameCharacter -> gameCharacter.name), builder);
    }
 
    public Collection<String> getExamples() {

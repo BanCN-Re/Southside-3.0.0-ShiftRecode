@@ -1,5 +1,6 @@
 package dev.southside.utils;
 
+import dev.southside.utils.player.Swings;
 import dev.southside.Southside;
 import dev.southside.event.events.ItemUseEvent;
 import dev.southside.event.events.RightClickEvent;
@@ -39,14 +40,11 @@ public class ItemUseDispatcher implements IMinecraft {
                         return;
                      }
 
-                     InteractionResult actionResult = mc.gameMode.interactAt(mc.player, entity, crosshairTarget, hand);
-                     if (!actionResult.consumesAction()) {
-                        actionResult = mc.gameMode.interact(mc.player, entity, hand);
-                     }
+                     InteractionResult actionResult = mc.gameMode.interact(mc.player, entity, crosshairTarget, hand);
 
                      if (actionResult instanceof Success success) {
-                        if (success.swingSource() == SwingSource.CLIENT) {
-                           mc.player.swing(hand);
+                        if (success.swingSource() == SwingSource.PREDICTED) {
+                           Swings.use(mc.player, hand);
                         }
 
                         return;
@@ -58,10 +56,10 @@ public class ItemUseDispatcher implements IMinecraft {
                      int count = stackInHand.getCount();
                      InteractionResult actionResult2 = mc.gameMode.useItemOn(mc.player, hand, crosshairTarget2);
                      if (actionResult2 instanceof Success success2) {
-                        if (success2.swingSource() == SwingSource.CLIENT) {
-                           mc.player.swing(hand);
+                        if (success2.swingSource() == SwingSource.PREDICTED) {
+                           Swings.use(mc.player, hand);
                            if (!stackInHand.isEmpty() && (stackInHand.getCount() != count || mc.player.hasInfiniteMaterials())) {
-                              mc.gameRenderer.itemInHandRenderer.itemUsed(hand);
+                              mc.player.itemUsed(hand);
                            }
                         }
 
@@ -75,11 +73,11 @@ public class ItemUseDispatcher implements IMinecraft {
                }
 
                if (!stackInHand.isEmpty() && !isValid(hand, stackInHand) && mc.gameMode.useItem(mc.player, hand) instanceof Success success3) {
-                  if (success3.swingSource() == SwingSource.CLIENT) {
-                     mc.player.swing(hand);
+                  if (success3.swingSource() == SwingSource.PREDICTED) {
+                     Swings.use(mc.player, hand);
                   }
 
-                  mc.gameRenderer.itemInHandRenderer.itemUsed(hand);
+                  mc.player.itemUsed(hand);
                   return;
                }
             }

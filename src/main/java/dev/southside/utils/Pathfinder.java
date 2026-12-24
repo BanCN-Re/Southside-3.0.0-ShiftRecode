@@ -85,7 +85,7 @@ public class Pathfinder {
    }
 
    private static boolean isValid(Level world, BlockPos pos, Pathfinder.Inner2 inner2, Pathfinder.Inner inner) {
-      return (!inner2.requireLoadedChunks || inner.isValid(new ChunkPos(pos)) || inner2.allowUnloadedChunks)
+      return (!inner2.requireLoadedChunks || inner.isValid(ChunkPos.containing(pos)) || inner2.allowUnloadedChunks)
          && isValid(world, pos, inner2)
          && isValidEx(world, pos)
          && (!inner2.avoidHazards || !isValid(world, pos));
@@ -109,8 +109,8 @@ public class Pathfinder {
       if (Math.abs(n) + Math.abs(n3) >= 2) {
          BlockPos pos2 = pos.offset(n, 0, 0);
          BlockPos pos3 = pos.offset(0, 0, n3);
-         ChunkPos chunkPos = new ChunkPos(pos2);
-         ChunkPos chunkPos2 = new ChunkPos(pos3);
+         ChunkPos chunkPos = ChunkPos.containing(pos2);
+         ChunkPos chunkPos2 = ChunkPos.containing(pos3);
          if (!inner2.requireLoadedChunks || inner.isValid(chunkPos) && inner.isValid(chunkPos2)) {
             if (!isValid(world, pos2, inner2) || !isValid(world, pos3, inner2)) {
                return false;
@@ -129,7 +129,7 @@ public class Pathfinder {
          BlockPos pos5 = pos.offset(0, n2, n3);
          BlockPos pos6 = pos.offset(n, 0, n3);
          if (inner2.requireLoadedChunks
-            && (!inner.isValid(new ChunkPos(pos4)) || !inner.isValid(new ChunkPos(pos5)) || !inner.isValid(new ChunkPos(pos6)))
+            && (!inner.isValid(ChunkPos.containing(pos4)) || !inner.isValid(ChunkPos.containing(pos5)) || !inner.isValid(ChunkPos.containing(pos6)))
             && !inner2.allowUnloadedChunks) {
             return false;
          }
@@ -143,7 +143,7 @@ public class Pathfinder {
    }
 
    public static Pathfinder.Mode getMode(Level world, BlockPos pos, BlockPos pos2, Pathfinder.Inner2 inner2, Pathfinder.Inner inner) {
-      ChunkPos chunkPos = new ChunkPos(pos2);
+      ChunkPos chunkPos = ChunkPos.containing(pos2);
       if (!inner.isValid(chunkPos) && !inner2.allowUnloadedChunks) {
          return Pathfinder.Mode.INVALID;
       }
@@ -201,8 +201,8 @@ public class Pathfinder {
    }
 
    public static double computeDistance(ChunkPos chunkPos, ChunkPos chunkPos2) {
-      int dx = chunkPos.x - chunkPos2.x;
-      int dz = chunkPos.z - chunkPos2.z;
+      int dx = chunkPos.x() - chunkPos2.x();
+      int dz = chunkPos.z() - chunkPos2.z();
       return Math.sqrt(dx * dx + dz * dz);
    }
 
@@ -250,12 +250,12 @@ public class Pathfinder {
          }
 
          set.add(inner34.blockPos);
-         ChunkPos chunkPos = new ChunkPos(inner34.blockPos);
+         ChunkPos chunkPos = ChunkPos.containing(inner34.blockPos);
          if (!inner2.requireLoadedChunks || inner.isValid(chunkPos) || inner2.allowUnloadedChunks) {
             for (int[] values : INT_ARRAY_ARRAY) {
                BlockPos pos3 = inner34.blockPos.offset(values[0], values[1], values[2]);
                if (!set.contains(pos3)) {
-                  ChunkPos chunkPos2 = new ChunkPos(pos3);
+                  ChunkPos chunkPos2 = ChunkPos.containing(pos3);
                   if (!inner2.requireLoadedChunks || inner.isValid(chunkPos2) || inner2.allowUnloadedChunks) {
                      Pathfinder.Mode mode = getMode(world, inner34.blockPos, pos3, inner2, inner);
                      if (mode != Pathfinder.Mode.INVALID && isValid(world, inner34.blockPos, values, inner2, inner)) {
@@ -410,7 +410,7 @@ public class Pathfinder {
       }
 
       public Boolean getBoolean_(ChunkPos chunkPos) {
-         ChunkAccess chunk = this.world.getChunk(chunkPos.x, chunkPos.z, ChunkStatus.FULL, false);
+         ChunkAccess chunk = this.world.getChunk(chunkPos.x(), chunkPos.z(), ChunkStatus.FULL, false);
          return chunk != null;
       }
 
@@ -545,7 +545,6 @@ public class Pathfinder {
 
       private static final long DEFAULT_LONG = 6367992570617790470L;
 
-      // $VF: synthetic method
       private static Pathfinder.Mode[] getModeList() {
          Pathfinder.Mode[] modeArray = new Pathfinder.Mode[(int)DEFAULT_LONG];
          modeArray[0] = WALK;
@@ -556,7 +555,5 @@ public class Pathfinder {
          modeArray[5] = INVALID;
          return modeArray;
       }
-
-
    }
 }

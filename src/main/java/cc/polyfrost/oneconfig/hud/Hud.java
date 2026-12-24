@@ -5,7 +5,7 @@ import dev.southside.module.values.BooleanValue;
 import dev.southside.render.UIMatrixStack;
 import dev.southside.utils.HudPosition;
 import dev.southside.utils.OneConfigPlatform;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import dev.southside.utils.IMinecraft;
 import dev.southside.utils.ConfigField;
 import dev.southside.utils.NumberValue;
@@ -48,7 +48,7 @@ public abstract class Hud implements IMinecraft {
       this(0.0F, 0.0F, 1.0F);
    }
 
-   public abstract void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag);
+   public abstract void draw(GuiGraphicsExtractor context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag);
 
    public abstract float computeFloat(float f, boolean flag);
 
@@ -82,7 +82,7 @@ public abstract class Hud implements IMinecraft {
       }
    }
 
-   public void drawAll(GuiGraphics context, UIMatrixStack matrices, boolean flag) {
+   public void drawAll(GuiGraphicsExtractor context, UIMatrixStack matrices, boolean flag) {
       if (flag || this.isValid()) {
          this.setActive(flag);
          this.position

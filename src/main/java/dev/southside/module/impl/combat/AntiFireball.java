@@ -1,5 +1,6 @@
 package dev.southside.module.impl.combat;
 
+import dev.southside.utils.player.Swings;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -54,7 +55,7 @@ public class AntiFireball extends Module {
                   LargeFireball fireballEntity = (LargeFireball)optional.get();
                   if (Module.mc.gameMode != null) {
                      Module.mc.gameMode.attack(Module.mc.player, fireballEntity);
-                     Module.mc.player.swing(InteractionHand.MAIN_HAND);
+                     Swings.attack(Module.mc.player, InteractionHand.MAIN_HAND);
                   }
                }
             }

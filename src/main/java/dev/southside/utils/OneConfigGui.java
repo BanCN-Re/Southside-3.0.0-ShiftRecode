@@ -1,5 +1,6 @@
 package dev.southside.utils;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import cc.polyfrost.oneconfig.config.core.OneColor;
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import cc.polyfrost.oneconfig.gui.SideBar;
@@ -328,7 +329,7 @@ public class OneConfigGui extends OneConfigScreen {
    @Override
    public void performAction(int n, int n2, int n3) {
       try {
-         boolean flag = n == 256;
+         boolean flag = n == InputConstants.KEY_ESCAPE;
          if (flag && this.consumeEscapeUntilRelease) {
             return;
          }
@@ -372,7 +373,7 @@ public class OneConfigGui extends OneConfigScreen {
          }
 
          if (!FreeCookieAPI.isActiveValue()) {
-            this.performAction(n == 263, n == 262);
+            this.performAction(n == InputConstants.KEY_LEFT, n == InputConstants.KEY_RIGHT);
          }
       } catch (Exception e) {
          e.printStackTrace();
@@ -381,7 +382,7 @@ public class OneConfigGui extends OneConfigScreen {
 
    @Override
    public void performActionEx(int n, int n2, int n3) {
-      if (n == 256) {
+      if (n == InputConstants.KEY_ESCAPE) {
          this.consumeEscapeUntilRelease = false;
       }
    }

@@ -3,7 +3,7 @@ package dev.southside.gui;
 import dev.southside.utils.NanoVGHelper;
 import dev.southside.utils.OneConfigFonts;
 import java.awt.Color;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -18,8 +18,7 @@ public final class GuiMenuButton extends AbstractWidget {
    }
 
    @Override
-   protected void renderWidget(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTick) {
-      // Drawn inside ModdedMainMenu's NanoVG pass via renderNanoVG(vg)
+   protected void extractWidgetRenderState(GuiGraphicsExtractor guiGraphics) {
    }
 
    public void renderNanoVG(long vg) {

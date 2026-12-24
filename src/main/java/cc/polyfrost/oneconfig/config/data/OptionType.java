@@ -14,11 +14,7 @@ public enum OptionType {
    BUTTON,
    KEYBIND;
 
-
-   // $VF: synthetic method
    private static OptionType[] getOptionTypeArray() {
       return new OptionType[]{SWITCH, CHECKBOX, DUAL_OPTION, TEXT, SLIDER, NUMBER, COLOR, DROPDOWN, INFO, HEADER, BUTTON, KEYBIND};
    }
-
-
 }

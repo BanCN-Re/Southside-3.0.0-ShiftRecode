@@ -1,11 +1,14 @@
 package dev.southside.patch.hooks;
 
+import dev.southside.utils.ClientChat;
 import com.mojang.brigadier.ParseResults;
+import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import dev.southside.Southside;
 import dev.southside.command.CommandManager;
+import dev.southside.event.events.DrawContextEvent;
 import dev.southside.manager.FriendManager;
 import dev.southside.module.impl.misc.AntiBot;
 import dev.southside.module.impl.misc.Teams;
@@ -16,11 +19,11 @@ import dev.southside.module.impl.render.NoRender;
 import dev.southside.module.impl.render.ScoreBoard;
 import dev.southside.patch.McAccess;
 import dev.southside.patch.StateStore;
+import dev.southside.render.GuiLayers;
 import dev.southside.render.ImeOverlayManager;
 import dev.southside.render.ProjectionUtils;
 import dev.southside.utils.ChatAnimationRenderer;
 import dev.southside.utils.ChestTracker;
-import dev.southside.utils.IGameRendererExt;
 import dev.southside.utils.IMinecraft;
 import dev.southside.utils.IText;
 import dev.southside.utils.NanoVGHelper;
@@ -29,53 +32,42 @@ import dev.southside.utils.SmoothEasing;
 import dev.southside.utils.heypixel.VIPList;
 import dev.southside.utils.render.jello.animation.Easing;
 import java.util.List;
+import java.lang.reflect.Constructor;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.AttackIndicatorStatus;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.Gui;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.Hud;
+import net.minecraft.client.gui.contextualbar.ContextualBar;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.CommandSuggestions;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.components.MultilineTextField;
 import net.minecraft.client.gui.components.PlayerTabOverlay;
-import net.minecraft.client.gui.font.TextFieldHelper;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
 import net.minecraft.client.gui.screens.inventory.ContainerScreen;
 import net.minecraft.client.gui.screens.multiplayer.ServerReconfigScreen;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.SuggestionBox;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
-import net.minecraft.tags.FluidTags;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
-import net.minecraft.util.RandomSource;
-import net.minecraft.util.Util;
 import net.minecraft.util.profiling.Profiler;
-import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.food.FoodData;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 
@@ -89,8 +81,6 @@ public final class GuiHooks {
       return Southside.isRuntimeReady();
    }
 
-   // ---- Gui (InGameHud) hooks ----
-
    public static boolean shouldCancelEffects() {
       if (!ready()) return false;
       NoRender nr = Southside.INSTANCE.getModuleManager().getModule(NoRender.class);
@@ -103,29 +93,28 @@ public final class GuiHooks {
       return sb != null && sb.isEnabled();
    }
 
-   public static boolean onRenderHotbarHead(Gui gui, GuiGraphics context, DeltaTracker dt) {
+   public static boolean onRenderHotbarHead(Hud gui, GuiGraphicsExtractor context) {
       if (!ready()) return false;
       HUD hud = Southside.INSTANCE.getModuleManager().getModule(HUD.class);
       if (hud != null && hud.isEnabled() && hud.hotbar.getValue()) {
-         renderCustomHotbar(gui, hud, context, dt);
+         renderCustomHotbar(gui, hud, context);
          return true;
       }
       return false;
    }
 
-   private static void renderCustomHotbar(Gui gui, HUD hud, GuiGraphics context, DeltaTracker dt) {
+   private static void renderCustomHotbar(Hud gui, HUD hud, GuiGraphicsExtractor context) {
       if (hotbarSelectionAnimation == null) {
          hotbarSelectionAnimation = new SmoothEasing(Easing.EASE_IN_SINE, 150L);
       }
-      Player cameraPlayer = McAccess.invoke0(Gui.class, gui, "getCameraPlayer");
+      Player cameraPlayer = McAccess.invoke0(Hud.class, gui, "getCameraPlayer");
       if (cameraPlayer == null) return;
 
-      IGameRendererExt.flushGui();
       int n = context.guiWidth() / 2;
       int n2 = n - 99;
       int n3 = context.guiHeight() - 25;
       NanoVGHelper.INSTANCE.performAction(true, l -> NanoVGHelper.INSTANCE.drawRoundedRect(l, n2 - 1, n3 - 1, 200.0F, 24.0F, -1943919834, 6.0F));
-      int selected = McAccess.getInt(Inventory.class, cameraPlayer.getInventory(), "selected");
+      int selected = cameraPlayer.getInventory().getSelectedSlot();
       int n4 = n2 + selected * 22;
       hotbarSelectionAnimation.computeDouble(n4);
       NanoVGHelper.INSTANCE.performAction(true, l2 -> {
@@ -133,224 +122,142 @@ public final class GuiHooks {
          NanoVGHelper.INSTANCE.drawRoundedRect(l2, f, n3, 22.0F, 22.0F, -1, 4.0F, 0.6F);
       });
 
-      List<ItemStack> items = McAccess.getObject(Inventory.class, cameraPlayer.getInventory(), "items");
-      Class<?>[] renderSlotParams = new Class<?>[]{GuiGraphics.class, int.class, int.class, DeltaTracker.class, Player.class, ItemStack.class, int.class};
+      List<ItemStack> items = cameraPlayer.getInventory().getNonEquipmentItems();
+      Class<?>[] slotParams = new Class<?>[]{GuiGraphicsExtractor.class, int.class, int.class, Player.class, ItemStack.class, int.class};
       for (int i = 0; i < 9; i++) {
          int n5 = n2 + i * 22 + 3;
-         McAccess.invoke(Gui.class, gui, "renderSlot", renderSlotParams, context, n5, n3 + 3, dt, cameraPlayer, items.get(i), i + 1);
+         McAccess.invoke(Hud.class, gui, "extractSlot", slotParams, context, n5, n3 + 3, cameraPlayer, items.get(i), i + 1);
       }
 
       ItemStack offHand = cameraPlayer.getOffhandItem();
       if (!offHand.isEmpty()) {
          HumanoidArm opp = cameraPlayer.getMainArm().getOpposite();
          int n6 = opp == HumanoidArm.LEFT ? n2 - 24 : n + 99 + 4;
-         McAccess.invoke(Gui.class, gui, "renderSlot", renderSlotParams, context, n6, n3 + 3, dt, cameraPlayer, offHand, 10);
+         McAccess.invoke(Hud.class, gui, "extractSlot", slotParams, context, n6, n3 + 3, cameraPlayer, offHand, 10);
       }
 
-      Minecraft mc = McAccess.getObject(Gui.class, gui, "minecraft");
+      Minecraft mc = Minecraft.getInstance();
       if (mc.options.attackIndicator().get() == AttackIndicatorStatus.HOTBAR) {
          float prog = cameraPlayer.getAttackStrengthScale(0.0F);
          if (prog < 1.0F) {
             int n7 = n3 + 2;
             int n8 = cameraPlayer.getMainArm() == HumanoidArm.RIGHT ? n2 - 22 : n + 99 + 6;
             int n9 = (int) (prog * 19.0F);
-            Identifier bg = McAccess.getStaticObject(Gui.class, "HOTBAR_ATTACK_INDICATOR_BACKGROUND_SPRITE");
-            Identifier fg = McAccess.getStaticObject(Gui.class, "HOTBAR_ATTACK_INDICATOR_PROGRESS_SPRITE");
-            context.blitSprite(RenderPipelines.GUI_TEXTURED, bg, n8, n7, 18, 18);
-            context.blitSprite(RenderPipelines.GUI_TEXTURED, fg, 18, 18, 0, 18 - n9, n8, n7 + 18 - n9, 18, n9);
+            Identifier bg = McAccess.getStaticObject(Hud.class, "HOTBAR_ATTACK_INDICATOR_BACKGROUND_SPRITE");
+            Identifier fg = McAccess.getStaticObject(Hud.class, "HOTBAR_ATTACK_INDICATOR_PROGRESS_SPRITE");
+            context.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, bg, n8, n7, 18, 18);
+            context.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, fg, 18, 18, 0, 18 - n9, n8, n7 + 18 - n9, 18, n9);
          }
       }
    }
 
-   public static void renderPlayerHealth(Gui gui, GuiGraphics context) {
-      Player cameraPlayer = McAccess.invoke0(Gui.class, gui, "getCameraPlayer");
-      if (cameraPlayer == null) return;
-
-      int tickCount = McAccess.getInt(Gui.class, gui, "tickCount");
-      long healthBlinkTime = McAccess.getLong(Gui.class, gui, "healthBlinkTime");
-      int lastHealth = McAccess.getInt(Gui.class, gui, "lastHealth");
-      long lastHealthTime = McAccess.getLong(Gui.class, gui, "lastHealthTime");
-      int displayHealth = McAccess.getInt(Gui.class, gui, "displayHealth");
-      RandomSource random = McAccess.getObject(Gui.class, gui, "random");
-
-      int n = Mth.ceil(cameraPlayer.getHealth());
-      boolean flag = healthBlinkTime > tickCount && (healthBlinkTime - tickCount) / 3L % 2L == 1L;
-      long now = Util.getMillis();
-      if (n < lastHealth && cameraPlayer.invulnerableTime > 0) {
-         lastHealthTime = now;
-         healthBlinkTime = tickCount + 20;
-         McAccess.setLong(Gui.class, gui, "lastHealthTime", lastHealthTime);
-         McAccess.setLong(Gui.class, gui, "healthBlinkTime", healthBlinkTime);
-      } else if (n > lastHealth && cameraPlayer.invulnerableTime > 0) {
-         lastHealthTime = now;
-         healthBlinkTime = tickCount + 10;
-         McAccess.setLong(Gui.class, gui, "lastHealthTime", lastHealthTime);
-         McAccess.setLong(Gui.class, gui, "healthBlinkTime", healthBlinkTime);
+   /** Health, armor, food and air move up to clear the taller custom hotbar. */
+   public static void raiseStatusBars(GuiGraphicsExtractor context) {
+      context.pose().pushMatrix();
+      if (ready() && Southside.INSTANCE.getModuleManager().getModule(HUD.class).hotbar.getValue()) {
+         context.pose().translate(0.0F, -4.0F);
       }
-      if (now - lastHealthTime > 1000L) {
-         lastHealth = n;
-         displayHealth = n;
-         lastHealthTime = now;
-         McAccess.setInt(Gui.class, gui, "displayHealth", displayHealth);
-         McAccess.setLong(Gui.class, gui, "lastHealthTime", lastHealthTime);
-      }
-      McAccess.setInt(Gui.class, gui, "lastHealth", n);
-
-      random.setSeed(tickCount * 312871L);
-      FoodData hunger = cameraPlayer.getFoodData();
-      int foodLevel = hunger.getFoodLevel();
-      int n2 = context.guiWidth() / 2 - 91;
-      int n3 = context.guiWidth() / 2 + 91;
-      int n4 = context.guiHeight() - 39;
-      float f = Math.max((float) cameraPlayer.getAttributeValue(Attributes.MAX_HEALTH), Math.max(displayHealth, n));
-      int n5 = Mth.ceil(cameraPlayer.getAbsorptionAmount());
-      int n6 = Mth.ceil((f + n5) / 2.0F / 10.0F);
-      int n7 = Math.max(10 - (n6 - 2), 3);
-      int n8 = n4 - (n6 - 1) * n7 - 10;
-      boolean customHotbar = ready() && Southside.INSTANCE.getModuleManager().getModule(HUD.class).hotbar.getValue();
-      if (customHotbar) n8 -= 4;
-
-      int n9 = n4 - 10;
-      int armor = cameraPlayer.getArmorValue();
-      int n10 = cameraPlayer.hasEffect(MobEffects.REGENERATION) ? tickCount % Mth.ceil(f + 5.0F) : -1;
-
-      Identifier armorFull = McAccess.getStaticObject(Gui.class, "ARMOR_FULL_SPRITE");
-      Identifier armorHalf = McAccess.getStaticObject(Gui.class, "ARMOR_HALF_SPRITE");
-      Identifier armorEmpty = McAccess.getStaticObject(Gui.class, "ARMOR_EMPTY_SPRITE");
-      Identifier foodEmptyH = McAccess.getStaticObject(Gui.class, "FOOD_EMPTY_HUNGER_SPRITE");
-      Identifier foodHalfH = McAccess.getStaticObject(Gui.class, "FOOD_HALF_HUNGER_SPRITE");
-      Identifier foodFullH = McAccess.getStaticObject(Gui.class, "FOOD_FULL_HUNGER_SPRITE");
-      Identifier foodEmpty = McAccess.getStaticObject(Gui.class, "FOOD_EMPTY_SPRITE");
-      Identifier foodHalf = McAccess.getStaticObject(Gui.class, "FOOD_HALF_SPRITE");
-      Identifier foodFull = McAccess.getStaticObject(Gui.class, "FOOD_FULL_SPRITE");
-      Identifier airSprite = McAccess.getStaticObject(Gui.class, "AIR_SPRITE");
-      Identifier airPop = McAccess.getStaticObject(Gui.class, "AIR_POPPING_SPRITE");
-
-      Profiler.get().push("armor");
-      if (armor > 0) {
-         for (int i = 0; i < 10; i++) {
-            int n11 = n2 + i * 8;
-            int n12 = i * 2 + 1;
-            Identifier id = n12 < armor ? armorFull : (n12 == armor ? armorHalf : armorEmpty);
-            context.blitSprite(RenderPipelines.GUI_TEXTURED, id, n11, n8, 9, 9);
-         }
-      }
-
-      Profiler.get().popPush("health");
-      if (customHotbar) n4 -= 4;
-
-      McAccess.invoke(Gui.class, gui, "renderHearts",
-         new Class<?>[]{GuiGraphics.class, Player.class, int.class, int.class, int.class, int.class, float.class, int.class, int.class, int.class, boolean.class},
-         context, cameraPlayer, n2, n4, n7, n10, f, n, displayHealth, n5, flag);
-
-      LivingEntity ridden = McAccess.invoke0(Gui.class, gui, "getPlayerVehicleWithHealth");
-      int heartCount = McAccess.invoke(Gui.class, gui, "getVehicleMaxHearts", new Class<?>[]{LivingEntity.class}, ridden);
-      if (heartCount == 0) {
-         Profiler.get().popPush("food");
-         for (int j = 0; j < 10; j++) {
-            int n13 = n4;
-            boolean hasHunger = cameraPlayer.hasEffect(MobEffects.HUNGER);
-            Identifier id2 = hasHunger ? foodEmptyH : foodEmpty;
-            Identifier id3 = hasHunger ? foodHalfH : foodHalf;
-            Identifier id4 = hasHunger ? foodFullH : foodFull;
-            if (hunger.getSaturationLevel() <= 0.0F && tickCount % (foodLevel * 3 + 1) == 0) {
-               n13 = n4 + (random.nextInt(3) - 1);
-            }
-            int n14 = n3 - j * 8 - 9;
-            context.blitSprite(RenderPipelines.GUI_TEXTURED, id2, n14, n13, 9, 9);
-            if (j * 2 + 1 < foodLevel) {
-               context.blitSprite(RenderPipelines.GUI_TEXTURED, id4, n14, n13, 9, 9);
-            } else if (j * 2 + 1 == foodLevel) {
-               context.blitSprite(RenderPipelines.GUI_TEXTURED, id3, n14, n13, 9, 9);
-            }
-         }
-         n9 -= 10;
-      }
-
-      Profiler.get().popPush("air");
-      int maxAir = cameraPlayer.getMaxAirSupply();
-      int n15 = Math.min(cameraPlayer.getAirSupply(), maxAir);
-      if (cameraPlayer.isEyeInFluid(FluidTags.WATER) || n15 < maxAir) {
-         int rows = McAccess.invoke(Gui.class, gui, "getVisibleVehicleHeartRows", new Class<?>[]{int.class}, heartCount);
-         n9 -= (rows - 1) * 10;
-         if (customHotbar) n9 -= 4;
-         int n16 = Mth.ceil((n15 - 2) * 10.0 / maxAir);
-         int n17 = Mth.ceil(n15 * 10.0 / maxAir) - n16;
-         for (int k = 0; k < n16 + n17; k++) {
-            Identifier id5 = k < n16 ? airSprite : airPop;
-            context.blitSprite(RenderPipelines.GUI_TEXTURED, id5, n3 - k * 8 - 9, n9, 9, 9);
-         }
-      }
-      Profiler.get().pop();
    }
 
-   public static boolean onRenderContextualInfoBarBg(Gui gui, GuiGraphics context) {
+   public static void restoreStatusBars(GuiGraphicsExtractor context) {
+      context.pose().popMatrix();
+   }
+
+   public static void contextualBarBackground(ContextualBar bar, GuiGraphicsExtractor context) {
+      if (!replacesContextualBar()) {
+         bar.extractBackground(context);
+         return;
+      }
+
+      Minecraft mc = Minecraft.getInstance();
+      int n = context.guiWidth() / 2 - 91;
+      int n2 = (int) (mc.player.experienceProgress * 183.0F);
+      int n3 = context.guiHeight() - 32;
+      int lvl = mc.player.experienceLevel;
+      NanoVGHelper.INSTANCE.performAction(true, l -> {
+         NanoVGHelper.INSTANCE.drawRoundedRect(l, n, n3, 182.0F, 4.0F, -13421773, 1.0F);
+         if (n2 > 0) {
+            NanoVGHelper.INSTANCE.drawRoundedRect(l, n, n3, n2, 3.0F, -11154347, 1.0F);
+         }
+         if (lvl > 0) {
+            Profiler.get().push("expLevel");
+            String text = String.valueOf(lvl);
+            float tw = NanoVGHelper.INSTANCE.getTextWidth(l, text, 9.0F, OneConfigFonts.BOLD);
+            float fx = n + (182.0F - tw) / 2.0F;
+            float fy = n3 - 5;
+            NanoVGHelper.INSTANCE.drawTextEx(l, text, fx - 1.0F, fy, -16777216, 9.0F, OneConfigFonts.BOLD);
+            NanoVGHelper.INSTANCE.drawTextEx(l, text, fx + 1.0F, fy, -16777216, 9.0F, OneConfigFonts.BOLD);
+            NanoVGHelper.INSTANCE.drawTextEx(l, text, fx, fy - 1.0F, -16777216, 9.0F, OneConfigFonts.BOLD);
+            NanoVGHelper.INSTANCE.drawTextEx(l, text, fx, fy + 1.0F, -16777216, 9.0F, OneConfigFonts.BOLD);
+            NanoVGHelper.INSTANCE.drawTextEx(l, text, fx, fy, -11154347, 9.0F, OneConfigFonts.BOLD);
+            Profiler.get().pop();
+         }
+      });
+   }
+
+   public static void contextualBarState(ContextualBar bar, GuiGraphicsExtractor context) {
+      if (!replacesContextualBar()) {
+         bar.extractRenderState(context);
+      }
+   }
+
+   public static void experienceLevel(GuiGraphicsExtractor context, Font font, int level) {
+      // The custom experience bar draws the level itself.
+      if (!customHotbarWithExperience()) {
+         ContextualBar.extractExperienceLevel(context, font, level);
+      }
+   }
+
+   private static boolean customHotbarWithExperience() {
       if (!ready()) return false;
       HUD hud = Southside.INSTANCE.getModuleManager().getModule(HUD.class);
-      Minecraft mc = McAccess.getObject(Gui.class, gui, "minecraft");
-      if (hud != null && hud.isEnabled() && hud.hotbar.getValue()
-         && mc.gameMode != null && mc.gameMode.hasExperience()
-         && mc.player != null && mc.player.getXpNeededForNextLevel() > 0) {
-         int n = context.guiWidth() / 2 - 91;
-         int n2 = (int) (mc.player.experienceProgress * 183.0F);
-         int n3 = context.guiHeight() - 32;
-         int lvl = mc.player.experienceLevel;
-         IGameRendererExt.flushGui();
-         NanoVGHelper.INSTANCE.performAction(true, l -> {
-            NanoVGHelper.INSTANCE.drawRoundedRect(l, n, n3, 182.0F, 4.0F, -13421773, 1.0F);
-            if (n2 > 0) {
-               NanoVGHelper.INSTANCE.drawRoundedRect(l, n, n3, n2, 3.0F, -11154347, 1.0F);
-            }
-            if (lvl > 0) {
-               Profiler.get().push("expLevel");
-               String text = String.valueOf(lvl);
-               float tw = NanoVGHelper.INSTANCE.getTextWidth(l, text, 9.0F, OneConfigFonts.BOLD);
-               float fx = n + (182.0F - tw) / 2.0F;
-               float fy = n3 - 5;
-               NanoVGHelper.INSTANCE.drawTextEx(l, text, fx - 1.0F, fy, -16777216, 9.0F, OneConfigFonts.BOLD);
-               NanoVGHelper.INSTANCE.drawTextEx(l, text, fx + 1.0F, fy, -16777216, 9.0F, OneConfigFonts.BOLD);
-               NanoVGHelper.INSTANCE.drawTextEx(l, text, fx, fy - 1.0F, -16777216, 9.0F, OneConfigFonts.BOLD);
-               NanoVGHelper.INSTANCE.drawTextEx(l, text, fx, fy + 1.0F, -16777216, 9.0F, OneConfigFonts.BOLD);
-               NanoVGHelper.INSTANCE.drawTextEx(l, text, fx, fy, -11154347, 9.0F, OneConfigFonts.BOLD);
-               Profiler.get().pop();
-            }
-         });
-         return true;
-      }
-      return false;
-   }
-
-   public static boolean shouldCancelContextualBar(Gui gui) {
-      if (!ready()) return false;
-      HUD hud = Southside.INSTANCE.getModuleManager().getModule(HUD.class);
-      Minecraft mc = McAccess.getObject(Gui.class, gui, "minecraft");
-      return hud != null && hud.isEnabled() && hud.hotbar.getValue()
-         && mc.gameMode != null && mc.gameMode.hasExperience()
-         && mc.player != null && mc.player.getXpNeededForNextLevel() > 0;
-   }
-
-   public static boolean shouldCancelExperienceLevel(Gui gui) {
-      if (!ready()) return false;
-      HUD hud = Southside.INSTANCE.getModuleManager().getModule(HUD.class);
-      Minecraft mc = McAccess.getObject(Gui.class, gui, "minecraft");
+      Minecraft mc = Minecraft.getInstance();
       return hud != null && hud.isEnabled() && hud.hotbar.getValue()
          && mc.gameMode != null && mc.gameMode.hasExperience();
    }
 
-   // ---- ChatComponent ----
+   private static boolean replacesContextualBar() {
+      Minecraft mc = Minecraft.getInstance();
+      return customHotbarWithExperience() && mc.player != null && mc.player.getXpNeededForNextLevel() > 0;
+   }
 
-   public static boolean onChatRenderHead(GuiGraphics context, int n, int n2, int n3) {
+   private static boolean hudDrawn;
+
+   public static void onGuiExtractionHead() {
+      hudDrawn = false;
+      GuiLayers.beginExtraction(Minecraft.getInstance().level != null);
+   }
+
+   public static void beforeScreenExtraction(GuiGraphicsExtractor context) {
+      drawClientHud(context);
+      GuiLayers.beginScreen();
+   }
+
+   public static void afterGuiExtraction(GuiGraphicsExtractor context) {
+      drawClientHud(context);
+      GuiLayers.endExtraction();
+   }
+
+   private static void drawClientHud(GuiGraphicsExtractor context) {
+      Minecraft mc = Minecraft.getInstance();
+      if (!hudDrawn && ready() && mc.isGameLoadFinished()) {
+         hudDrawn = true;
+         Southside.INSTANCE.getEventBus().dispatch(new DrawContextEvent(context, mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)));
+      }
+   }
+
+   public static boolean onChatRenderHead(GuiGraphicsExtractor context, int tick) {
       if (ready() && IMinecraft.mc.level != null) {
          Chatting chatting = Southside.INSTANCE.getModuleManager().getModule(Chatting.class);
          if (chatting != null && chatting.isEnabled()) {
-            ChatAnimationRenderer.render(context, n, n2, n3);
+            Minecraft mc = Minecraft.getInstance();
+            ChatAnimationRenderer.render(context, tick, (int) mc.mouseHandler.getScaledXPos(mc.getWindow()),
+               (int) mc.mouseHandler.getScaledYPos(mc.getWindow()));
             return true;
          }
       }
       return false;
    }
-
-   // ---- PlayerTabOverlay ----
 
    public static Component redirectPlayerTabName(PlayerTabOverlay hud, PlayerInfo entry) {
       Component playerName = hud.getNameForDisplay(entry);
@@ -376,9 +283,7 @@ public final class GuiHooks {
       return playerName;
    }
 
-   // ---- Screen hooks ----
-
-   public static void onScreenRenderTail(GuiGraphics context) {
+   public static void onScreenRenderTail(GuiGraphicsExtractor context) {
       if (ready()) {
          ImeOverlayManager.INSTANCE.render(context);
       }
@@ -392,7 +297,7 @@ public final class GuiHooks {
          } catch (CommandSyntaxException e) {
             String msg = e.getMessage();
             if (msg != null && Minecraft.getInstance().gui != null) {
-               Minecraft.getInstance().gui.getChat().addMessage(
+               ClientChat.print(
                   Component.empty().append(IText.TEXT).append(Component.literal(msg).setStyle(Style.EMPTY.withColor(ChatFormatting.RED)))
                );
             }
@@ -402,8 +307,6 @@ public final class GuiHooks {
       return false;
    }
 
-   // ---- ServerReconfigScreen ----
-
    public static void enableReconfigDisconnect(ServerReconfigScreen screen) {
       Button btn = McAccess.getObject(ServerReconfigScreen.class, screen, "disconnectButton");
       if (btn != null && !btn.active) {
@@ -411,33 +314,35 @@ public final class GuiHooks {
       }
    }
 
-   // ---- ContainerScreen (Silent Stealer Overlay) ----
-
-   public static boolean onContainerRenderHead(ContainerScreen screen, GuiGraphics context) {
+   public static boolean isSilentStealing() {
       if (!ready()) return false;
       Stealer stealer = Southside.INSTANCE.getModuleManager().getModule(Stealer.class);
-      if (stealer != null && stealer.isEnabled() && stealer.silentlyStealing.getValue()) {
-         renderContainerOverlay(screen, context);
+      return stealer != null && stealer.isEnabled() && stealer.silentlyStealing.getValue();
+   }
+
+   public static boolean onContainerRenderHead(AbstractContainerScreen<?> screen, GuiGraphicsExtractor context) {
+      if (screen instanceof ContainerScreen container && isSilentStealing()) {
+         renderContainerOverlay(container, context);
          return true;
       }
       return false;
    }
 
-   private static void renderContainerOverlay(ContainerScreen screen, GuiGraphics context) {
+   private static void renderContainerOverlay(ContainerScreen screen, GuiGraphicsExtractor context) {
       ChestMenu menu = McAccess.getObject(AbstractContainerScreen.class, screen, "menu");
       Font font = McAccess.getObject(Screen.class, screen, "font");
       if (menu == null || font == null || Southside.INSTANCE == null) return;
       ChestTracker tracker = Southside.INSTANCE.getChestTracker();
       BlockPos pos = tracker != null ? tracker.findBlockPos() : null;
       if (pos == null) return;
-      Vec3 vec = pos.getCenter();
+      Vec3 vec = Vec3.atCenterOf(pos);
       Vec2 vec2f = ProjectionUtils.getVec2f(vec.x, vec.y, vec.z, 0.0, 0.0);
       if (vec2f == null) return;
       int x = (int) vec2f.x;
       int y = (int) vec2f.y;
       int n = (menu.slots.size() / 9 + 1) * 18 + 10;
       context.fill(x, y, x + 172, y + n, Integer.MIN_VALUE);
-      context.drawString(font, "Container Contents", x + 5, y + 5, 16777215);
+      context.text(font, "Container Contents", x + 5, y + 5, 16777215);
       int n2 = y + 20 + menu.getRowCount() * 18;
       context.fill(x + 5, n2, x + 5 + 162, n2 + 1, -1);
       for (int i = 0; i < menu.slots.size(); i++) {
@@ -446,13 +351,11 @@ public final class GuiHooks {
          if (!stack.isEmpty()) {
             int n5 = x + 5 + (i % 9) * 18;
             int n6 = y + 20 + (i / 9) * 18;
-            context.renderItem(stack, n5, n6);
-            context.renderItemDecorations(font, stack, n5, n6);
+            context.item(stack, n5, n6);
+            context.itemDecorations(font, stack, n5, n6);
          }
       }
    }
-
-   // ---- CommandSuggestions ('.' command autocomplete) ----
 
    public static boolean onCommandSuggestionsBeforeCanRead(CommandSuggestions cs, StringReader reader) {
       if (!ready() || CommandManager.getINSTANCE() == null) return false;
@@ -460,9 +363,10 @@ public final class GuiHooks {
       int len = prefix.length();
       if (reader.canRead(len) && reader.getString().startsWith(prefix, reader.getCursor())) {
          reader.setCursor(reader.getCursor() + len);
-         ParseResults<SharedSuggestionProvider> curParse = McAccess.getObject(CommandSuggestions.class, cs, "currentParse");
+         SuggestionBox.Result curParse = McAccess.getObject(CommandSuggestions.class, cs, "currentParse");
          if (curParse == null) {
-            curParse = CommandManager.getINSTANCE().commandDispatcher.parse(reader, CommandManager.getINSTANCE().commandSource);
+            curParse = newSuggestionBox(CommandManager.getINSTANCE().commandDispatcher)
+               .parse(reader, CommandManager.getINSTANCE().commandSource());
             McAccess.setObject(CommandSuggestions.class, cs, "currentParse", curParse);
          }
          EditBox input = McAccess.getObject(CommandSuggestions.class, cs, "input");
@@ -470,12 +374,14 @@ public final class GuiHooks {
          boolean keep = McAccess.getBoolean(CommandSuggestions.class, cs, "keepSuggestions");
          int cursor = input.getCursorPosition();
          if (cursor >= 1 && (suggestions == null || !keep)) {
-            CompletableFuture<Suggestions> pending = CommandManager.getINSTANCE().commandDispatcher.getCompletionSuggestions(curParse, cursor);
+            CompletableFuture<Suggestions> pending = curParse.computeSuggestions(cursor);
             McAccess.setObject(CommandSuggestions.class, cs, "pendingSuggestions", pending);
-            pending.thenRun(() -> {
+            ParseResults<SuggestionContext> parsed = curParse.parseResults();
+            pending.thenAccept(result -> {
                CompletableFuture<Suggestions> cur = McAccess.getObject(CommandSuggestions.class, cs, "pendingSuggestions");
                if (cur != null && cur.isDone()) {
-                  McAccess.invoke0(CommandSuggestions.class, cs, "updateUsageInfo");
+                  McAccess.invoke(CommandSuggestions.class, cs, "updateUsageInfo",
+                     new Class<?>[]{ParseResults.class, Suggestions.class}, parsed, result);
                }
             });
          }
@@ -484,13 +390,20 @@ public final class GuiHooks {
       return false;
    }
 
-   // ---- GuiMessage$Line ----
+   /** 26.4 only builds a SuggestionBox from server packets; the client commands need their own. */
+   private static SuggestionBox newSuggestionBox(CommandDispatcher<SuggestionContext> dispatcher) {
+      try {
+         Constructor<SuggestionBox> constructor = SuggestionBox.class.getDeclaredConstructor(CommandDispatcher.class);
+         constructor.setAccessible(true);
+         return constructor.newInstance(dispatcher);
+      } catch (ReflectiveOperationException e) {
+         throw new IllegalStateException("Cannot create a suggestion box", e);
+      }
+   }
 
    public static FormattedCharSequence wrapChatLineContent(FormattedCharSequence content) {
       return new VIPList.Class5481Impl(content);
    }
-
-   // ---- IME hooks: EditBox, MultiLineEditBox, AbstractSignEditScreen ----
 
    public static void onEditBoxFocus(EditBox box, boolean focused) {
       boolean editable = McAccess.getBoolean(EditBox.class, box, "isEditable");
@@ -507,7 +420,7 @@ public final class GuiHooks {
       }
    }
 
-   public static void onEditBoxRenderTail(EditBox box, GuiGraphics context) {
+   public static void onEditBoxRenderTail(EditBox box, GuiGraphicsExtractor context) {
       boolean editable = McAccess.getBoolean(EditBox.class, box, "isEditable");
       if (box.isFocused() && box.active && box.isVisible() && editable) {
          Font font = McAccess.getObject(EditBox.class, box, "font");
@@ -529,8 +442,8 @@ public final class GuiHooks {
       }
    }
 
-   public static void onMultiLineEditBoxRenderTail(MultiLineEditBox box, GuiGraphics context) {
-      if (box.isFocused() && box.active && box.visible) {
+   public static void onMultiLineEditBoxRenderTail(MultiLineEditBox box, GuiGraphicsExtractor context) {
+      if (box.isFocused() && box.active && box.isVisible()) {
          MultilineTextField tf = McAccess.getObject(MultiLineEditBox.class, box, "textField");
          Font font = McAccess.getObject(MultiLineEditBox.class, box, "font");
          int curLine = tf.getLineAtCursor();
@@ -543,21 +456,6 @@ public final class GuiHooks {
          ImeOverlayManager.INSTANCE.performAction(StateStore.imeTarget(box), context, n3, n4, n3 + 1, n4 + 10);
       } else {
          ImeOverlayManager.INSTANCE.performActionEx(StateStore.imeTarget(box));
-      }
-   }
-
-   public static void onSignEditRenderTail(AbstractSignEditScreen screen, GuiGraphics context) {
-      TextFieldHelper signField = McAccess.getObject(AbstractSignEditScreen.class, screen, "signField");
-      if (signField != null) {
-         SignBlockEntity sign = McAccess.getObject(AbstractSignEditScreen.class, screen, "sign");
-         String[] messages = McAccess.getObject(AbstractSignEditScreen.class, screen, "messages");
-         int line = McAccess.getInt(AbstractSignEditScreen.class, screen, "line");
-         Font font = McAccess.getObject(Screen.class, screen, "font");
-         String text = messages[line];
-         int n = Math.max(0, Math.min(text.length(), signField.getCursorPos()));
-         int n2 = font.width(text.substring(0, n)) - font.width(text) / 2;
-         int n3 = (line - 2) * sign.getTextLineHeight();
-         ImeOverlayManager.INSTANCE.performAction(StateStore.imeTarget(screen), context, n2, n3, n2 + 1, n3 + sign.getTextLineHeight());
       }
    }
 }

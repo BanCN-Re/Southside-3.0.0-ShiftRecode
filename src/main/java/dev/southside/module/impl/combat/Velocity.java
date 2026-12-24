@@ -1,5 +1,7 @@
 package dev.southside.module.impl.combat;
 
+import dev.southside.utils.player.Swings;
+import net.minecraft.network.protocol.game.ServerboundAttackPacket;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.TransferOrigin;
@@ -36,7 +38,7 @@ import net.minecraft.network.protocol.common.ServerboundKeepAlivePacket;
 import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.network.protocol.game.ServerboundPunchPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -253,8 +255,8 @@ public class Velocity extends Module {
          if (this.reductionTarget == null) {
             this.performActionCustom();
          } else {
-            PacketUtils.sendPacket(ServerboundInteractPacket.createAttackPacket(this.reductionTarget, false));
-            PacketUtils.sendPacket(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
+            PacketUtils.sendPacket(new ServerboundAttackPacket(this.reductionTarget.getId()));
+            PacketUtils.sendPacket(ServerboundPunchPacket.INSTANCE);
             Module.mc.player.setDeltaMovement(Module.mc.player.getDeltaMovement().multiply(0.6, 1.0, 0.6));
             AttackTracker.INSTANCE.performAction();
             KillAura.lastTimeUtil.reset();
@@ -272,9 +274,9 @@ public class Velocity extends Module {
 
       if (this.reductionTarget != null) {
          if (Module.mc.player.isSprinting()) {
-            PacketUtils.sendPacket(ServerboundInteractPacket.createAttackPacket(this.reductionTarget, Module.mc.player.isShiftKeyDown()));
+            PacketUtils.sendPacket(new ServerboundAttackPacket(this.reductionTarget.getId()));
             Module.mc.player.setDeltaMovement(Module.mc.player.getDeltaMovement().multiply(0.6, 1.0, 0.6));
-            Module.mc.player.swing(InteractionHand.MAIN_HAND);
+            Swings.attack(Module.mc.player, InteractionHand.MAIN_HAND);
             AttackTracker.INSTANCE.performAction();
             KillAura.lastTimeUtil.reset();
             KillAura.activeValue = dev.southside.patch.McAccess.getWasSprinting(Module.mc.player);
@@ -359,7 +361,7 @@ public class Velocity extends Module {
 
    @EventTarget
    public void onForward(ForwardEvent forwardEvent) {
-      if (Module.mc.screen == null && (activeValue && ServerPacketManager.active || count > 0)) {
+      if (Module.mc.gui.screen() == null && (activeValue && ServerPacketManager.active || count > 0)) {
          forwardEvent.setModified(true);
          forwardEvent.setForward(true);
          forwardEvent.setRight(false);
@@ -403,10 +405,10 @@ public class Velocity extends Module {
          && Minecraft.getInstance().level != null
          && !directionEvent.getDirection().equals(TransferOrigin.SEND)) {
          Packet packet = directionEvent.getPacket();
-         if (packet instanceof ClientboundSetEntityMotionPacket entityVelocityUpdateS2CPacket && entityVelocityUpdateS2CPacket.getId() == Module.mc.player.getId() && this.fireballCooldownTicks <= 0) {
+         if (packet instanceof ClientboundSetEntityMotionPacket entityVelocityUpdateS2CPacket && entityVelocityUpdateS2CPacket.id() == Module.mc.player.getId() && this.fireballCooldownTicks <= 0) {
             boolean flag = Southside.INSTANCE.getModuleManager().getModule(KillAura.class).isEnabled()
                && !AutoGApple.activeValue
-               && new Vec3(entityVelocityUpdateS2CPacket.getMovement().x, 0.0, entityVelocityUpdateS2CPacket.getMovement().z).length() >= this.targetHorizontalSpeed.getCurrentValue();
+               && new Vec3(entityVelocityUpdateS2CPacket.movement().x, 0.0, entityVelocityUpdateS2CPacket.movement().z).length() >= this.targetHorizontalSpeed.getCurrentValue();
             if (flag && !NoSlow.activeValue) {
                activeValue = true;
                this.heldVelocityPacket = entityVelocityUpdateS2CPacket;

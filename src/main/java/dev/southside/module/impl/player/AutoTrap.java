@@ -1,5 +1,6 @@
 package dev.southside.module.impl.player;
 
+import dev.southside.utils.player.Swings;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DisableRotationEvent;
@@ -100,7 +101,7 @@ public class AutoTrap extends Module {
             Vec3 vec = new Vec3(pos.getX() + 0.5, pos.getY() + 1, pos.getZ() + 0.5);
             BlockHitResult hitResult = new BlockHitResult(vec, Direction.UP, pos, false);
             mc2.gameMode.useItemOn(mc2.player, InteractionHand.MAIN_HAND, hitResult);
-            mc2.player.swing(InteractionHand.MAIN_HAND);
+            Swings.use(mc2.player, InteractionHand.MAIN_HAND);
          } else {
             mc2.gameMode.useItem(mc2.player, InteractionHand.MAIN_HAND);
             this.placedLavaTicks.put(pos.above(), 0);
@@ -137,7 +138,7 @@ public class AutoTrap extends Module {
                   RotationManager.requestRotation(BlockRotationHelper.computeRotationAlt((BlockPos)list.getFirst(), Direction.UP), 0);
                   InteractionResult actionResult = mc2.gameMode.useItem(mc2.player, InteractionHand.MAIN_HAND);
                   if (actionResult.consumesAction()) {
-                     mc2.player.swing(InteractionHand.MAIN_HAND);
+                     Swings.use(mc2.player, InteractionHand.MAIN_HAND);
                   }
                } finally {
                   dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), selectedSlot);

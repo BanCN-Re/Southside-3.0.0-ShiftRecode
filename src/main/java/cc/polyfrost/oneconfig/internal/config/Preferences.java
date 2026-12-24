@@ -16,7 +16,7 @@ import dev.southside.utils.ButtonValue;
 
 public class Preferences extends InternalConfig {
    public static Preferences INSTANCE;
-   public KeyBindValue oneConfigKeyBind = new KeyBindValue("Click GUI OneKeyBind", "Choose what key opens the OneConfig UI", 2, new OneKeyBind(344)) {
+   public KeyBindValue oneConfigKeyBind = new KeyBindValue("Click GUI OneKeyBind", "Choose what key opens the OneConfig UI", 2, new OneKeyBind(com.mojang.blaze3d.platform.InputConstants.KEY_RSHIFT)) {
       @Override
       public String getDisplayText() {
          return "GUI Settings";

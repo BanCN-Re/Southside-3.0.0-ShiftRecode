@@ -13,7 +13,6 @@ public enum Opcode {
       return opcodeArray[n];
    }
 
-   // $VF: synthetic method
    private static Opcode[] getOpcodeArray() {
       return new Opcode[]{Handshake, Frame, Close, Ping, Pong};
    }
@@ -21,6 +20,4 @@ public enum Opcode {
    static {
       opcodeArray = values();
    }
-
-
 }

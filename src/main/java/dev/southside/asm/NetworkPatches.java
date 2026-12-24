@@ -16,7 +16,6 @@ public final class NetworkPatches implements Opcodes {
    }
 
    public static void register(PatchEngine engine) {
-      // 1. Connection
       engine.register("net/minecraft/network/Connection", cn -> {
          boolean mod = false;
          MethodNode send1 = AsmUtils.findMethod(cn, "send", "(Lnet/minecraft/network/protocol/Packet;)V");
@@ -52,8 +51,8 @@ public final class NetworkPatches implements Opcodes {
                pre.add(new VarInsnNode(ALOAD, chTmp));
                pre.add(new VarInsnNode(ALOAD, objTmp));
                doSend.instructions.insertBefore(min, pre);
-               doSend.instructions.set(min, new MethodInsnNode(INVOKESTATIC, HOOKS, "observeFlushedWrite",
-                  "(Lnet/minecraft/network/Connection;Lio/netty/channel/Channel;Ljava/lang/Object;)Lio/netty/channel/ChannelFuture;", false));
+               AsmUtils.retarget(min, HOOKS, "observeFlushedWrite",
+                  "(Lnet/minecraft/network/Connection;Lio/netty/channel/Channel;Ljava/lang/Object;)Lio/netty/channel/ChannelFuture;");
             }
             for (MethodInsnNode min : AsmUtils.findInvokes(doSend, "io/netty/channel/Channel", "write", "(Ljava/lang/Object;)Lio/netty/channel/ChannelFuture;")) {
                InsnList pre = new InsnList();
@@ -65,15 +64,14 @@ public final class NetworkPatches implements Opcodes {
                pre.add(new VarInsnNode(ALOAD, chTmp));
                pre.add(new VarInsnNode(ALOAD, objTmp));
                doSend.instructions.insertBefore(min, pre);
-               doSend.instructions.set(min, new MethodInsnNode(INVOKESTATIC, HOOKS, "observeWrite",
-                  "(Lnet/minecraft/network/Connection;Lio/netty/channel/Channel;Ljava/lang/Object;)Lio/netty/channel/ChannelFuture;", false));
+               AsmUtils.retarget(min, HOOKS, "observeWrite",
+                  "(Lnet/minecraft/network/Connection;Lio/netty/channel/Channel;Ljava/lang/Object;)Lio/netty/channel/ChannelFuture;");
             }
             mod = true;
          }
          return mod;
       });
 
-      // 2. ClientPacketListener
       engine.register("net/minecraft/client/multiplayer/ClientPacketListener", cn -> {
          boolean mod = false;
          String puOwner = "net/minecraft/network/protocol/PacketUtils";
@@ -253,7 +251,6 @@ public final class NetworkPatches implements Opcodes {
          return mod;
       });
 
-      // 3. ClientCommonPacketListenerImpl
       engine.register("net/minecraft/client/multiplayer/ClientCommonPacketListenerImpl", cn -> {
          boolean mod = false;
          MethodNode hcp = AsmUtils.findMethod(cn, "handleCustomPayload", "(Lnet/minecraft/network/protocol/common/ClientboundCustomPayloadPacket;)V");
@@ -286,7 +283,6 @@ public final class NetworkPatches implements Opcodes {
          return mod;
       });
 
-      // 4. MultiPlayerGameMode
       engine.register("net/minecraft/client/multiplayer/MultiPlayerGameMode", cn -> {
          boolean mod = false;
          MethodNode atk = AsmUtils.findMethod(cn, "attack", "(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/entity/Entity;)V");
@@ -352,7 +348,6 @@ public final class NetworkPatches implements Opcodes {
          return mod;
       });
 
-      // 5. DiscardedPayload.codec
       engine.register("net/minecraft/network/protocol/common/custom/DiscardedPayload", cn -> {
          MethodNode codec = AsmUtils.findMethod(cn, "codec", "(Lnet/minecraft/resources/Identifier;I)Lnet/minecraft/network/codec/StreamCodec;");
          if (codec == null) return false;
@@ -369,12 +364,11 @@ public final class NetworkPatches implements Opcodes {
          return true;
       });
 
-      // 6. PacketUtils.ensureRunningOnSameThread
-      engine.register("net/minecraft/network/protocol/PacketUtils", cn -> {
-         MethodNode m = AsmUtils.findMethod(cn, "ensureRunningOnSameThread", "(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V");
-         if (m == null) return false;
-         AsmUtils.delegateWholeMethod(m, HOOKS, "ensureRunningOnSameThread", "(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;Lnet/minecraft/network/PacketProcessor;)V");
-         return true;
+      engine.register("net/minecraft/network/PacketProcessor$ListenerAndPacket", cn -> {
+         MethodNode handle = AsmUtils.findMethod(cn, "handle", "()V");
+         if (handle == null) return false;
+         return AsmUtils.redirectInvoke(handle, "net/minecraft/network/protocol/Packet", "handle", "(Lnet/minecraft/network/PacketListener;)V", -1,
+            HOOKS, "handlePacketSafely", "(Lnet/minecraft/network/protocol/Packet;Lnet/minecraft/network/PacketListener;)V") > 0;
       });
    }
 }

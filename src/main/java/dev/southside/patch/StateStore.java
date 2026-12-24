@@ -1,15 +1,13 @@
 package dev.southside.patch;
 
+import com.google.common.collect.MapMaker;
 import dev.southside.utils.IImeTextTarget;
-import java.util.Collections;
 import java.util.Map;
-import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.MultiLineEditBox;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.AbstractSignEditScreen;
 import net.minecraft.client.gui.screens.inventory.BookEditScreen;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
@@ -17,15 +15,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 
-/**
- * Off-object state store replacing all @Unique Mixin fields and duck interfaces.
- * Preserves HotSpot JVMTI RetransformClasses schema invariance (0 added fields/interfaces).
- */
 public final class StateStore {
    private StateStore() {
    }
 
-   // ---- Singleton Minecraft / GameRenderer / LevelRenderer / Server states ----
    public static final AtomicBoolean mcScreenCloseFlag = new AtomicBoolean(false);
    public static final AtomicBoolean mcTickObserved = new AtomicBoolean(false);
    public static final AtomicInteger mcInitialTickCount = new AtomicInteger(0);
@@ -35,16 +28,13 @@ public final class StateStore {
    public static volatile Frustum levelRendererFrustum;
    public static volatile float timerSpeed = 1.0F;
 
-   // Camera state
    public static float cameraX;
    public static float cameraY;
    public static float cameraZ;
    public static boolean cameraPosOverridden;
 
-   // EntityRenderDispatcher state
    public static boolean entityRenderOutlineActive;
 
-   // MultiPlayerGameMode / KeyboardInput / Gui / ItemInHandRenderer / ClientPacketListener
    public static boolean skipAttackSync;
    public static boolean keyboardInputSlowdownBypassed;
    public static float inGameHudHotbarAnim;
@@ -52,10 +42,9 @@ public final class StateStore {
    public static int commandSuggestionsState;
    public static boolean clientPacketSuppressMove;
 
-   // ---- Per-instance weak maps (zero memory leaks, zero added fields) ----
-
+   // Weak identity maps: Entity.hashCode throws until an entity has been given its id.
    private static final Map<EntityRenderState, Entity> RENDER_STATE_ENTITY =
-      Collections.synchronizedMap(new WeakHashMap<>());
+      new MapMaker().weakKeys().makeMap();
 
    public static void setRenderStateEntity(EntityRenderState state, Entity entity) {
       if (state != null) {
@@ -71,9 +60,8 @@ public final class StateStore {
       return state == null ? null : RENDER_STATE_ENTITY.get(state);
    }
 
-   // Generic per-instance state buckets for Entity, LivingEntity, RemotePlayer, PlayerInfo, Connection, ContainerScreen, PlayerModel
    private static final Map<Object, Map<String, Object>> GENERIC_STATES =
-      Collections.synchronizedMap(new WeakHashMap<>());
+      new MapMaker().weakKeys().makeMap();
 
    public static Map<String, Object> bag(Object instance) {
       return GENERIC_STATES.computeIfAbsent(instance, k -> new java.util.concurrent.ConcurrentHashMap<>());
@@ -97,7 +85,6 @@ public final class StateStore {
       }
    }
 
-   // RemotePlayer interpolation state (replaces MixinOtherClientPlayerEntity @Unique fields)
    public static final class RemoteInterpState {
       public int lerpSteps;
       public double lerpX;
@@ -111,15 +98,14 @@ public final class StateStore {
    }
 
    private static final Map<Object, RemoteInterpState> REMOTE_INTERP =
-      Collections.synchronizedMap(new WeakHashMap<>());
+      new MapMaker().weakKeys().makeMap();
 
    public static RemoteInterpState remoteInterp(Object entity) {
       return REMOTE_INTERP.computeIfAbsent(entity, k -> new RemoteInterpState());
    }
 
-   // IImeTextTarget adapters for vanilla widgets/screens (replaces implements IImeTextTarget)
    private static final Map<Object, IImeTextTarget> IME_TARGETS =
-      Collections.synchronizedMap(new WeakHashMap<>());
+      new MapMaker().weakKeys().makeMap();
 
    public static IImeTextTarget imeTarget(Object widgetOrScreen) {
       if (widgetOrScreen == null) return null;
@@ -139,11 +125,6 @@ public final class StateStore {
                if (textField != null) {
                   McAccess.invoke(textField.getClass(), textField, "insertText", new Class<?>[]{String.class}, text);
                }
-            }
-         } else if (obj instanceof AbstractSignEditScreen signScreen) {
-            Object signField = McAccess.getObject(AbstractSignEditScreen.class, signScreen, "signField");
-            if (signField != null) {
-               McAccess.invoke(signField.getClass(), signField, "insertText", new Class<?>[]{String.class}, text);
             }
          } else if (obj instanceof BookEditScreen bookScreen) {
             MultiLineEditBox page = McAccess.getObject(BookEditScreen.class, bookScreen, "page");

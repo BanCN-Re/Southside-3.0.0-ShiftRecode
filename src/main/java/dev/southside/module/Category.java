@@ -16,16 +16,13 @@ public enum Category {
       this.moduleCategory = mode;
    }
 
-   // $VF: synthetic method
    private static Category[] getCategoryArray() {
       return new Category[]{Combat, Movement, World, Player, Misc, Render, Client};
    }
 
-
    public static void setActive(boolean flag) {
       active = flag;
    }
-
 
    public enum Mode {
       COMBAT(true, false),
@@ -47,11 +44,8 @@ public enum Category {
          this.isHudCategory = flag2;
       }
 
-      // $VF: synthetic method
       private static Category.Mode[] createValues() {
          return new Category.Mode[]{COMBAT, MOVEMENT, RENDER, WORLD, PLAYER, MISC, HUD, CONFIGS, LUA, CLIENT};
       }
-
-
    }
 }

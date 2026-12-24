@@ -30,7 +30,7 @@ public class ChestTracker implements IMinecraft, IChatFeedback {
    }
 
    public BlockPos findBlockPos() {
-      Screen currentScreen = mc.screen;
+      Screen currentScreen = mc.gui.screen();
       return currentScreen instanceof ContainerScreen && !this.openedChests.isEmpty() ? this.openedChests.peek() : null;
    }
 
@@ -82,7 +82,7 @@ public class ChestTracker implements IMinecraft, IChatFeedback {
             }
          }
       } else if (directionEvent.getPacket() instanceof ServerboundUseItemOnPacket playerInteractBlockC2SPacket) {
-         BlockPos blockPos = playerInteractBlockC2SPacket.getHitResult().getBlockPos();
+         BlockPos blockPos = playerInteractBlockC2SPacket.hitResult().getBlockPos();
          if (mc.level != null) {
             BlockState blockState2 = mc.level.getBlockState(blockPos);
             if (blockState2.getBlock() instanceof ChestBlock && !this.openedChests.contains(blockPos) && !this.pendingOpenChests.contains(blockPos)) {

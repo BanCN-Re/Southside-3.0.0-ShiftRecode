@@ -1,6 +1,6 @@
 package dev.southside.render;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import dev.southside.render.GlStateManager;
 import dev.southside.utils.GlStateNode;
 import org.lwjgl.opengl.GL11C;
 

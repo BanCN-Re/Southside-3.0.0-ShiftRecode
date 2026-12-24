@@ -39,11 +39,9 @@ public final class OneConfigEventManager {
       this.post(new CustomEvent());
    }
 
-   // $VF: Irreducible bytecode was duplicated to produce valid code
    static {
       String text = "OneConfig/EventManager";
       INSTANCE = new OneConfigEventManager();
       LOGGER = LogManager.getLogger(text);
    }
-
 }

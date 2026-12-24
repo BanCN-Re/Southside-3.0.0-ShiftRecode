@@ -26,7 +26,7 @@ public class MCF extends Module {
    public void onState(StateEvent stateEvent) {
       if (this.middleClickPending) {
          this.middleClickPending = false;
-         if (mc2.isWindowActive() && mc2.screen == null && mc2.player != null && mc2.level != null && this.clickTimer.hasTimePassedDouble(200.0)) {
+         if (mc2.isWindowActive() && mc2.gui.screen() == null && mc2.player != null && mc2.level != null && this.clickTimer.hasTimePassedDouble(200.0)) {
             this.clickTimer.reset();
             KillAura killAura = Southside.INSTANCE.getModuleManager().getModule(KillAura.class);
             if (!killAura.isEnabled() || KillAura.target == null) {

@@ -6,11 +6,7 @@ public enum InfoType {
    ERROR,
    SUCCESS;
 
-
-   // $VF: synthetic method
    private static InfoType[] getInfoTypeArray() {
       return new InfoType[]{INFO, WARNING, ERROR, SUCCESS};
    }
-
-
 }

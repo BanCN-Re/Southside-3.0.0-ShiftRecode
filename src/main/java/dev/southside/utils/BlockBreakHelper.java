@@ -1,5 +1,6 @@
 package dev.southside.utils;
 
+import dev.southside.utils.player.Swings;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
@@ -37,7 +38,7 @@ public final class BlockBreakHelper implements IMinecraft {
             }
 
             if (!active) {
-               mc.player.swing(InteractionHand.MAIN_HAND);
+               Swings.attack(mc.player, InteractionHand.MAIN_HAND);
                sendSequencedPacket(Action.START_DESTROY_BLOCK, targetPos, direction);
                active = true;
             }
@@ -56,7 +57,7 @@ public final class BlockBreakHelper implements IMinecraft {
                direction = side;
             }
 
-            mc.player.swing(InteractionHand.MAIN_HAND);
+            Swings.attack(mc.player, InteractionHand.MAIN_HAND);
             sendSequencedPacket(Action.STOP_DESTROY_BLOCK, targetPos, direction);
             mc.gameMode.destroyBlock(targetPos);
             mc.level.destroyBlockProgress(mc.player.getId(), targetPos, -1);
@@ -92,7 +93,7 @@ public final class BlockBreakHelper implements IMinecraft {
                   return;
                }
 
-               mc.player.swing(InteractionHand.MAIN_HAND);
+               Swings.attack(mc.player, InteractionHand.MAIN_HAND);
                factor += f;
                mc.level.destroyBlockProgress(mc.player.getId(), targetPos, Math.max(0, (int)(factor * 10.0F) - 1));
                if (factor >= 1.0F) {
@@ -102,7 +103,7 @@ public final class BlockBreakHelper implements IMinecraft {
                   performAction();
                }
             } else {
-               mc.player.swing(InteractionHand.MAIN_HAND);
+               Swings.attack(mc.player, InteractionHand.MAIN_HAND);
                sendSequencedPacket(Action.START_DESTROY_BLOCK, blockPos, side);
                sendSequencedPacket(Action.STOP_DESTROY_BLOCK, blockPos, side);
                mc.gameMode.destroyBlock(blockPos);

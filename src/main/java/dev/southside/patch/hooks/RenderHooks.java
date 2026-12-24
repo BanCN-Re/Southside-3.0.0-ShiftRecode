@@ -1,14 +1,13 @@
 package dev.southside.patch.hooks;
 
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.resource.GraphicsResourceAllocator;
+import dev.southside.utils.player.ItemKinds;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import dev.southside.render.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import dev.southside.Southside;
 import dev.southside.event.events.CameraEvent;
-import dev.southside.event.events.DrawContextEvent;
 import dev.southside.event.events.HandEvent;
 import dev.southside.event.events.RenderStateEvent;
 import dev.southside.event.events.TransformationEvent;
@@ -44,9 +43,6 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.render.GuiRenderer;
-import net.minecraft.client.gui.render.state.GuiRenderState;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.particle.FireworkParticles.OverlayParticle;
 import net.minecraft.client.particle.FireworkParticles.Starter;
@@ -57,10 +53,14 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.CloudRenderer;
 import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.ItemInHandRenderer;
-import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
+import net.minecraft.client.renderer.ProjectionMatrixBuffer;
+import net.minecraft.client.renderer.state.LightmapRenderState;
+import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
+import net.minecraft.client.renderer.state.level.PlayerRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.SubmitNodeCollector;
-import net.minecraft.client.renderer.block.model.ItemTransform;
+import net.minecraft.client.resources.model.cuboid.ItemTransform;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -81,8 +81,7 @@ import net.minecraft.client.renderer.entity.state.SheepRenderState;
 import net.minecraft.client.renderer.entity.state.SkeletonRenderState;
 import net.minecraft.client.renderer.entity.state.WolfRenderState;
 import net.minecraft.client.renderer.entity.state.ZombieRenderState;
-import net.minecraft.client.renderer.fog.FogRenderer;
-import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
@@ -97,12 +96,10 @@ import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.CrossbowItem;
 import net.minecraft.world.item.EggItem;
 import net.minecraft.world.item.EnderpearlItem;
 import net.minecraft.world.item.ExperienceBottleItem;
-import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.Items;
@@ -115,7 +112,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
-import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11C;
 
 public final class RenderHooks {
@@ -129,7 +125,7 @@ public final class RenderHooks {
       return Southside.isRuntimeReady();
    }
 
-   // ---- GameRenderer hooks ----
+   private static Matrix4f capturedProjection;
 
    public static void blurWorld() {
       if (ready()) {
@@ -143,43 +139,41 @@ public final class RenderHooks {
       }
    }
 
-   public static float suppressNauseaLerp(float a, float b, float c) {
+   public static float suppressNausea(float portal, float nausea) {
       if (ready()) {
          NoRender nr = Southside.INSTANCE.getModuleManager().getModule(NoRender.class);
          if (nr != null && nr.isEnabled() && nr.nausea.getValue()) {
             return 0.0F;
          }
       }
-      return Mth.lerp(a, b, c);
+      return Math.max(portal, nausea);
    }
 
-   public static void captureWorldRenderMatrix(
-      LevelRenderer worldRenderer,
-      GraphicsResourceAllocator allocator,
-      DeltaTracker deltaTracker,
-      boolean flag,
-      Camera camera,
-      Matrix4f modelView,
-      Matrix4f projection,
-      Matrix4f cullingProj,
-      GpuBufferSlice fogBuffer,
-      Vector4f fogColor,
-      boolean renderSky
-   ) {
-      StateStore.worldRenderMatrix = new Matrix4f(modelView);
-      StateStore.worldProjectionMatrix = new Matrix4f(projection);
+   public static GpuBufferSlice captureProjection(ProjectionMatrixBuffer buffer, Matrix4f projection) {
+      capturedProjection = new Matrix4f(projection);
+      return buffer.getBuffer(projection);
+   }
+
+   public static void beforeWorldRender() {
+      setRenderingWorld(true);
+   }
+
+   public static void afterWorldRender(GameRenderer gr) {
+      setRenderingWorld(false);
+      if (capturedProjection == null) return;
+      StateStore.worldRenderMatrix = new Matrix4f(gr.gameRenderState().levelRenderState.cameraRenderState.viewRotationMatrix);
+      StateStore.worldProjectionMatrix = capturedProjection;
+      renderWorldOverlays(gr, Minecraft.getInstance().getDeltaTracker());
+   }
+
+   private static void setRenderingWorld(boolean rendering) {
       RainLove rl = ready() ? Southside.INSTANCE.getModuleManager().getModule(RainLove.class) : null;
-      if (rl != null) rl.setRenderingWorld(true);
-      try {
-         worldRenderer.renderLevel(allocator, deltaTracker, flag, camera, modelView, projection, cullingProj, fogBuffer, fogColor, renderSky);
-      } finally {
-         if (rl != null) rl.setRenderingWorld(false);
-      }
+      if (rl != null) rl.setRenderingWorld(rendering);
    }
 
-   public static void renderWorldOverlays(GameRenderer gr, DeltaTracker dt) {
+   private static void renderWorldOverlays(GameRenderer gr, DeltaTracker dt) {
       if (!ready()) return;
-      Camera mainCamera = McAccess.getObject(GameRenderer.class, gr, "mainCamera");
+      Camera mainCamera = gr.mainCamera();
       GlStateTracker.glStateNode = null;
       GlStateTracker.GL_STATE_NODE.depthTestEnabled = GL11C.glIsEnabled(2929);
       GlStateTracker.GL_STATE_NODE.blendEnabled = GL11C.glIsEnabled(3042);
@@ -202,24 +196,8 @@ public final class RenderHooks {
 
    public static void onBeforeRenderItemInHand() {
       if (StateStore.worldRenderMatrix != null && StateStore.worldProjectionMatrix != null) {
-         ProjectionUtils.performAction(StateStore.worldRenderMatrix, RenderSystem.getModelViewMatrix(), StateStore.worldProjectionMatrix);
+         ProjectionUtils.performAction(StateStore.worldRenderMatrix, RenderSystem.getModelViewMatrixCopy(), StateStore.worldProjectionMatrix);
       }
-   }
-
-   public static void renderScreenOverlays(GameRenderer gr, DeltaTracker dt) {
-      if (!ready()) return;
-      Minecraft mc = McAccess.getObject(GameRenderer.class, gr, "minecraft");
-      if (mc == null || !mc.isGameLoadFinished()) return;
-      FogRenderer fog = McAccess.getObject(GameRenderer.class, gr, "fogRenderer");
-      GuiRenderer guiRenderer = McAccess.getObject(GameRenderer.class, gr, "guiRenderer");
-      GuiRenderState guiRenderState = McAccess.getObject(GameRenderer.class, gr, "guiRenderState");
-      GpuBufferSlice noFog = fog.getBuffer(FogRenderer.FogMode.NONE);
-      guiRenderer.render(noFog);
-      int mouseX = (int) mc.mouseHandler.getScaledXPos(mc.getWindow());
-      int mouseY = (int) mc.mouseHandler.getScaledYPos(mc.getWindow());
-      GuiGraphics context = new GuiGraphics(mc, guiRenderState, mouseX, mouseY);
-      Southside.INSTANCE.getEventBus().dispatch(new DrawContextEvent(context, dt.getGameTimeDeltaPartialTick(false)));
-      guiRenderer.render(noFog);
    }
 
    public static boolean shouldCancelBobHurt() {
@@ -228,23 +206,18 @@ public final class RenderHooks {
       return nr != null && nr.isEnabled() && nr.hurtCam.getValue();
    }
 
-   // ---- LevelRenderer hooks ----
-
-   public static void captureCullFrustum(Frustum frustum) {
-      StateStore.levelRendererFrustum = frustum;
+   public static void captureCullFrustum(Camera camera) {
+      StateStore.levelRendererFrustum = camera.getCullFrustum();
    }
 
-   public static CloudStatus applyBrokenCloudMode(LevelRenderer lr, CloudStatus orig) {
+   public static CloudStatus applyBrokenCloudMode(CloudRenderer renderer, CloudStatus orig) {
       boolean broken = BrokenClouds.isValidEx();
       if (brokenCloudsFlag != broken) {
          brokenCloudsFlag = broken;
-         CloudRenderer cr = McAccess.getObject(LevelRenderer.class, lr, "cloudRenderer");
-         if (cr != null) cr.markForRebuild();
+         renderer.markForRebuild();
       }
       return broken ? CloudStatus.FAST : orig;
    }
-
-   // ---- ItemInHandRenderer hooks ----
 
    public static ItemStack redirectMainHandTick(LocalPlayer player) {
       HandEvent ev = new HandEvent(InteractionHand.MAIN_HAND, player.getMainHandItem());
@@ -262,9 +235,10 @@ public final class RenderHooks {
       return ev.getItemStack();
    }
 
-   public static boolean onRenderArmWithItemHead(
-      ItemInHandRenderer renderer,
-      AbstractClientPlayer player,
+   public static boolean onSubmitArmWithItemHead(
+      FirstPersonHandsAndItemsRenderer renderer,
+      PlayerRenderState playerState,
+      FirstPersonHandsAndItemsRenderState handsState,
       float f,
       float f2,
       InteractionHand hand,
@@ -275,12 +249,12 @@ public final class RenderHooks {
       SubmitNodeCollector nodeCollector,
       int light
    ) {
-      if (!ready() || player.isScoping()) {
+      Minecraft mc = Minecraft.getInstance();
+      LocalPlayer player = mc.player;
+      if (!ready() || player == null || handsState.isScoping) {
          return false;
       }
       OldHitting oh = Southside.INSTANCE.getModuleManager().getModule(OldHitting.class);
-      Minecraft mc = McAccess.getObject(ItemInHandRenderer.class, renderer, "minecraft");
-      ItemStack offHandItem = McAccess.getObject(ItemInHandRenderer.class, renderer, "offHandItem");
       boolean isMain = hand == InteractionHand.MAIN_HAND;
       HumanoidArm arm = isMain ? player.getMainArm() : player.getMainArm().getOpposite();
       boolean isRight = arm == HumanoidArm.RIGHT;
@@ -289,19 +263,22 @@ public final class RenderHooks {
       matrices.pushPose();
       if (stack.isEmpty()) {
          if (isMain && !player.isInvisible()) {
-            McAccess.invoke(ItemInHandRenderer.class, renderer, "renderPlayerArm",
-               new Class<?>[]{PoseStack.class, SubmitNodeCollector.class, int.class, float.class, float.class, HumanoidArm.class},
-               matrices, nodeCollector, light, f4, f3, arm);
+            McAccess.invoke(FirstPersonHandsAndItemsRenderer.class, renderer, "submitPlayerArm",
+               new Class<?>[]{PoseStack.class, SubmitNodeCollector.class, int.class, float.class, float.class,
+                  InteractionHand.class, HumanoidArm.class, PlayerRenderState.class},
+               matrices, nodeCollector, light, f4, f3, hand, arm, playerState);
          }
       } else if (stack.has(DataComponents.MAP_ID)) {
-         if (isMain && offHandItem != null && offHandItem.isEmpty()) {
-            McAccess.invoke(ItemInHandRenderer.class, renderer, "renderTwoHandedMap",
-               new Class<?>[]{PoseStack.class, SubmitNodeCollector.class, int.class, float.class, float.class, float.class},
-               matrices, nodeCollector, light, f2, f4, f3);
+         if (isMain && handsState.offHandItem.isEmpty()) {
+            McAccess.invoke(FirstPersonHandsAndItemsRenderer.class, renderer, "submitTwoHandedMap",
+               new Class<?>[]{PoseStack.class, SubmitNodeCollector.class, int.class, float.class, float.class, float.class,
+                  PlayerRenderState.class, FirstPersonHandsAndItemsRenderState.class},
+               matrices, nodeCollector, light, f2, f4, f3, playerState, handsState);
          } else {
-            McAccess.invoke(ItemInHandRenderer.class, renderer, "renderOneHandedMap",
-               new Class<?>[]{PoseStack.class, SubmitNodeCollector.class, int.class, float.class, HumanoidArm.class, float.class, ItemStack.class},
-               matrices, nodeCollector, light, f4, arm, f3, stack);
+            McAccess.invoke(FirstPersonHandsAndItemsRenderer.class, renderer, "submitOneHandedMap",
+               new Class<?>[]{PoseStack.class, SubmitNodeCollector.class, int.class, float.class, InteractionHand.class,
+                  HumanoidArm.class, float.class, PlayerRenderState.class, FirstPersonHandsAndItemsRenderState.class},
+               matrices, nodeCollector, light, f4, hand, arm, f3, playerState, handsState);
          }
       } else {
          if (stack.is(Items.CROSSBOW)) {
@@ -313,31 +290,31 @@ public final class RenderHooks {
                matrices.translate(oh.mouseXOffset.getCurrentValue(), oh.mouseYOffset.getCurrentValue(), oh.mouseZOffset.getCurrentValue());
             }
             if (player.isUsingItem() && player.getUseItemRemainingTicks() > 0 && player.getUsedItemHand() == hand) {
-               applyItemUseTransform(renderer, player, stack, arm, f, f3, f4, matrices, oh);
+               applyItemUseTransform(renderer, player, handsState, isMain, stack, arm, f, f3, f4, matrices, oh);
             } else if (player.isAutoSpinAttack()) {
                applyItemArmTransform(renderer, matrices, arm, f4);
                matrices.translate(sign * -0.4F, 0.8F, 0.3F);
-               matrices.mulPose(Axis.YP.rotationDegrees(sign * 65.0F));
-               matrices.mulPose(Axis.ZP.rotationDegrees(sign * -85.0F));
+               matrices.rotate(Axis.YP.rotationDegrees(sign * 65.0F));
+               matrices.rotate(Axis.ZP.rotationDegrees(sign * -85.0F));
             } else {
                applyItemArmTransform(renderer, matrices, arm, f4);
                swingArm(renderer, f3, matrices, sign, arm);
             }
          }
-         ItemDisplayContext mode = isRight ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND;
-         renderer.renderItem(player, stack, mode, matrices, nodeCollector, light);
+         (isMain ? handsState.mainHandRenderState : handsState.offHandRenderState)
+            .submit(matrices, nodeCollector, light, OverlayTexture.NO_OVERLAY, 0);
       }
       matrices.popPose();
       return true;
    }
 
-   private static void applyItemArmTransform(ItemInHandRenderer r, PoseStack m, HumanoidArm arm, float equip) {
-      McAccess.invoke(ItemInHandRenderer.class, r, "applyItemArmTransform",
+   private static void applyItemArmTransform(FirstPersonHandsAndItemsRenderer r, PoseStack m, HumanoidArm arm, float equip) {
+      McAccess.invoke(FirstPersonHandsAndItemsRenderer.class, r, "applyItemArmTransform",
          new Class<?>[]{PoseStack.class, HumanoidArm.class, float.class}, m, arm, equip);
    }
 
-   private static void swingArm(ItemInHandRenderer r, float swing, PoseStack m, int sign, HumanoidArm arm) {
-      McAccess.invoke(ItemInHandRenderer.class, r, "swingArm",
+   private static void swingArm(FirstPersonHandsAndItemsRenderer r, float swing, PoseStack m, int sign, HumanoidArm arm) {
+      McAccess.invoke(FirstPersonHandsAndItemsRenderer.class, r, "swingArmWithItem",
          new Class<?>[]{float.class, PoseStack.class, int.class, HumanoidArm.class}, swing, m, sign, arm);
    }
 
@@ -364,7 +341,7 @@ public final class RenderHooks {
                && (!mainEat || player.getUsedItemHand() != InteractionHand.MAIN_HAND)
                && (!offEat || player.getUsedItemHand() != InteractionHand.OFF_HAND));
       }
-      boolean isSword = stack.is(ItemTags.SWORDS) || (oh.axeItemTransform.getValue() && stack.getItem() instanceof AxeItem);
+      boolean isSword = stack.is(ItemTags.SWORDS) || (oh.axeItemTransform.getValue() && ItemKinds.isAxe(stack.getItem()));
       return oh.isEnabled() && isSword && flag4;
    }
 
@@ -375,32 +352,32 @@ public final class RenderHooks {
       }
    }
 
-   private static void applyCrossbowTransform(ItemInHandRenderer r, AbstractClientPlayer player, InteractionHand hand, ItemStack stack, float f, float f2, float f3, PoseStack matrices, HumanoidArm arm) {
+   private static void applyCrossbowTransform(FirstPersonHandsAndItemsRenderer r, AbstractClientPlayer player, InteractionHand hand, ItemStack stack, float f, float f2, float f3, PoseStack matrices, HumanoidArm arm) {
       int n = arm == HumanoidArm.RIGHT ? 1 : -1;
       boolean charged = CrossbowItem.isCharged(stack);
       if (player.isUsingItem() && player.getUseItemRemainingTicks() > 0 && player.getUsedItemHand() == hand) {
          applyItemArmTransform(r, matrices, arm, f3);
          matrices.translate(n * -0.4785682F, -0.094387F, 0.05731531F);
-         matrices.mulPose(Axis.XP.rotationDegrees(-11.935F));
-         matrices.mulPose(Axis.YP.rotationDegrees(n * 65.3F));
-         matrices.mulPose(Axis.ZP.rotationDegrees(n * -9.785F));
+         matrices.rotate(Axis.XP.rotationDegrees(-11.935F));
+         matrices.rotate(Axis.YP.rotationDegrees(n * 65.3F));
+         matrices.rotate(Axis.ZP.rotationDegrees(n * -9.785F));
          float f4 = stack.getUseDuration(player) - (player.getUseItemRemainingTicks() - f + 1.0F);
          float f5 = Math.min(1.0F, f4 / CrossbowItem.getChargeDuration(stack, player));
          applyChargeShake(matrices, f4, f5);
          matrices.translate(0.0F, 0.0F, f5 * 0.04F);
          matrices.scale(1.0F, 1.0F, 1.0F + f5 * 0.2F);
-         matrices.mulPose(Axis.YN.rotationDegrees(n * 45.0F));
+         matrices.rotate(Axis.YN.rotationDegrees(n * 45.0F));
       } else {
          applyItemArmTransform(r, matrices, arm, f3);
          swingArm(r, f2, matrices, n, arm);
          if (charged && f2 < 0.001F && hand == InteractionHand.MAIN_HAND) {
             matrices.translate(n * -0.641864F, 0.0F, 0.0F);
-            matrices.mulPose(Axis.YP.rotationDegrees(n * 10.0F));
+            matrices.rotate(Axis.YP.rotationDegrees(n * 10.0F));
          }
       }
    }
 
-   private static void applyItemUseTransform(ItemInHandRenderer r, AbstractClientPlayer player, ItemStack stack, HumanoidArm arm, float f, float f2, float f3, PoseStack matrices, OldHitting oh) {
+   private static void applyItemUseTransform(FirstPersonHandsAndItemsRenderer r, AbstractClientPlayer player, FirstPersonHandsAndItemsRenderState handsState, boolean isMain, ItemStack stack, HumanoidArm arm, float f, float f2, float f3, PoseStack matrices, OldHitting oh) {
       int n = arm == HumanoidArm.RIGHT ? 1 : -1;
       ItemUseAnimation anim = stack.getUseAnimation();
       if (anim == ItemUseAnimation.NONE) {
@@ -410,75 +387,79 @@ public final class RenderHooks {
          if (enabled && f2 != 0.0F) {
             matrices.translate(n * 0.56, -0.52 + f3 * -0.6, -0.72);
             float f4 = Mth.sin(f2 * f2 * (float) Math.PI);
-            matrices.mulPose(Axis.YN.rotationDegrees(f4 * 20.0F));
-            matrices.mulPose(Axis.ZN.rotationDegrees(f4 * 20.0F));
-            matrices.mulPose(Axis.XN.rotationDegrees(f4 * 80.0F));
+            matrices.rotate(Axis.YN.rotationDegrees(f4 * 20.0F));
+            matrices.rotate(Axis.ZN.rotationDegrees(f4 * 20.0F));
+            matrices.rotate(Axis.XN.rotationDegrees(f4 * 80.0F));
             matrices.translate(-0.8F, 0.2F, 0.0F);
-            matrices.mulPose(Axis.YP.rotationDegrees(30.0F));
-            matrices.mulPose(Axis.XP.rotationDegrees(-80.0F));
-            matrices.mulPose(Axis.YP.rotationDegrees(60.0F));
+            matrices.rotate(Axis.YP.rotationDegrees(30.0F));
+            matrices.rotate(Axis.XP.rotationDegrees(-80.0F));
+            matrices.rotate(Axis.YP.rotationDegrees(60.0F));
             matrices.scale(1.4F, 1.4F, 1.4F);
          } else {
-            McAccess.invoke(ItemInHandRenderer.class, r, "applyEatTransform",
-               new Class<?>[]{PoseStack.class, float.class, HumanoidArm.class, ItemStack.class, Player.class},
-               matrices, f, arm, stack, player);
+            McAccess.invoke(FirstPersonHandsAndItemsRenderer.class, r, "applyEatTransform",
+               new Class<?>[]{PoseStack.class, float.class, HumanoidArm.class, float.class, int.class},
+               matrices, f, arm, (float) handsState.useItemRemainingTicks,
+               isMain ? handsState.mainHandUseDuration : handsState.offHandUseDuration);
             applyItemArmTransform(r, matrices, arm, f3);
             if (enabled) {
                float s1 = Mth.sin(f2 * f2 * (float) Math.PI);
                float s2 = Mth.sin(Mth.sqrt(f2) * (float) Math.PI);
-               matrices.mulPose(Axis.YP.rotationDegrees(s1 * -20.0F));
-               matrices.mulPose(Axis.ZP.rotationDegrees(s2 * -20.0F));
-               matrices.mulPose(Axis.XP.rotationDegrees(s2 * -80.0F));
+               matrices.rotate(Axis.YP.rotationDegrees(s1 * -20.0F));
+               matrices.rotate(Axis.ZP.rotationDegrees(s2 * -20.0F));
+               matrices.rotate(Axis.XP.rotationDegrees(s2 * -80.0F));
             }
          }
       } else if (anim == ItemUseAnimation.BLOCK) {
          applyItemArmTransform(r, matrices, arm, f3);
          if (!(stack.getItem() instanceof ShieldItem)) {
             matrices.translate(n * -0.14142136F, 0.08F, 0.14142136F);
-            matrices.mulPose(Axis.XP.rotationDegrees(-102.25F));
-            matrices.mulPose(Axis.YP.rotationDegrees(n * 13.365F));
-            matrices.mulPose(Axis.ZP.rotationDegrees(n * 78.05F));
+            matrices.rotate(Axis.XP.rotationDegrees(-102.25F));
+            matrices.rotate(Axis.YP.rotationDegrees(n * 13.365F));
+            matrices.rotate(Axis.ZP.rotationDegrees(n * 78.05F));
          }
       } else if (anim == ItemUseAnimation.BOW) {
          applyItemArmTransform(r, matrices, arm, f3);
          matrices.translate(n * -0.2785682F, 0.18344387F, 0.15731531F);
-         matrices.mulPose(Axis.XP.rotationDegrees(-13.935F));
-         matrices.mulPose(Axis.YP.rotationDegrees(n * 35.3F));
-         matrices.mulPose(Axis.ZP.rotationDegrees(n * -9.785F));
+         matrices.rotate(Axis.XP.rotationDegrees(-13.935F));
+         matrices.rotate(Axis.YP.rotationDegrees(n * 35.3F));
+         matrices.rotate(Axis.ZP.rotationDegrees(n * -9.785F));
          float dur = stack.getUseDuration(player) - (player.getUseItemRemainingTicks() - f + 1.0F);
          float p = dur / 20.0F;
          p = Math.min(1.0F, (p * p + p * 2.0F) / 3.0F);
          applyChargeShake(matrices, dur, p);
          matrices.translate(0.0F, 0.0F, p * 0.04F);
          matrices.scale(1.0F, 1.0F, 1.0F + p * 0.2F);
-         matrices.mulPose(Axis.YN.rotationDegrees(n * 45.0F));
+         matrices.rotate(Axis.YN.rotationDegrees(n * 45.0F));
       } else if (anim == ItemUseAnimation.SPEAR) {
          applyItemArmTransform(r, matrices, arm, f3);
          matrices.translate(n * -0.5F, 0.7F, 0.1F);
-         matrices.mulPose(Axis.XP.rotationDegrees(-55.0F));
-         matrices.mulPose(Axis.YP.rotationDegrees(n * 35.3F));
-         matrices.mulPose(Axis.ZP.rotationDegrees(n * -9.785F));
+         matrices.rotate(Axis.XP.rotationDegrees(-55.0F));
+         matrices.rotate(Axis.YP.rotationDegrees(n * 35.3F));
+         matrices.rotate(Axis.ZP.rotationDegrees(n * -9.785F));
          float dur = stack.getUseDuration(player) - (player.getUseItemRemainingTicks() - f + 1.0F);
          float p = Math.min(1.0F, dur / 10.0F);
          applyChargeShake(matrices, dur, p);
          matrices.translate(0.0F, 0.0F, p * 0.2F);
          matrices.scale(1.0F, 1.0F, 1.0F + p * 0.2F);
-         matrices.mulPose(Axis.YN.rotationDegrees(n * 45.0F));
+         matrices.rotate(Axis.YN.rotationDegrees(n * 45.0F));
       } else if (anim == ItemUseAnimation.BRUSH) {
-         McAccess.invoke(ItemInHandRenderer.class, r, "applyBrushTransform",
-            new Class<?>[]{PoseStack.class, float.class, HumanoidArm.class, Player.class}, matrices, f, arm, player);
+         applyItemArmTransform(r, matrices, arm, f3);
+         McAccess.invoke(FirstPersonHandsAndItemsRenderer.class, r, "applyBrushTransform",
+            new Class<?>[]{PoseStack.class, float.class, HumanoidArm.class, float.class},
+            matrices, f, arm, (float) handsState.useItemRemainingTicks);
       } else if (anim == ItemUseAnimation.BUNDLE) {
          applyItemArmTransform(r, matrices, arm, f3);
          swingArm(r, f2, matrices, n, arm);
       }
    }
 
-   // ---- Camera hooks ----
-
-   public static void updateMotionCamera(Camera cam, Level level, Entity entity, boolean thirdPerson) {
+   public static void updateMotionCamera(Camera cam) {
       motionCameraDistance = -1.0F;
       Minecraft mc = Minecraft.getInstance();
-      if (!ready() || mc == null || mc.gameRenderer == null || cam != mc.gameRenderer.getMainCamera()) return;
+      if (!ready() || mc == null || mc.gameRenderer == null || cam != mc.gameRenderer.mainCamera()) return;
+      Level level = mc.level;
+      Entity entity = cam.entity();
+      boolean thirdPerson = !mc.options.getCameraType().isFirstPerson();
       MotionCamera mcMod = Southside.INSTANCE.getModuleManager().getModule(MotionCamera.class);
       if (mcMod != null && mcMod.isEnabled()) {
          if (level == mc.level && entity instanceof LocalPlayer player && player == mc.player && !player.isSleeping()) {
@@ -503,7 +484,7 @@ public final class RenderHooks {
    public static void resetMotionCamera(Camera cam) {
       motionCameraDistance = -1.0F;
       Minecraft mc = Minecraft.getInstance();
-      if (ready() && mc != null && mc.gameRenderer != null && cam == mc.gameRenderer.getMainCamera()) {
+      if (ready() && mc != null && mc.gameRenderer != null && cam == mc.gameRenderer.mainCamera()) {
          MotionCamera mcMod = Southside.INSTANCE.getModuleManager().getModule(MotionCamera.class);
          if (mcMod != null) mcMod.resetToDefaults();
       }
@@ -517,8 +498,6 @@ public final class RenderHooks {
       }
       return null;
    }
-
-   // ---- EntityRenderDispatcher / EntityRenderer / LivingEntityRenderer / AvatarRenderer ----
 
    @SuppressWarnings({"rawtypes", "unchecked"})
    public static boolean onEntityDispatcherSubmitHead(
@@ -573,7 +552,7 @@ public final class RenderHooks {
       state.boundingBoxWidth = entity.getBbWidth();
       state.boundingBoxHeight = entity.getBbHeight();
       state.eyeHeight = entity.getEyeHeight();
-      state.distanceToCameraSq = entity.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().position());
+      state.distanceToCameraSq = entity.distanceToSqr(Minecraft.getInstance().gameRenderer.mainCamera().position());
       state.isDiscrete = entity.isDiscrete();
       state.displayFireAnimation = entity.displayFireAnimation();
       if (entity instanceof LivingEntity living) {
@@ -617,7 +596,7 @@ public final class RenderHooks {
       StateStore.setRenderStateEntity(state, entity);
    }
 
-   public static boolean onSubmitNameTagHead(EntityRenderState state, PoseStack matrices) {
+   public static boolean onSubmitNameTagHead(EntityRenderState state, PoseStack matrices, SubmitNodeCollector collector) {
       if (!ready()) return false;
       ModuleManager mm = Southside.INSTANCE.getModuleManager();
       Entity entity = StateStore.getRenderStateEntity(state);
@@ -631,7 +610,7 @@ public final class RenderHooks {
       }
       LineBreakFormattor lbf = mm.getModule(LineBreakFormattor.class);
       return state.nameTag != null && lbf != null
-         && lbf.renderMultilineLabel(state, state.nameTag, matrices, Minecraft.getInstance().renderBuffers().bufferSource(), state.lightCoords);
+         && lbf.renderMultilineLabel(state, state.nameTag, matrices, collector, state.lightCoords);
    }
 
    public static void onExtractLivingRenderStateTail(LivingEntity entity, LivingEntityRenderState state, float pt) {
@@ -685,8 +664,6 @@ public final class RenderHooks {
       }
    }
 
-   // ---- Armor, ItemEntity, FishingHook, ItemTransform ----
-
    public static boolean shouldCancelArmor() {
       if (!ready()) return false;
       NoRender nr = Southside.INSTANCE.getModuleManager().getModule(NoRender.class);
@@ -713,20 +690,17 @@ public final class RenderHooks {
       return ev.isCancelled();
    }
 
-   // ---- BossBar, FullBright, Fog, Biome, Particle, CloudRenderer, Language/ClientLanguage ----
-
    public static boolean shouldCancelBossBar() {
       if (!ready()) return false;
       NoRender nr = Southside.INSTANCE.getModuleManager().getModule(NoRender.class);
       return nr != null && nr.isEnabled() && nr.bossbar.getValue();
    }
 
-   public static float modifyLightGamma(float orig) {
+   public static void modifyLightmap(LightmapRenderState state) {
       if (ready()) {
          FullBright fb = Southside.INSTANCE.getModuleManager().getModule(FullBright.class);
-         if (fb != null && fb.isEnabled()) return 114514.0F;
+         if (fb != null && fb.isEnabled()) state.brightness = 114514.0F;
       }
-      return orig;
    }
 
    public static boolean shouldCancelBlindnessFog() {

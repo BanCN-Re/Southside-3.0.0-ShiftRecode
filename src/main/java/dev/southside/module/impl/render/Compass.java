@@ -1,10 +1,9 @@
 package dev.southside.module.impl.render;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import dev.southside.render.GlStateManager;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat.Mode;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.CameraEvent;
 import dev.southside.event.events.ClientPlayerEntityEvent;
@@ -95,12 +94,12 @@ public class Compass extends Module {
          GlStateManager._enableBlend();
          GlStateManager._disableDepthTest();
          GlStateManager._disableCull();
-         BufferBuilder bufferBuilder = Tesselator.getInstance().begin(Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+         BufferBuilder bufferBuilder = GlHelper.begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_COLOR);
          bufferBuilder.addVertex(positionMatrix, f, f4, 0.0F).setColor(-1);
          bufferBuilder.addVertex(positionMatrix, f - 5.0F, f4 + 10.0F, 0.0F).setColor(-1);
          bufferBuilder.addVertex(positionMatrix, f, f4 + 10.0F, 0.0F).setColor(-1);
          bufferBuilder.addVertex(positionMatrix, f + 5.0F, f4 + 10.0F, 0.0F).setColor(-1);
-         GlHelper.drawMesh(bufferBuilder.build(), false, GlHelper.getGuiOrthoProjection(), new Matrix4f());
+         GlHelper.drawMesh(bufferBuilder.build(), DefaultVertexFormat.POSITION_COLOR, false, GlHelper.getGuiOrthoProjection(), new Matrix4f());
       } finally {
          GlStateManager._enableCull();
          GlStateManager._enableDepthTest();

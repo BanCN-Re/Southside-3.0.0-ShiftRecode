@@ -60,7 +60,13 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
 
    @Override
    public void performAction(boolean flag, LongConsumer callback) {
-      this.runTask(() -> this.performActionEx(flag, callback));
+      // Painting now would be overwritten if the GUI is still being collected; see GuiLayers.
+      GuiLayers.draw(() -> this.runTask(() -> this.performActionEx(flag, callback)));
+   }
+
+   @Override
+   public void measure(LongConsumer callback) {
+      this.runTask(() -> callback.accept(this.nvgContext));
    }
 
    private void runTask(Runnable action) {
@@ -89,7 +95,7 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
 
    @Override
    public void performAction(float f, LongConsumer callback) {
-      this.runTask(() -> this.performActionEx(f, callback));
+      GuiLayers.draw(() -> this.runTask(() -> this.performActionEx(f, callback)));
    }
 
    public void performActionEx(boolean flag, LongConsumer callback) {
@@ -108,19 +114,10 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
       GlStateStack.pushState();
 
       try {
-         RenderTarget mainTarget = Minecraft.getInstance().getMainRenderTarget();
+         RenderTarget mainTarget = Minecraft.getInstance().gameRenderer.mainRenderTarget();
          if (mainTarget != null) {
-            int fboId = GlHelper.getFboId(mainTarget);
-            if (fboId > 0) {
-               GL30C.glBindFramebuffer(GL30C.GL_FRAMEBUFFER, fboId);
-               GL11C.glViewport(0, 0, mainTarget.width, mainTarget.height);
-               if (mainTarget.useStencil) {
-                  GL11C.glDisable(GL11C.GL_SCISSOR_TEST);
-                  GL11C.glClearStencil(0);
-                  GL11C.glStencilMask(0xFF);
-                  GL11C.glClear(GL11C.GL_STENCIL_BUFFER_BIT);
-               }
-            }
+            // The main target has no stencil buffer, so NanoVG draws through a framebuffer that adds one.
+            OverlayFramebuffer.bind(mainTarget);
          }
          resetTextureAndUnpackState();
          GL20C.glBlendEquationSeparate(GL14C.GL_FUNC_ADD, GL14C.GL_FUNC_ADD);
@@ -173,7 +170,7 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
             int prevPackRowLen = GL11C.glGetInteger(GL11C.GL_PACK_ROW_LENGTH);
             int prevPackSkipRows = GL11C.glGetInteger(GL11C.GL_PACK_SKIP_ROWS);
             int prevPackSkipPixels = GL11C.glGetInteger(GL11C.GL_PACK_SKIP_PIXELS);
-            RenderTarget mainTarget = Minecraft.getInstance().getMainRenderTarget();
+            RenderTarget mainTarget = Minecraft.getInstance().gameRenderer.mainRenderTarget();
             int fboId = mainTarget != null ? GlHelper.getFboId(mainTarget) : 0;
 
             try {
@@ -1087,19 +1084,6 @@ public final class NanoVGHelperImpl implements NanoVGHelper {
    public boolean isNvgFrameActive() {
       return this.nvgFrameActive;
    }
-
-   @Deprecated
-   @Override
-   public int computeInt(String text, float f, float f2, int n, int n2) {
-      return OneConfigTextRenderer.computeInt(text, f, f2, n, n2);
-   }
-
-   @Deprecated
-   @Override
-   public void applyText(String text, float f, float f2, int n, NanoVGHelper.Mode2 mode2, float f3) {
-      OneConfigTextRenderer.applyText(text, f, f2, n, OneConfigTextRenderer.Mode.fromOrdinal(mode2.ordinal()), f3);
-   }
-
    public class Inner {
       @EventTarget
       public void onPhase(PhaseEvent phaseEvent) {

@@ -28,15 +28,15 @@ public class Item2D extends Module {
       if (renderState != null && !renderState.item.isEmpty()) {
          ItemStackRenderState itemRenderState = renderState.item;
          PoseStack matrixStack = renderStateEvent.matrixStack;
-         Camera camera = mc2.gameRenderer.getMainCamera();
+         Camera camera = mc2.gameRenderer.mainCamera();
          matrixStack.pushPose();
 
          try {
             float f = this.bobbing.getValue() ? Mth.sin(renderState.ageInTicks / 10.0F + renderState.bobOffset) * 0.1F + 0.1F : 0.05F;
             float minYOffset = -((float)itemRenderState.getModelBoundingBox().minY) + 0.0625F;
             matrixStack.translate(0.0F, f + minYOffset, 0.0F);
-            matrixStack.mulPose(Axis.YP.rotationDegrees(180.0F - camera.yRot()));
-            matrixStack.mulPose(Axis.XP.rotationDegrees(-camera.xRot()));
+            matrixStack.rotate(Axis.YP.rotationDegrees(180.0F - camera.yRot()));
+            matrixStack.rotate(Axis.XP.rotationDegrees(-camera.xRot()));
             float f2 = ((Number)this.scale.getValue()).floatValue();
             matrixStack.scale(f2, f2, 0.01F);
             itemRenderState.submit(matrixStack, renderStateEvent.submitNodeCollector, renderStateEvent.light, OverlayTexture.NO_OVERLAY, renderState.outlineColor);

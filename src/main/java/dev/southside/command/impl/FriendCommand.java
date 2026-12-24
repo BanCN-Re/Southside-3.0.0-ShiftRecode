@@ -1,5 +1,6 @@
 package dev.southside.command.impl;
 
+import dev.southside.utils.ClientChat;
 import com.mojang.authlib.GameProfile;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
@@ -15,9 +16,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.client.multiplayer.PlayerInfo;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.ClickEvent.Action;
 import net.minecraft.network.chat.Component;
@@ -31,7 +31,7 @@ public class FriendCommand extends Command {
    }
 
    @Override
-   public void build(LiteralArgumentBuilder<SharedSuggestionProvider> literalArgumentBuilder) {
+   public void build(LiteralArgumentBuilder<SuggestionContext> literalArgumentBuilder) {
       literalArgumentBuilder.executes(ctx -> this.listFriends());
       literalArgumentBuilder.then(Command.literal("list").executes(ctx2 -> this.listFriends()));
       literalArgumentBuilder.then(
@@ -96,18 +96,18 @@ public class FriendCommand extends Command {
       return 1;
    }
 
-   private CompletableFuture<Suggestions> getCompletableFuture(CommandContext<SharedSuggestionProvider> ctx, SuggestionsBuilder builder) {
+   private CompletableFuture<Suggestions> getCompletableFuture(CommandContext<SuggestionContext> ctx, SuggestionsBuilder builder) {
       if (mc.getConnection() == null) {
          return Suggestions.empty();
       }
 
       FriendManager friendManager = Southside.INSTANCE.getFriendManager();
-      return SharedSuggestionProvider.suggest(this.getStream(friendManager), builder);
+      return SuggestionContext.suggest(this.getStream(friendManager), builder);
    }
 
-   private CompletableFuture<Suggestions> getCompletableFuture2(CommandContext<SharedSuggestionProvider> ctx, SuggestionsBuilder builder) {
+   private CompletableFuture<Suggestions> getCompletableFuture2(CommandContext<SuggestionContext> ctx, SuggestionsBuilder builder) {
       FriendManager friendManager = Southside.INSTANCE.getFriendManager();
-      return SharedSuggestionProvider.suggest(friendManager.friends.stream().sorted(String.CASE_INSENSITIVE_ORDER), builder);
+      return SuggestionContext.suggest(friendManager.friends.stream().sorted(String.CASE_INSENSITIVE_ORDER), builder);
    }
 
    private Stream<String> getStream(FriendManager friendManager) {
@@ -150,20 +150,19 @@ public class FriendCommand extends Command {
 
    private void applyText(String text, ChatFormatting formatting) {
       if (Minecraft.getInstance().gui != null) {
-         ChatComponent chatHud = Minecraft.getInstance().gui.getChat();
          MutableComponent text2 = Component.empty().append(IText.TEXT);
          MutableComponent text3 = Component.literal(text);
          if (formatting != null) {
             text3.setStyle(Style.EMPTY.withColor(formatting));
          }
 
-         chatHud.addMessage(text2.append(text3));
+         ClientChat.print(text2.append(text3));
       }
    }
 
    private void performAction(Component text) {
       if (text != null && Minecraft.getInstance().gui != null) {
-         Minecraft.getInstance().gui.getChat().addMessage(Component.empty().append(IText.TEXT).append(text));
+         ClientChat.print(Component.empty().append(IText.TEXT).append(text));
       }
    }
 }

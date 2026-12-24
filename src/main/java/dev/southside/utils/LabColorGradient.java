@@ -1,5 +1,6 @@
 package dev.southside.utils;
 
+import dev.southside.utils.math.Clamp;
 import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
@@ -44,7 +45,7 @@ public class LabColorGradient {
       }
 
       public int computeInt(double d) {
-         double clamped = Mth.clamp(d, 0.0, 1.0);
+         double clamped = Clamp.clamp(d, 0.0, 1.0);
          int n = this.numColors - 1;
          int n2 = (int)Math.floor(Math.max(0.0, clamped * n - 0.001));
          float f = (float)((clamped - (double)n2 / n) * n);
@@ -107,7 +108,7 @@ public class LabColorGradient {
          int[] intListEx = this.getIntListEx(floats[2], floats[1], floats[0]);
 
          for (int i = 0; i < 3; i++) {
-            intListEx[i] = Mth.clamp(intListEx[i], 0, 255);
+            intListEx[i] = Clamp.clamp(intListEx[i], 0, 255);
          }
 
          return new Color(intListEx[0], intListEx[1], intListEx[2]);

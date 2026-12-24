@@ -1,9 +1,9 @@
 package dev.southside.utils;
 
-import net.minecraft.core.registries.Registries;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
-import net.neoforged.neoforge.registries.RegisterEvent;
 
 public final class SouthsideSounds {
    public static final Identifier SIGMA_ACTIVATE_ID;
@@ -22,15 +22,10 @@ public final class SouthsideSounds {
    private SouthsideSounds() {
    }
 
-   public static void onRegister(RegisterEvent event) {
-      event.register(Registries.SOUND_EVENT, helper -> {
-         helper.register(SIGMA_ACTIVATE_ID, SIGMA_ACTIVATE);
-         helper.register(SIGMA_DEACTIVATE_ID, SIGMA_DEACTIVATE);
-         helper.register(TOGGLE_ON_ID, TOGGLE_ON);
-         helper.register(TOGGLE_OFF_ID, TOGGLE_OFF);
-         helper.register(PIANO_ON_ID, PIANO_ON);
-         helper.register(PIANO_OFF_ID, PIANO_OFF);
-      });
+   public static void register() {
+      for (SoundEvent sound : new SoundEvent[] {SIGMA_ACTIVATE, SIGMA_DEACTIVATE, TOGGLE_ON, TOGGLE_OFF, PIANO_ON, PIANO_OFF}) {
+         Registry.register(BuiltInRegistries.SOUND_EVENT, sound.location(), sound);
+      }
    }
 
    static {

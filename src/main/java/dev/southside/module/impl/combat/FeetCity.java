@@ -1,5 +1,6 @@
 package dev.southside.module.impl.combat;
 
+import dev.southside.utils.player.Swings;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
 import dev.southside.event.events.StateEvent;
@@ -172,8 +173,8 @@ public class FeetCity extends Module {
                   this.blockBreaker.isValid(pos, direction, ((Number)this.extraDelayMs.getValue()).longValue(), this::TargetData);
                }
 
-               if ((Boolean)this.swing.getValue() && Module.mc.player.attackAnim <= 0.0F) {
-                  Module.mc.player.swing(InteractionHand.MAIN_HAND);
+               if ((Boolean)this.swing.getValue() && !Module.mc.player.isSwinging()) {
+                  Swings.attack(Module.mc.player, InteractionHand.MAIN_HAND);
                }
             }
          } else {

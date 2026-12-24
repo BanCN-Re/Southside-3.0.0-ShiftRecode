@@ -1,6 +1,7 @@
 package cc.polyfrost.oneconfig.config;
 
 import cc.polyfrost.oneconfig.config.core.ConfigUtils;
+import cc.polyfrost.oneconfig.config.core.LegacyKeyCodes;
 import cc.polyfrost.oneconfig.config.core.OneColor;
 import cc.polyfrost.oneconfig.config.data.OptionType;
 import cc.polyfrost.oneconfig.config.data.PageLocation;
@@ -289,9 +290,12 @@ public class Config {
                         JsonObject asJsonObject3 = element2.getAsJsonObject();
                         JsonArray asJsonArray2 = asJsonObject3.get("keyBinds").getAsJsonArray();
                         int[] values = new int[asJsonArray2.size()];
+                        // Configs written before 26.4 hold GLFW codes
+                        boolean legacyCodes = !asJsonObject3.has("sdl");
 
                         for (int j = 0; j < asJsonArray2.size(); j++) {
-                           values[j] = asJsonArray2.get(j).getAsNumber().intValue();
+                           int code = asJsonArray2.get(j).getAsNumber().intValue();
+                           values[j] = legacyCodes ? LegacyKeyCodes.toSdl(code) : code;
                         }
 
                         for (int n2 : values) {
@@ -416,6 +420,7 @@ public class Config {
                         }
 
                         json4.add("keyBinds", array2);
+                        json4.addProperty("sdl", true);
                         json.add(label2, json4);
                   }
                }

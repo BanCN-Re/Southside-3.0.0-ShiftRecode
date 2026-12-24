@@ -56,7 +56,7 @@ public class InventoryMove extends Module {
 
    @EventTarget
    public void onState(StateEvent stateEvent) {
-      if (mc2.player != null && mc2.screen instanceof AbstractContainerScreen) {
+      if (mc2.player != null && mc2.gui.screen() instanceof AbstractContainerScreen) {
          this.setPressed(mc2.options.keyUp);
          this.setPressed(mc2.options.keyDown);
          this.setPressed(mc2.options.keyLeft);
@@ -69,9 +69,9 @@ public class InventoryMove extends Module {
 
    @EventTarget(priority = 200)
    public void onX(XEvent xevent) {
-      if (mc2.screen != null && !(mc2.screen instanceof ChatScreen)) {
+      if (mc2.gui.screen() != null && !(mc2.gui.screen() instanceof ChatScreen)) {
          if (xevent.getPhase() == Stage.PRE) {
-            boolean flag = mc2.screen instanceof AbstractContainerScreen;
+            boolean flag = mc2.gui.screen() instanceof AbstractContainerScreen;
             if (this.inHandledScreen && !flag) {
                this.inHandledScreen = false;
                this.interceptInputPackets = false;
@@ -85,7 +85,7 @@ public class InventoryMove extends Module {
          } else if (xevent.getPhase() == Stage.POST && this.closeIntercepted && this.closePending && this.screenCloseTimer.hasTimePassed(100L)) {
             this.closePending = false;
             this.closeIntercepted = false;
-            mc2.setScreen(null);
+            mc2.gui.setScreen(null);
             this.performActionImpl();
             this.performActionAlt();
             this.performActionDirect();
@@ -95,7 +95,7 @@ public class InventoryMove extends Module {
 
    @EventTarget
    public void onScreen(ScreenEvent screenEvent) {
-      if (mc2.player != null && mc2.screen instanceof AbstractContainerScreen && this.closeIntercepted && screenEvent.screen == null) {
+      if (mc2.player != null && mc2.gui.screen() instanceof AbstractContainerScreen && this.closeIntercepted && screenEvent.screen == null) {
          this.sprintKeyHeldOnClose = KeyBindHandler.isValid(mc2.options.keySprint);
          this.wasSprintingOnClose = mc2.player.isSprinting() || this.sprintKeyHeldOnClose;
          mc2.player.setSprinting(false);

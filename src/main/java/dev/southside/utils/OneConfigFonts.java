@@ -23,7 +23,6 @@ public class OneConfigFonts {
       return font;
    }
 
-   // $VF: Irreducible bytecode was duplicated to produce valid code
    static {
       oneConfigFonts = new ArrayList<>();
       BOLD = getOneConfigFont("inter-bold", "/assets/oneconfig/font/bold.otf");
@@ -41,5 +40,4 @@ public class OneConfigFonts {
    public static void setLabel(String text) {
       label = text;
    }
-
 }

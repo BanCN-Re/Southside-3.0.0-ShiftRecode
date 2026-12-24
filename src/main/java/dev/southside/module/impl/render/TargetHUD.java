@@ -33,7 +33,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.world.entity.Entity;
 
@@ -122,7 +122,7 @@ public class TargetHUD extends Module {
       }
 
       @Override
-      public void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
+      public void draw(GuiGraphicsExtractor context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
          TargetHUD.Mode mode = TargetHUD.this.getMode();
          List list = TargetHUD.this.collectItems();
          NanoVGHelper.INSTANCE.performAction(true, l -> this.draw(l, list, mode, f, f2, f3));
@@ -170,7 +170,7 @@ public class TargetHUD extends Module {
          }
       }
 
-      private void render(GuiGraphics context, List<TargetHUD.Inner2> list, TargetHUD.Mode mode, float f, float f2, float f3) {
+      private void render(GuiGraphicsExtractor context, List<TargetHUD.Inner2> list, TargetHUD.Mode mode, float f, float f2, float f3) {
          float f4 = mode.isValid() ? f - 5.0F * f3 : f;
          int n = mode == TargetHUD.Mode.SIMPLE ? (int)(f + mode.width * f3) : WindowMetrics.getScaledWidth();
          int n2 = mode == TargetHUD.Mode.SIMPLE ? (int)(f2 + 999.0F) : WindowMetrics.getScaledHeight();
@@ -286,7 +286,7 @@ public class TargetHUD extends Module {
          }
       }
 
-      public void performAction(TargetHUD.Mode mode, GuiGraphics context, float f, float f2, float f3) {
+      public void performAction(TargetHUD.Mode mode, GuiGraphicsExtractor context, float f, float f2, float f3) {
          switch (mode) {
             case VANILLA:
                this.vanilla.performAction(f, f2, f3);
@@ -346,11 +346,8 @@ public class TargetHUD extends Module {
          return this != OLD && this != NEW;
       }
 
-      // $VF: synthetic method
       private static TargetHUD.Mode[] createValues() {
          return new TargetHUD.Mode[]{VANILLA, RETRO, MODERN_VANILLA, OLD, PLUS, MYAU, NEW, SOUTHSIDE, SIMPLE};
       }
-
-
    }
 }

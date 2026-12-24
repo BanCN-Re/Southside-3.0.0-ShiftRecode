@@ -1,5 +1,7 @@
 package dev.southside.module.impl.world;
 
+import dev.southside.utils.player.Swings;
+import dev.southside.utils.math.Clamp;
 import cc.polyfrost.oneconfig.config.core.OneColor;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.event.EventTarget;
@@ -26,7 +28,6 @@ import dev.southside.utils.OneConfigFonts;
 import dev.southside.utils.SlotIndexMapper;
 import dev.southside.utils.PacketUtils;
 import dev.southside.utils.BoxMeshRenderer;
-import dev.southside.utils.IGameRendererExt;
 import dev.southside.utils.ScissorHelper;
 import dev.southside.utils.NanoVGHelper;
 import dev.southside.utils.IText;
@@ -55,7 +56,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.network.protocol.game.ServerboundPunchPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import org.joml.Matrix3x2fStack;
@@ -252,7 +253,7 @@ public class Scaffold extends Module {
             this.startHotbarCount = n;
          }
 
-         float clamped = this.startHotbarCount > 0 ? Mth.clamp((float)n / this.startHotbarCount, 0.0F, 1.0F) : 0.0F;
+         float clamped = this.startHotbarCount > 0 ? Clamp.clamp((float)n / this.startHotbarCount, 0.0F, 1.0F) : 0.0F;
          float f = mc2.getWindow().getGuiScaledWidth() / 2.0F;
          float f2 = mc2.getWindow().getGuiScaledHeight() / 2.0F;
          double guiScale = Math.max(1.0D, mc2.getWindow().getGuiScale());
@@ -260,7 +261,7 @@ public class Scaffold extends Module {
          if (this.blockCountStyle.matches("Old")) {
             String text = n + " Blocks";
             int n2 = Math.round(f - mc2.font.width(text) / 2.0F);
-            drawContextEvent.getDrawContext().drawString(mc2.font, text, n2, Math.round(f3), this.computeInt(n), true);
+            drawContextEvent.getDrawContext().text(mc2.font, text, n2, Math.round(f3), this.computeInt(n), true);
             this.lastCount = n;
             this.count = n;
          } else {
@@ -281,7 +282,12 @@ public class Scaffold extends Module {
                String text2 = "Blocks";
                String text3 = String.valueOf(n);
                float f13 = 3.0F * f4;
-               IGameRendererExt.flushGui();
+               // The item icon needs the layout now, before the queued draw below runs.
+               nvg.measure(l -> {
+                  layout[0] = nvg.getTextWidth(l, text2, f11, OneConfigFonts.REGULAR) + f13
+                     + nvg.getTextWidth(l, text3, f10, OneConfigFonts.SEMIBOLD);
+                  layout[1] = snapToPixel(f - snapToPixel(f9 + f8 + f7 + layout[0] + f7, guiScale) / 2.0F, guiScale);
+               });
                nvg.performAction(true, l -> {
                   float textWidth = nvg.getTextWidth(l, text2, f11, OneConfigFonts.REGULAR);
                   float textWidth2 = nvg.getTextWidth(l, text3, f10, OneConfigFonts.SEMIBOLD);
@@ -324,7 +330,7 @@ public class Scaffold extends Module {
                   matrices.pushMatrix();
                   matrices.translate(f25, f26);
                   matrices.scale(f27, f27);
-                  drawContextEvent.getDrawContext().renderItem(itemStack, 0, 0);
+                  drawContextEvent.getDrawContext().item(itemStack, 0, 0);
                   matrices.popMatrix();
                }
             }
@@ -400,9 +406,7 @@ public class Scaffold extends Module {
       }
 
       if (MovementFreezeManager.active) {
-         return RotationManager.computeRotation(
-            this.blockData.getPos(), this.blockData.getFacing(), RotationManager.getServerRotation().yaw, RotationManager.getServerRotation().pitch
-         );
+         return rotation;
       }
 
       double angleDelta = RotationManager.getAngleDelta(rotation.yaw, RotationManager.getServerRotation().yaw);
@@ -436,7 +440,7 @@ public class Scaffold extends Module {
                   if (!flag) {
                      rotation.yaw = RotationManager.getServerRotation().getYaw() + RotationManager.computeFloat((float)angleDelta, (float)(angleDelta / 2.0));
                      rotation.pitch = 75.5F;
-                  } else {
+                  } else if (this.blockData != null) {
                      rotation = RotationManager.computeRotation(
                         this.blockData.getPos(), this.blockData.getFacing(), mc2.player.getYRot(), RotationManager.getServerRotation().pitch
                      );
@@ -530,10 +534,9 @@ public class Scaffold extends Module {
                MovementUtils.valueValue = MovementUtils.value;
             }
 
-            if ((Boolean)this.noSwing.getValue()) {
-               PacketUtils.sendPacket(new ServerboundSwingPacket(this.blockSlot.getHand()));
-            } else {
-               mc2.player.swing(this.blockSlot.getHand());
+            // The server swings by itself after a use, so NoSwing only has to skip the local animation.
+            if (!(Boolean)this.noSwing.getValue()) {
+               Swings.use(mc2.player, this.blockSlot.getHand());
             }
          }
       }
@@ -631,7 +634,7 @@ public class Scaffold extends Module {
                   flag2 = true;
                }
 
-               double dist = vec.distanceTo(posRecord2.getPos().getCenter());
+               double dist = vec.distanceTo(Vec3.atCenterOf(posRecord2.getPos()));
                if (dist >= this.safeDistance.getCurrentValueEx() || posRecord2.getPos().getY() > playerMoveSimulator.getY()) {
                   this.canPlace = true;
                   flag = false;
@@ -763,7 +766,7 @@ public class Scaffold extends Module {
 
    public void onKeyTyped(int n) {
       for (int i = 9; i < 45; i++) {
-         if (mc2.player.getInventory().getItem(i).isStackable() && mc2.screen == null) {
+         if (mc2.player.getInventory().getItem(i).isStackable() && mc2.gui.screen() == null) {
             ItemStack stack = mc2.player.getInventory().getItem(i);
             if (stack.getItem() instanceof BlockItem blockItem && this.isValid(blockItem)) {
                if (36 + n != i) {

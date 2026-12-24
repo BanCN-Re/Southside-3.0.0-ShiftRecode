@@ -10,14 +10,11 @@ public enum Stage {
       return Enum.valueOf(Stage.class, text);
    }
 
-   // $VF: synthetic method
    private static Stage[] getStageArray() {
       return new Stage[]{PRE, POST};
    }
 
-
    public static void setCount(int n) {
       count = n;
    }
-
 }

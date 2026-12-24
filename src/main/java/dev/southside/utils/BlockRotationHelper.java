@@ -1,5 +1,6 @@
 package dev.southside.utils;
 
+import dev.southside.utils.math.Clamp;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -69,10 +70,10 @@ public class BlockRotationHelper {
       Rotation rotation3 = new Rotation(mc.player.getYRot(), mc.player.getXRot());
       float f3 = evaluate(rotation2.getYaw() - rotation3.getYaw());
       float f4 = rotation2.getPitch() - rotation3.getPitch();
-      f3 = Mth.clamp(f3, -f, f);
-      f4 = Mth.clamp(f4, -f2, f2);
+      f3 = Clamp.clamp(f3, -f, f);
+      f4 = Clamp.clamp(f4, -f2, f2);
       float f5 = rotation3.getYaw() + f3;
-      float clamped = Mth.clamp(rotation3.getPitch() + f4, -90.0F, 90.0F);
+      float clamped = Clamp.clamp(rotation3.getPitch() + f4, -90.0F, 90.0F);
       return new Rotation(f5, clamped);
    }
 
@@ -159,7 +160,7 @@ public class BlockRotationHelper {
 
       float f4 = rotation2.getYaw() + f2 * f;
       float f5 = rotation2.getPitch() + f3 * f;
-      f5 = Mth.clamp(f5, -90.0F, 90.0F);
+      f5 = Clamp.clamp(f5, -90.0F, 90.0F);
       return new Rotation(f4, f5);
    }
 

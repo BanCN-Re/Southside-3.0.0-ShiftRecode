@@ -1,5 +1,6 @@
 package dev.southside.module.impl.player;
 
+import dev.southside.utils.player.Swings;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.RightClickEvent;
@@ -119,7 +120,7 @@ public class AutoBucket extends Module {
             InteractionResult actionResult = mc2.gameMode.useItem(mc2.player, InteractionHand.MAIN_HAND);
             InteractionStateFlags.active = true;
             if (actionResult.consumesAction()) {
-               mc2.player.swing(InteractionHand.MAIN_HAND);
+               Swings.use(mc2.player, InteractionHand.MAIN_HAND);
             }
          }
 
@@ -141,7 +142,7 @@ public class AutoBucket extends Module {
          if (!mc2.player.isCreative()
             && !Southside.INSTANCE.getModuleManager().getModule(LongJump.class).isEnabled()
             && !mc2.player.isUsingItem()
-            && mc2.screen == null) {
+            && mc2.gui.screen() == null) {
             List list = this.isValidImpl() ? collectItems() : List.of();
             boolean isValidDirect = this.isValidDirect();
             if (!list.isEmpty() || isValidDirect) {

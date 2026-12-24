@@ -1,5 +1,6 @@
 package dev.southside.module.impl.world;
 
+import dev.southside.utils.player.Swings;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DirectionEvent;
@@ -88,7 +89,7 @@ public class ChestWreck extends Module {
 
    @EventTarget
    public void onDisableRotation(DisableRotationEvent disableRotationEvent) {
-      if (Module.mc.screen != null) {
+      if (Module.mc.gui.screen() != null) {
          this.delayTimer.reset();
       } else if (this.delayTimer.hasElapsed(this.nextDelay) && Module.mc.player != null && Module.mc.level != null && Module.mc.gameMode != null
          )
@@ -120,7 +121,7 @@ public class ChestWreck extends Module {
          BlockHitResult hitResult = new BlockHitResult(Scaffold.computePosition(this.pendingChest, Direction.UP), Direction.UP, this.pendingChest, false);
          InteractionResult actionResult = Module.mc.gameMode.useItemOn(Module.mc.player, this.placementSlot.getHand(), hitResult);
          if (actionResult == InteractionResult.SUCCESS) {
-            Module.mc.player.swing(this.placementSlot.getHand());
+            Swings.use(Module.mc.player, this.placementSlot.getHand());
          }
 
          if (this.placementSlot.getHand() != InteractionHand.OFF_HAND) {

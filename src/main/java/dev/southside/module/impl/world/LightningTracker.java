@@ -1,5 +1,6 @@
 package dev.southside.module.impl.world;
 
+import net.minecraft.world.entity.EntityTypes;
 import cc.polyfrost.oneconfig.utils.Notifications;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DirectionEvent;
@@ -25,7 +26,7 @@ public class LightningTracker extends Module {
 
    @EventTarget
    public void onDirection(DirectionEvent directionEvent) {
-      if ((Boolean)this.useAddEntity.getValue() && directionEvent.getPacket() instanceof ClientboundAddEntityPacket entitySpawnS2CPacket && entitySpawnS2CPacket.getType() == EntityType.LIGHTNING_BOLT) {
+      if ((Boolean)this.useAddEntity.getValue() && directionEvent.getPacket() instanceof ClientboundAddEntityPacket entitySpawnS2CPacket && entitySpawnS2CPacket.getType() == EntityTypes.LIGHTNING_BOLT) {
          this.onMouseClick(entitySpawnS2CPacket.getX(), entitySpawnS2CPacket.getY(), entitySpawnS2CPacket.getZ());
       }
 
@@ -39,7 +40,7 @@ public class LightningTracker extends Module {
    private void onMouseClick(double x, double y, double z) {
       String formatted = String.format("[Lightning Tracker] X=%.1f, Y=%.1f, Z=%.1f", x, y, z);
       this.applyTextCustom(formatted);
-      if (Module.mc.level != null || Module.mc.screen instanceof OneConfigScreen) {
+      if (Module.mc.level != null || Module.mc.gui.screen() instanceof OneConfigScreen) {
          EaseInOutCubicAnimation easeInOutCubicAnimation = new EaseInOutCubicAnimation(10000, 0.0F, 1.0F, false);
          Notifications.INSTANCE.send("LightningTracker", formatted, Notification.iconUtil4, 10000.0F, () -> Notification.computeFloat(easeInOutCubicAnimation));
       }

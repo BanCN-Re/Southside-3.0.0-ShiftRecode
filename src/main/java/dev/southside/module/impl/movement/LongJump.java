@@ -1,5 +1,7 @@
 package dev.southside.module.impl.movement;
 
+import dev.southside.utils.ClientChat;
+import dev.southside.utils.player.MouseState;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.Stage;
@@ -28,7 +30,6 @@ import net.minecraft.network.protocol.game.ClientboundPlayerPositionPacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import org.lwjgl.glfw.GLFW;
 
 public class LongJump extends Module {
    private final Object packetLock = new Object();
@@ -60,7 +61,7 @@ public class LongJump extends Module {
    public void onEnable() {
       this.performActionCustom();
       if (mc2.gui != null) {
-         mc2.gui.getChat().addMessage(Component.empty().append(IText.TEXT).append(Component.literal("Press Mouse4 Start && Mouse5 to release")));
+         ClientChat.print(Component.empty().append(IText.TEXT).append(Component.literal("Press Mouse4 Start && Mouse5 to release")));
       }
    }
 
@@ -83,13 +84,13 @@ public class LongJump extends Module {
       if (directionEvent.getDirection() == TransferOrigin.RECEIVE && mc2.player != null) {
          synchronized (this.packetLock) {
             Packet packet = directionEvent.getPacket();
-            boolean flag = packet instanceof ClientboundSetEntityMotionPacket entityVelocityUpdateS2CPacket && entityVelocityUpdateS2CPacket.getId() == mc2.player.getId();
+            boolean flag = packet instanceof ClientboundSetEntityMotionPacket entityVelocityUpdateS2CPacket && entityVelocityUpdateS2CPacket.id() == mc2.player.getId();
             if (this.intercepting || this.captureReady && flag) {
                directionEvent.setCancelled(true);
                if (!(packet instanceof ClientboundPlayerPositionPacket)) {
                   if (flag) {
                      ClientboundSetEntityMotionPacket entityVelocityUpdateS2CPacket2 = (ClientboundSetEntityMotionPacket)packet;
-                     this.knockbackMagnitudes.add(entityVelocityUpdateS2CPacket2.getMovement().length());
+                     this.knockbackMagnitudes.add(entityVelocityUpdateS2CPacket2.movement().length());
                   }
 
                   this.bufferedPackets.addLast(new LongJump.Entry(packet, flag));
@@ -153,7 +154,7 @@ public class LongJump extends Module {
          }
 
          long handle = mc2.getWindow().handle();
-         boolean flag = GLFW.glfwGetMouseButton(handle, 3) == 1;
+         boolean flag = MouseState.isDown(3);
          if (flag && !this.mouse4WasPressed && !this.usingFireCharge && this.fireChargeStage == LongJump.Mode.IDLE) {
             int n = this.computeInt();
             if (n == -1) {
@@ -167,7 +168,7 @@ public class LongJump extends Module {
          }
 
          this.mouse4WasPressed = flag;
-         boolean flag2 = GLFW.glfwGetMouseButton(handle, 4) == 1;
+         boolean flag2 = MouseState.isDown(4);
          if (flag2 && !this.mouse5WasPressed) {
             this.performActionAlt();
          }
@@ -318,12 +319,8 @@ public class LongJump extends Module {
       AIMING,
       USING;
 
-
-      // $VF: synthetic method
       private static LongJump.Mode[] createValues() {
          return new LongJump.Mode[]{IDLE, AIMING, USING};
       }
-
-
    }
 }

@@ -1,6 +1,6 @@
 package dev.southside.render;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import dev.southside.render.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import dev.southside.patch.McAccess;
 import java.nio.ByteBuffer;
@@ -133,6 +133,7 @@ public final class GlStateSnapshot {
    public void restore() {
       GL30C.glBindFramebuffer(GL30C.GL_DRAW_FRAMEBUFFER, this.drawFramebuffer);
       GL30C.glBindFramebuffer(GL30C.GL_READ_FRAMEBUFFER, this.readFramebuffer);
+      syncMcFramebufferState(this.drawFramebuffer, this.readFramebuffer);
       GL20C.glUseProgram(this.currentProgram[0]);
       GL13C.glActiveTexture(GL13C.GL_TEXTURE0);
       GL11C.glBindTexture(GL11C.GL_TEXTURE_2D, this.textureBinding[0]);
@@ -189,18 +190,33 @@ public final class GlStateSnapshot {
       syncMcTextureState(this.activeTexture[0], this.textureBinding[0]);
    }
 
+   /** The game skips a bind it believes is current, so its cache has to follow the raw binds above. */
+   private static void syncMcFramebufferState(int drawBinding, int readBinding) {
+      if (!RenderSystem.isOnRenderThread()) {
+         return;
+      }
+
+      Class<?> owner = com.mojang.renderpearl.backend.opengl.GlStateManager.class;
+      Object state = GlStateManager.game();
+      McAccess.setInt(owner, state, "writeFbo", drawBinding);
+      McAccess.setInt(owner, state, "readFbo", readBinding);
+   }
+
    private static void syncMcTextureState(int activeTexEnum, int tex0Binding) {
       if (!RenderSystem.isOnRenderThread()) {
          return;
       }
       try {
-         Object[] textures = McAccess.getStaticObject(GlStateManager.class, "TEXTURES");
+         // The game's state cache must match what was just restored with raw GL calls.
+         Class<?> owner = com.mojang.renderpearl.backend.opengl.GlStateManager.class;
+         Object state = GlStateManager.game();
+         Object[] textures = McAccess.getObject(owner, state, "TEXTURES");
          if (textures != null && textures.length > 0 && textures[0] != null) {
             McAccess.setInt(textures[0], "binding", tex0Binding);
          }
          int unit = activeTexEnum - GL13C.GL_TEXTURE0;
          if (unit >= 0 && (textures == null || unit < textures.length)) {
-            McAccess.setStaticInt(GlStateManager.class, "activeTexture", unit);
+            McAccess.setInt(owner, state, "activeTexture", unit);
          }
       } catch (Throwable ignored) {
       }

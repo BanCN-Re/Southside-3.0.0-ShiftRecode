@@ -2,7 +2,7 @@ package dev.southside.render;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+import net.minecraft.client.renderer.texture.TextureHandle;
 import net.minecraft.resources.Identifier;
 import org.lwjgl.nanovg.NVGPaint;
 import org.lwjgl.nanovg.NanoVG;
@@ -16,7 +16,7 @@ public final class PlayerAvatarRenderer {
    public void drawImage(long l, AbstractClientPlayer player, float f, float f2, float f3, float f4) {
       Identifier id = player.getSkin().body().texturePath();
       if (id != null) {
-         AbstractTexture texture = Minecraft.getInstance().getTextureManager().getTexture(id);
+         TextureHandle texture = Minecraft.getInstance().getTextureManager().getTexture(id);
          if (texture != null) {
             int glId = GlHelper.getGlId(texture);
             int n = Math.max(1, Math.round(f3));

@@ -1,5 +1,6 @@
 package dev.southside.module.impl.combat;
 
+import dev.southside.utils.player.Swings;
 import cc.polyfrost.oneconfig.config.core.OneColor;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
@@ -86,7 +87,7 @@ public class KillAura extends Module {
    private int targetIndex;
 
    public KillAura() {
-      super(Category.Combat, "KillAura", "Automatically attacks entities", 82);
+      super(Category.Combat, "KillAura", "Automatically attacks entities", com.mojang.blaze3d.platform.InputConstants.KEY_R);
       INSTANCE = this;
    }
 
@@ -227,7 +228,7 @@ public class KillAura extends Module {
    private void updateEntity(Entity entity) {
       if (AttackTracker.INSTANCE.getHeight() < 20) {
          Module.mc.gameMode.attack(Module.mc.player, entity);
-         Module.mc.player.swing(InteractionHand.MAIN_HAND);
+         Swings.attack(Module.mc.player, InteractionHand.MAIN_HAND);
          AttackTracker.INSTANCE.performAction();
       }
 
@@ -371,7 +372,7 @@ public class KillAura extends Module {
       }
 
       Rotation activeRotation = RotationManager.getActiveRotation();
-      return BlockLookUtils.isHovered(activeRotation.yaw, activeRotation.pitch, this.range.getCurrentValue(), entity.getBoundingBox()) && Module.mc.screen == null;
+      return BlockLookUtils.isHovered(activeRotation.yaw, activeRotation.pitch, this.range.getCurrentValue(), entity.getBoundingBox()) && Module.mc.gui.screen() == null;
    }
 
    @EventTarget

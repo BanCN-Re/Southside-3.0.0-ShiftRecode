@@ -1,5 +1,6 @@
 package dev.southside.utils;
 
+import dev.southside.utils.math.Clamp;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -125,9 +126,9 @@ public class BoxRaytraceUtils {
    }
 
    public static Vec3 computePosition(Vec3 vec, AABB box) {
-      double clamped = Mth.clamp(vec.x, box.minX, box.maxX);
-      double clamped2 = Mth.clamp(vec.y, box.minY, box.maxY);
-      double clamped3 = Mth.clamp(vec.z, box.minZ, box.maxZ);
+      double clamped = Clamp.clamp(vec.x, box.minX, box.maxX);
+      double clamped2 = Clamp.clamp(vec.y, box.minY, box.maxY);
+      double clamped3 = Clamp.clamp(vec.z, box.minZ, box.maxZ);
       return new Vec3(clamped, clamped2, clamped3);
    }
 

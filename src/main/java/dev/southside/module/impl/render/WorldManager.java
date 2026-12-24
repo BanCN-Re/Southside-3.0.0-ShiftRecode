@@ -27,7 +27,6 @@ public class WorldManager extends Module {
    private ClientLevel weatherWorld;
    private float serverRainGradient;
    private float serverThunderGradient;
-   private boolean serverRaining;
    private boolean weatherOverridden;
    private static final long DEFAULT_LONG_VALUE = -5191111857238179816L;
    private static final long m = 1000L;
@@ -100,9 +99,9 @@ public class WorldManager extends Module {
                   }
 
                   if (gameStateChangeS2CPacket.getEvent() == ClientboundGameEventPacket.START_RAINING) {
-                     this.serverRaining = true;
+                     this.serverRainGradient = 0.0F;
                   } else if (gameStateChangeS2CPacket.getEvent() == ClientboundGameEventPacket.STOP_RAINING) {
-                     this.serverRaining = false;
+                     this.serverRainGradient = 1.0F;
                   } else if (gameStateChangeS2CPacket.getEvent() == ClientboundGameEventPacket.RAIN_LEVEL_CHANGE) {
                      this.serverRainGradient = gameStateChangeS2CPacket.getParam();
                   } else if (gameStateChangeS2CPacket.getEvent() == ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE) {
@@ -164,7 +163,6 @@ public class WorldManager extends Module {
       activeValue = this.weatherMode.matches("Snow");
       activeData = this.weatherMode.matches("Rain") || this.weatherMode.matches("Thunder");
       boolean flag = !this.weatherMode.matches("Clear");
-      world.getLevelData().setRaining(flag);
       world.setRainLevel(flag ? 1.0F : 0.0F);
       world.setThunderLevel(this.weatherMode.matches("Thunder") ? 1.0F : 0.0F);
    }
@@ -177,7 +175,6 @@ public class WorldManager extends Module {
       if (world != null) {
          this.serverRainGradient = world.getRainLevel(1.0F);
          this.serverThunderGradient = world.getThunderLevel(1.0F);
-         this.serverRaining = world.getLevelData().isRaining();
       }
    }
 
@@ -192,7 +189,6 @@ public class WorldManager extends Module {
    }
 
    private void performActionAlt(ClientLevel world) {
-      world.getLevelData().setRaining(this.serverRaining);
       world.setRainLevel(this.serverRainGradient);
       world.setThunderLevel(this.serverThunderGradient);
    }

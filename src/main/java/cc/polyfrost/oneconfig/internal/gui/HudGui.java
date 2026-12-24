@@ -1,5 +1,6 @@
 package cc.polyfrost.oneconfig.internal.gui;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import cc.polyfrost.oneconfig.hud.Hud;
 import cc.polyfrost.oneconfig.libs.universal.UKeyboard;
 import dev.southside.gui.CustomScreen;
@@ -8,11 +9,11 @@ import dev.southside.utils.AssetHelper;
 import dev.southside.utils.ConfigCore;
 import dev.southside.utils.GuiUtils;
 import dev.southside.utils.HudCore;
+import dev.southside.render.GuiLayers;
 import dev.southside.utils.HudDragOffset;
 import dev.southside.utils.HudPosition;
 import dev.southside.utils.HudSnapLine;
 import dev.southside.utils.HudValue;
-import dev.southside.utils.IGameRendererExt;
 import dev.southside.utils.IPauseControlScreen;
 import dev.southside.utils.MathClampUtils;
 import dev.southside.utils.NanoVGHelper;
@@ -25,7 +26,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicBoolean;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import org.jetbrains.annotations.NotNull;
 
 public class HudGui extends CustomScreen implements IPauseControlScreen {
@@ -45,7 +46,12 @@ public class HudGui extends CustomScreen implements IPauseControlScreen {
    }
 
    @Override
-   public void renderAll(@NotNull UIMatrixStack matrices, GuiGraphics context, int n, int n2, float f) {
+   public void renderAll(@NotNull UIMatrixStack matrices, GuiGraphicsExtractor context, int n, int n2, float f) {
+      // The previewed HUDs keep their vanilla items on top of what they paint, as they do in game.
+      GuiLayers.underlay(() -> this.drawEditor(matrices, context, n, n2, f));
+   }
+
+   private void drawEditor(UIMatrixStack matrices, GuiGraphicsExtractor context, int n, int n2, float f) {
       NanoVGHelper nvg = NanoVGHelper.INSTANCE;
       int n3 = Math.max(1, Math.round(Math.min(WindowMetrics.getFramebufferWidth() / 1920.0F, WindowMetrics.getFramebufferHeight() / 1080.0F)));
       if (this.isDragging) {
@@ -68,7 +74,6 @@ public class HudGui extends CustomScreen implements IPauseControlScreen {
          if (hud2.isValidEx()) {
             HudPosition hudPosition2 = hud2.position.getValue();
             hud2.drawAll(context, matrices, true);
-            IGameRendererExt.flushGui();
             if (this.editingHuds.containsKey(hud2)) {
                nvg.performAction(
                   l3 -> nvg.drawTextEx(
@@ -224,13 +229,13 @@ public class HudGui extends CustomScreen implements IPauseControlScreen {
    public void performAction(int n, int n2, int n3) {
       if (!this.isDragging) {
          this.editingHuds.forEach((hud, hudDragOffset) -> hudDragOffset.performAction(-hud.position.getValue().getProgress(), -hud.position.getValue().getProgressEx()));
-         if (n == 265) {
+         if (n == InputConstants.KEY_UP) {
             this.performAction(0.0F, -1.0F, false);
-         } else if (n == 264) {
+         } else if (n == InputConstants.KEY_DOWN) {
             this.performAction(0.0F, 1.0F, false);
-         } else if (n == 263) {
+         } else if (n == InputConstants.KEY_LEFT) {
             this.performAction(-1.0F, 0.0F, false);
-         } else if (n == 262) {
+         } else if (n == InputConstants.KEY_RIGHT) {
             this.performAction(1.0F, 0.0F, false);
          }
 
@@ -436,7 +441,7 @@ public class HudGui extends CustomScreen implements IPauseControlScreen {
          this.superSecretString = "";
          AtomicBoolean atomicBoolean = new AtomicBoolean();
          AssetHelper assetHelper = AssetHelper.INSTANCE;
-         NanoVGHelper.INSTANCE.performAction(l -> atomicBoolean.set(assetHelper.isValid(l, text, HudGui.class)));
+         NanoVGHelper.INSTANCE.measure(l -> atomicBoolean.set(assetHelper.isValid(l, text, HudGui.class)));
          if (atomicBoolean.get()) {
             NanoVGImage nanoVGImage = assetHelper.get(text);
             int width = nanoVGImage.getWidth();
@@ -459,7 +464,7 @@ public class HudGui extends CustomScreen implements IPauseControlScreen {
       }
 
       @Override
-      public void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
+      public void draw(GuiGraphicsExtractor context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
          NanoVGHelper.INSTANCE.performAction(true, l -> NanoVGHelper.INSTANCE.draw(l, this.url, f, f2, this.width * f3, this.height * f3));
       }
 

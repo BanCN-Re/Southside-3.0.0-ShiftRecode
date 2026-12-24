@@ -439,12 +439,8 @@ public final class MusicAudioPlayer {
       PAUSED,
       ERROR;
 
-
-      // $VF: synthetic method
       private static MusicAudioPlayer.Mode[] createValues() {
          return new MusicAudioPlayer.Mode[]{IDLE, LOADING, PLAYING, PAUSED, ERROR};
       }
-
-
    }
 }

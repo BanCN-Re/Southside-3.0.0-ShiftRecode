@@ -13,7 +13,7 @@ import dev.southside.render.ProjectionUtils;
 import dev.southside.utils.NumberValue;
 import java.util.HashSet;
 import java.util.Set;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.PrimedTnt;
@@ -84,7 +84,7 @@ public class TNTips extends Module {
    @EventTarget
    public void onDrawContext(DrawContextEvent drawContextEvent) {
       if (mc2.level != null && mc2.player != null) {
-         GuiGraphics drawContext = drawContextEvent.getDrawContext();
+         GuiGraphicsExtractor drawContext = drawContextEvent.getDrawContext();
          if ((Boolean)this.tntWarning.getValue() && this.warningTicks > 0) {
             this.render(drawContext);
          }
@@ -99,7 +99,7 @@ public class TNTips extends Module {
       }
    }
 
-   private void render(GuiGraphics context, float f, PrimedTnt tntEntity) {
+   private void render(GuiGraphicsExtractor context, float f, PrimedTnt tntEntity) {
       Vec3 vec = tntEntity.getPosition(f).add(0.0, tntEntity.getBbHeight() + 0.5, 0.0);
       Vec2 vec2f = ProjectionUtils.getVec2f(vec.x, vec.y, vec.z, 0.0, 0.0);
       if (vec2f != null) {
@@ -116,14 +116,14 @@ public class TNTips extends Module {
             int width = mc2.font.width(formatted);
             int n2 = -width / 2;
             context.fill(n2 - 3, -11, n2 + width + 3, 2, Integer.MIN_VALUE);
-            context.drawString(mc2.font, formatted, n2, -9, n, true);
+            context.text(mc2.font, formatted, n2, -9, n, true);
          } finally {
             matrices.popMatrix();
          }
       }
    }
 
-   private void render(GuiGraphics context) {
+   private void render(GuiGraphicsExtractor context) {
       String text = "TNT is coming!!!";
       int n = (int)(Math.min(1.0F, this.warningTicks / 10.0F) * 255.0F);
       Matrix3x2fStack matrices = context.pose();
@@ -134,8 +134,8 @@ public class TNTips extends Module {
          matrices.scale(4.0F, 4.0F);
          int n2 = -mc2.font.width(text) / 2;
          byte b = -4;
-         context.drawString(mc2.font, text, n2 + 1, b + 1, n << 24 | 4134165, false);
-         context.drawString(mc2.font, text, n2, b, n << 24 | 16733525, false);
+         context.text(mc2.font, text, n2 + 1, b + 1, n << 24 | 4134165, false);
+         context.text(mc2.font, text, n2, b, n << 24 | 16733525, false);
       } finally {
          matrices.popMatrix();
       }

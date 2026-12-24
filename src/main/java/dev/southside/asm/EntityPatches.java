@@ -19,7 +19,6 @@ public final class EntityPatches implements Opcodes {
    }
 
    public static void register(PatchEngine engine) {
-      // 1. LocalPlayer
       engine.register("net/minecraft/client/player/LocalPlayer", cn -> {
          boolean mod = false;
          MethodNode sp = AsmUtils.findMethod(cn, "sendPosition", "()V");
@@ -82,7 +81,6 @@ public final class EntityPatches implements Opcodes {
          return mod;
       });
 
-      // 2. RemotePlayer
       engine.register("net/minecraft/client/player/RemotePlayer", cn -> {
          boolean mod = false;
          MethodNode init = AsmUtils.findMethod(cn, "<init>", "(Lnet/minecraft/client/multiplayer/ClientLevel;Lcom/mojang/authlib/GameProfile;)V");
@@ -97,6 +95,7 @@ public final class EntityPatches implements Opcodes {
          }
          MethodNode ai = AsmUtils.findMethod(cn, "aiStep", "()V");
          if (ai != null) {
+            AsmUtils.requireField(ai, GETFIELD, "lerpHeadSteps");
             for (AbstractInsnNode insn : ai.instructions) {
                if (insn.getOpcode() == GETFIELD && insn instanceof FieldInsnNode fin && fin.name.equals("lerpHeadSteps")) {
                   InsnList il = new InsnList();
@@ -111,16 +110,15 @@ public final class EntityPatches implements Opcodes {
          return mod;
       });
 
-      // 3. Entity
       engine.register("net/minecraft/world/entity/Entity", cn -> {
          boolean mod = false;
-         MethodNode mi = AsmUtils.findMethod(cn, "moveOrInterpolateTo", "(Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;)V");
+         MethodNode mi = AsmUtils.findMethod(cn, "moveOrInterpolateTo", "(Lnet/minecraft/world/entity/PositionPath;FFZ)V");
          if (mi != null) {
             AsmUtils.injectBeforeReturns(mi, () -> {
                InsnList il = new InsnList();
                il.add(new VarInsnNode(ALOAD, 0));
                il.add(new VarInsnNode(ALOAD, 1));
-               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onEntityMoveOrInterpolateTo", "(Lnet/minecraft/world/entity/Entity;Ljava/util/Optional;)V", false));
+               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onEntityMoveOrInterpolateTo", "(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/PositionPath;)V", false));
                return il;
             });
             mod = true;
@@ -203,8 +201,8 @@ public final class EntityPatches implements Opcodes {
                pre.add(new VarInsnNode(FLOAD, sSlot));
                pre.add(new VarInsnNode(FLOAD, ySlot));
                mr.instructions.insertBefore(min, pre);
-               mr.instructions.set(min, new MethodInsnNode(INVOKESTATIC, HOOKS, "redirectGetInputVector",
-                  "(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;FF)Lnet/minecraft/world/phys/Vec3;", false));
+               AsmUtils.retarget(min, HOOKS, "redirectGetInputVector",
+                  "(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/phys/Vec3;FF)Lnet/minecraft/world/phys/Vec3;");
             }
             AsmUtils.injectBeforeReturns(mr, () -> {
                InsnList il = new InsnList();
@@ -219,18 +217,17 @@ public final class EntityPatches implements Opcodes {
                InsnList pre = new InsnList();
                pre.add(new VarInsnNode(ALOAD, 1));
                push.instructions.insertBefore(min, pre);
-               push.instructions.set(min, new MethodInsnNode(INVOKESTATIC, HOOKS, "wrapEntityPush",
-                  "(Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/world/entity/Entity;)V", false));
+               AsmUtils.retarget(min, HOOKS, "wrapEntityPush",
+                  "(Lnet/minecraft/world/entity/Entity;DDDLnet/minecraft/world/entity/Entity;)V");
             }
             mod = true;
          }
          return mod;
       });
 
-      // 4. LivingEntity
       engine.register("net/minecraft/world/entity/LivingEntity", cn -> {
          boolean mod = false;
-         MethodNode swing = AsmUtils.findMethod(cn, "getCurrentSwingDuration", "()I");
+         MethodNode swing = AsmUtils.findMethod(cn, "getModifiedSwingDuration", "(Lnet/minecraft/world/item/component/SwingAnimation;)I");
          if (swing != null) {
             AsmUtils.injectBeforeReturns(swing, () -> {
                InsnList il = new InsnList();
@@ -307,7 +304,6 @@ public final class EntityPatches implements Opcodes {
          return mod;
       });
 
-      // 5. Player
       engine.register("net/minecraft/world/entity/player/Player", cn -> {
          boolean mod = false;
          MethodNode delay = AsmUtils.findMethod(cn, "getCurrentItemAttackStrengthDelay", "()F");
@@ -345,7 +341,7 @@ public final class EntityPatches implements Opcodes {
             AsmUtils.injectHead(tick, head);
             mod = true;
          }
-         MethodNode kb = AsmUtils.findMethod(cn, "causeExtraKnockback", "(Lnet/minecraft/world/entity/Entity;FLnet/minecraft/world/phys/Vec3;)V");
+         MethodNode kb = AsmUtils.findMethod(cn, "causeExtraKnockback", "(Lnet/minecraft/world/entity/Entity;FLnet/minecraft/world/phys/Vec3;Lnet/minecraft/world/damagesource/DamageSource;FZ)V");
          if (kb != null) {
             AsmUtils.injectAfterInvoke(kb, "net/minecraft/world/entity/player/Player", "getYRot", "()F", -1, () -> {
                InsnList il = new InsnList();
@@ -363,7 +359,6 @@ public final class EntityPatches implements Opcodes {
          return mod;
       });
 
-      // 6. AbstractClientPlayer
       engine.register("net/minecraft/client/player/AbstractClientPlayer", cn -> {
          MethodNode fov = AsmUtils.findMethod(cn, "getFieldOfViewModifier", "(ZF)F");
          if (fov == null) return false;
@@ -375,7 +370,6 @@ public final class EntityPatches implements Opcodes {
          return true;
       });
 
-      // 7. PlayerInfo
       engine.register("net/minecraft/client/multiplayer/PlayerInfo", cn -> {
          boolean mod = false;
          MethodNode gs = AsmUtils.findMethod(cn, "getSkin", "()Lnet/minecraft/world/entity/player/PlayerSkin;");
@@ -406,7 +400,6 @@ public final class EntityPatches implements Opcodes {
          return mod;
       });
 
-      // 8. WebBlock
       engine.register("net/minecraft/world/level/block/WebBlock", cn -> {
          MethodNode ei = AsmUtils.findMethod(cn, "entityInside",
             "(Lnet/minecraft/world/level/block/state/BlockState;Lnet/minecraft/world/level/Level;Lnet/minecraft/core/BlockPos;Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/entity/InsideBlockEffectApplier;Z)V");
@@ -426,7 +419,6 @@ public final class EntityPatches implements Opcodes {
          return true;
       });
 
-      // 9. Item
       engine.register("net/minecraft/world/item/Item", cn -> {
          MethodNode hit = AsmUtils.findMethod(cn, "getPlayerPOVHitResult",
             "(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/level/ClipContext$Fluid;)Lnet/minecraft/world/phys/BlockHitResult;");
@@ -446,7 +438,6 @@ public final class EntityPatches implements Opcodes {
          return true;
       });
 
-      // 10. ChestBlockEntity
       engine.register("net/minecraft/world/level/block/entity/ChestBlockEntity", cn -> {
          MethodNode so = AsmUtils.findMethod(cn, "startOpen", "(Lnet/minecraft/world/entity/ContainerUser;)V");
          if (so == null) return false;

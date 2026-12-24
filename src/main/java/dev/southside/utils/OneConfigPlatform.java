@@ -52,15 +52,12 @@ public interface OneConfigPlatform {
 
       private static int[] values;
 
-      // $VF: synthetic method
       private static OneConfigPlatform.Mode[] createValues() {
          return new OneConfigPlatform.Mode[]{FORGE, FABRIC};
       }
 
-
       public static void setValues(int[] values2) {
          values = values2;
       }
-
    }
 }

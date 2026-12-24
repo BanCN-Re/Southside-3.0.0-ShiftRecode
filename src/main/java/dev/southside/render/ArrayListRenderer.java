@@ -39,7 +39,7 @@ public class ArrayListRenderer implements IMinecraft {
    public float getProgressEx() {
       NanoVGHelper nvg = NanoVGHelper.INSTANCE;
       float[] floats = new float[1];
-      nvg.performAction(true, l -> floats[0] = nvg.getTextHeight(l, 20.0F, oneConfigFont));
+      nvg.measure(l -> floats[0] = nvg.getTextHeight(l, 20.0F, oneConfigFont));
       return ((float)this.entries.stream().filter(inner -> inner.module.isEnabled()).count() * (floats[0] + 5.0F) + 10.0F)
          / (float)mc.getWindow().getGuiScale();
    }
@@ -48,7 +48,7 @@ public class ArrayListRenderer implements IMinecraft {
       oneConfigFont = font;
       NanoVGHelper nvg = NanoVGHelper.INSTANCE;
       float[] floats = new float[1];
-      nvg.performAction(true, l -> {
+      nvg.measure(l -> {
          for (ArrayListRenderer.Inner inner : this.entries) {
             inner.textWidth = nvg.getTextWidth(l, inner.module.getName(), 20.0F, font);
          }
@@ -78,7 +78,7 @@ public class ArrayListRenderer implements IMinecraft {
       NanoVGHelper nvg = NanoVGHelper.INSTANCE;
       AssetHelper assetHelper = AssetHelper.INSTANCE;
       AtomicBoolean atomicBoolean = new AtomicBoolean();
-      nvg.performAction(l -> atomicBoolean.set(assetHelper.isValid(l, "/assets/southside/textures/gui/hud/arraylist/shadow.png", ArrayListRenderer.class)));
+      nvg.measure(l -> atomicBoolean.set(assetHelper.isValid(l, "/assets/southside/textures/gui/hud/arraylist/shadow.png", ArrayListRenderer.class)));
       if (atomicBoolean.get()) {
          NanoVGImage nanoVGImage = assetHelper.get("/assets/southside/textures/gui/hud/arraylist/shadow.png");
          drawImage(vg, nanoVGImage, x, y, 0.0F, 0.0F, width, height, nanoVGImage.getWidth(), nanoVGImage.getHeight(), f);

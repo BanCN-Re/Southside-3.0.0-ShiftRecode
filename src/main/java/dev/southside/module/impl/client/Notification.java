@@ -36,7 +36,7 @@ public class Notification extends Module {
 
    public static void applyText(String text, String text2, Notification.Mode mode) {
       mc2.execute(() -> {
-         if (mc2.level != null || mc2.screen instanceof OneConfigScreen) {
+         if (mc2.level != null || mc2.gui.screen() instanceof OneConfigScreen) {
             float f = INSTANCE == null ? 1000.0F : ((Number)INSTANCE.keepTime.getValue()).floatValue() * 1000.0F;
             EaseInOutCubicAnimation easeInOutCubicAnimation = new EaseInOutCubicAnimation((int)f, 0.0F, 1.0F, false);
 
@@ -59,12 +59,8 @@ public class Notification extends Module {
       ENABLED,
       DISABLED;
 
-
-      // $VF: synthetic method
       private static Notification.Mode[] createValues() {
          return new Notification.Mode[]{INFO, WARN, ERROR, ENABLED, DISABLED};
       }
-
-
    }
 }

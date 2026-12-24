@@ -7,7 +7,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
@@ -26,7 +26,7 @@ public class ItemScoreUtils {
    }
 
    public static void clickSlot(int n, int n2) {
-      IMinecraft.mc.gameMode.handleInventoryMouseClick(IMinecraft.mc.player.containerMenu.containerId, n, n2, ClickType.SWAP, IMinecraft.mc.player);
+      IMinecraft.mc.gameMode.handleContainerInput(IMinecraft.mc.player.containerMenu.containerId, n, n2, ContainerInput.SWAP, IMinecraft.mc.player);
    }
 
    public static boolean isValidItem(ItemStack stack) {
@@ -149,7 +149,7 @@ public class ItemScoreUtils {
    }
 
    public static ItemScoreUtils.Inner getInner() {
-      INNER.slotActionType = ClickType.PICKUP;
+      INNER.slotActionType = ContainerInput.PICKUP;
       return INNER;
    }
 
@@ -168,7 +168,7 @@ public class ItemScoreUtils {
    }
 
    public static class Inner {
-      public ClickType slotActionType;
+      public ContainerInput slotActionType;
       public boolean clickBothSlots;
       public int primarySlot = -1;
       public int secondarySlot = -1;
@@ -205,12 +205,12 @@ public class ItemScoreUtils {
       public void clickSlot(int n) {
          IMinecraft.mc
             .gameMode
-            .handleInventoryMouseClick(IMinecraft.mc.player.containerMenu.containerId, n, this.button, this.slotActionType, IMinecraft.mc.player);
+            .handleContainerInput(IMinecraft.mc.player.containerMenu.containerId, n, this.button, this.slotActionType, IMinecraft.mc.player);
       }
 
       public void performAction() {
          boolean isEmpty = IMinecraft.mc.player.containerMenu.getCarried().isEmpty();
-         if (this.slotActionType == ClickType.SWAP) {
+         if (this.slotActionType == ContainerInput.SWAP) {
             this.button = this.primarySlot;
             this.primarySlot = this.secondarySlot;
          }
@@ -222,7 +222,7 @@ public class ItemScoreUtils {
             }
          }
 
-         ClickType slotActionType2 = this.slotActionType;
+         ContainerInput slotActionType2 = this.slotActionType;
          boolean clickBothSlots2 = this.clickBothSlots;
          int primarySlot2 = this.primarySlot;
          int secondarySlot2 = this.secondarySlot;
@@ -233,7 +233,7 @@ public class ItemScoreUtils {
          this.button = 0;
          if (!this.clickInProgress
             && isEmpty
-            && slotActionType2 == ClickType.PICKUP
+            && slotActionType2 == ContainerInput.PICKUP
             && clickBothSlots2
             && primarySlot2 != -1
             && secondarySlot2 != -1

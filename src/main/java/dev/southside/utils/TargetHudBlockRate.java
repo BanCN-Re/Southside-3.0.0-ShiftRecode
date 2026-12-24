@@ -1,7 +1,7 @@
 package dev.southside.utils;
 
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.PlayerFaceRenderer;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.PlayerFaceExtractor;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.world.item.ItemStack;
@@ -33,7 +33,7 @@ public class TargetHudBlockRate {
       return Math.min(100, Math.round(Long.bitCount(this.blockHistory) / 20.0F * 100.0F));
    }
 
-   public void render(GuiGraphics context, float f, float f2, float f3) {
+   public void render(GuiGraphicsExtractor context, float f, float f2, float f3) {
       float f4 = this.offsetAnimation.getValue();
       if (!(f4 < -(50.0F * f))) {
          float f5 = f3 + f4;
@@ -41,7 +41,7 @@ public class TargetHudBlockRate {
          matrices.pushMatrix();
          matrices.translate(f2 + 5.0F * f, f5 + 2.0F * f);
          int n = Math.max(1, Math.round(24.0F * f));
-         PlayerFaceRenderer.draw(context, this.player.getSkin(), 0, 0, n);
+         PlayerFaceExtractor.extractRenderState(context, this.player.getSkin(), 0, 0, n);
          matrices.popMatrix();
       }
    }

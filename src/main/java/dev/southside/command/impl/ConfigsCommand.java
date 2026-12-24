@@ -9,14 +9,14 @@ import dev.southside.command.args.ConfigsArgumentType;
 import dev.southside.nel.open_nel.GameCharacter;
 import dev.southside.utils.ConfigCore;
 import net.minecraft.ChatFormatting;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 public class ConfigsCommand extends Command {
    public ConfigsCommand() {
       super("config", "Config command", "cfg");
    }
 
-   private int computeInt(CommandContext<SharedSuggestionProvider> ctx) {
+   private int computeInt(CommandContext<SuggestionContext> ctx) {
       Southside.INSTANCE.getConfigManager().performAction();
       String argument = (String)ctx.getArgument("name", String.class);
 
@@ -30,7 +30,7 @@ public class ConfigsCommand extends Command {
       return 1;
    }
 
-   private int computeIntEx(CommandContext<SharedSuggestionProvider> ctx) {
+   private int computeIntEx(CommandContext<SuggestionContext> ctx) {
       String argument = (String)ctx.getArgument("name", String.class);
 
       try {
@@ -43,7 +43,7 @@ public class ConfigsCommand extends Command {
       return 1;
    }
 
-   private int build(CommandContext<SharedSuggestionProvider> ctx) {
+   private int build(CommandContext<SuggestionContext> ctx) {
       Southside.INSTANCE.getConfigManager().performAction();
       String argument = (String)ctx.getArgument("name", String.class);
 
@@ -59,14 +59,14 @@ public class ConfigsCommand extends Command {
    }
 
    @Override
-   public void build(LiteralArgumentBuilder<SharedSuggestionProvider> literalArgumentBuilder) {
+   public void build(LiteralArgumentBuilder<SuggestionContext> literalArgumentBuilder) {
       literalArgumentBuilder.then(Command.literal("list").executes(this::computeIntAlt));
       literalArgumentBuilder.then(Command.literal("load").then(Command.getRequiredArgumentBuilder("name", ConfigsArgumentType.getINSTANCE()).executes(this::build)));
       literalArgumentBuilder.then(Command.literal("remove").then(Command.getRequiredArgumentBuilder("name", ConfigsArgumentType.getINSTANCE()).executes(this::computeInt)));
       literalArgumentBuilder.then(Command.literal("save").then(Command.getRequiredArgumentBuilder("name", StringArgumentType.string()).executes(this::computeIntEx)));
    }
 
-   private int computeIntAlt(CommandContext<SharedSuggestionProvider> ctx) {
+   private int computeIntAlt(CommandContext<SuggestionContext> ctx) {
       Southside.INSTANCE.getConfigManager().performAction();
       this.applyTextImpl("------Configs------");
 

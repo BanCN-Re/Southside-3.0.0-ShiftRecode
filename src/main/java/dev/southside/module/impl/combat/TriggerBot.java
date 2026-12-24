@@ -1,5 +1,6 @@
 package dev.southside.module.impl.combat;
 
+import dev.southside.utils.math.Clamp;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.StateEvent;
 import dev.southside.module.Category;
@@ -73,9 +74,9 @@ public class TriggerBot extends Module {
 
       Vec3 eyePos = Module.mc.player.getEyePosition();
       AABB box = living.getBoundingBox().inflate(living.getPickRadius());
-      double clamped = Mth.clamp(eyePos.x, box.minX, box.maxX);
-      double clamped2 = Mth.clamp(eyePos.y, box.minY, box.maxY);
-      double clamped3 = Mth.clamp(eyePos.z, box.minZ, box.maxZ);
+      double clamped = Clamp.clamp(eyePos.x, box.minX, box.maxX);
+      double clamped2 = Clamp.clamp(eyePos.y, box.minY, box.maxY);
+      double clamped3 = Clamp.clamp(eyePos.z, box.minZ, box.maxZ);
       return eyePos.distanceTo(new Vec3(clamped, clamped2, clamped3));
    }
 

@@ -4,13 +4,13 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.southside.command.Command;
 import dev.southside.utils.FakePlayerEntity;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 public class FakePlayerCommand extends Command {
    private FakePlayerEntity fakePlayer;
 
    @Override
-   public void build(LiteralArgumentBuilder<SharedSuggestionProvider> literalArgumentBuilder) {
+   public void build(LiteralArgumentBuilder<SuggestionContext> literalArgumentBuilder) {
       literalArgumentBuilder.executes(this::build);
    }
 
@@ -18,7 +18,7 @@ public class FakePlayerCommand extends Command {
       super("fakeplayer", "Spawn or remove a stationary fake player.");
    }
 
-   private int build(CommandContext<SharedSuggestionProvider> ctx) {
+   private int build(CommandContext<SuggestionContext> ctx) {
       if (this.fakePlayer != null) {
          if (mc.level != null) {
             this.fakePlayer.performAction();

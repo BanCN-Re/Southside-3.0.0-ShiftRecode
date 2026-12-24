@@ -38,6 +38,15 @@ public class BlurHandlerImpl implements IBlurHandler {
    public long lastFrameNanos = Long.MIN_VALUE;
    public long nextLogMillis;
 
+   // The renderer rebuilds its post effect list every frame, so the blur is requested rather than loaded once.
+   private static boolean requested;
+
+   public static void requestPostEffect(List<Identifier> effects) {
+      if (requested) {
+         effects.add(SOUTHSIDE_BLUR_ID);
+      }
+   }
+
    public float computeFloat(long l) {
       if (this.lastFrameNanos == Long.MIN_VALUE) {
          this.lastFrameNanos = l;
@@ -68,7 +77,7 @@ public class BlurHandlerImpl implements IBlurHandler {
    public void applyText(String text) {
       if (this.isValid()) {
          try {
-            McAccess.invoke0(GameRenderer.class, MinecraftAccess.getMc().gameRenderer, "clearPostEffect");
+            requested = false;
             this.postEffectProcessor = null;
             this.appliedRadius = -1.0F;
             this.appliedSampleRate = -1.0F;
@@ -104,7 +113,7 @@ public class BlurHandlerImpl implements IBlurHandler {
             if (!this.isValidEx()) {
                try {
                   this.logger.info("Attempting to load blur shader: {}", SOUTHSIDE_BLUR_ID);
-                  McAccess.invoke(GameRenderer.class, MinecraftAccess.getMc().gameRenderer, "setPostEffect", new Class<?>[]{Identifier.class}, SOUTHSIDE_BLUR_ID);
+                  requested = true;
                   this.postEffectProcessor = null;
                   this.appliedRadius = -1.0F;
                   this.appliedSampleRate = -1.0F;
@@ -152,8 +161,7 @@ public class BlurHandlerImpl implements IBlurHandler {
    }
 
    public boolean isValid() {
-      Identifier postProcessorId = MinecraftAccess.getMc().gameRenderer.currentPostEffect();
-      return postProcessorId != null && postProcessorId.equals(SOUTHSIDE_BLUR_ID);
+      return requested;
    }
 
    @EventTarget
@@ -194,7 +202,7 @@ public class BlurHandlerImpl implements IBlurHandler {
                }
             } else if (!this.isValidEx()) {
                try {
-                  McAccess.invoke(GameRenderer.class, MinecraftAccess.getMc().gameRenderer, "setPostEffect", new Class<?>[]{Identifier.class}, SOUTHSIDE_BLUR_ID);
+                  requested = true;
                   this.postEffectProcessor = null;
                   this.appliedRadius = -1.0F;
                   this.appliedSampleRate = -1.0F;
@@ -207,6 +215,6 @@ public class BlurHandlerImpl implements IBlurHandler {
    }
 
    public boolean isValidEx() {
-      return MinecraftAccess.getMc().gameRenderer.currentPostEffect() != null;
+      return requested;
    }
 }

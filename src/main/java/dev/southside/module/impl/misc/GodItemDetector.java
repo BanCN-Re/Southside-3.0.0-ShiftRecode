@@ -129,7 +129,7 @@ public class GodItemDetector extends Module {
    }
 
    private static void applyText(String text, String text2, OneConfigIcon oneConfigIcon) {
-      if (mc2.level != null || mc2.screen instanceof OneConfigScreen) {
+      if (mc2.level != null || mc2.gui.screen() instanceof OneConfigScreen) {
          EaseInOutCubicAnimation easeInOutCubicAnimation = new EaseInOutCubicAnimation((int)DEFAULT_LONG_VALUE, 0.0F, 1.0F, false);
          Notifications.INSTANCE.send(text, text2, oneConfigIcon, 4000.0F, () -> Notification.computeFloat(easeInOutCubicAnimation));
       }
@@ -179,25 +179,17 @@ public class GodItemDetector extends Module {
       DETECTOR,
       BOTH;
 
-
-      // $VF: synthetic method
       private static GodItemDetector.Mode[] createValues() {
          return new GodItemDetector.Mode[]{DISABLED, NAMETAG, DETECTOR, BOTH};
       }
-
-
    }
 
    public enum Mode2 {
       NAMETAG,
       DETECTOR;
 
-
-      // $VF: synthetic method
       private static GodItemDetector.Mode2[] getMode2Array() {
          return new GodItemDetector.Mode2[]{NAMETAG, DETECTOR};
       }
-
-
    }
 }

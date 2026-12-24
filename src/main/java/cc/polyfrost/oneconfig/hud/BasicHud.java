@@ -6,7 +6,7 @@ import dev.southside.render.UIMatrixStack;
 import dev.southside.utils.ColorValue;
 import dev.southside.utils.NanoVGHelper;
 import dev.southside.utils.NumberValue;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public abstract class BasicHud extends Hud {
    public BooleanValue background = new BooleanValue("Background", "If the background of the HUD is enabled.", false);
@@ -56,7 +56,7 @@ public abstract class BasicHud extends Hud {
    }
 
    @Override
-   public void drawAll(GuiGraphics context, UIMatrixStack matrices, boolean flag) {
+   public void drawAll(GuiGraphicsExtractor context, UIMatrixStack matrices, boolean flag) {
       if (flag || this.isValid()) {
          this.setActive(flag);
          super.position

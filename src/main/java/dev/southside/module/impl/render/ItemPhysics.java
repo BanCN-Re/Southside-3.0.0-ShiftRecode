@@ -9,7 +9,7 @@ import dev.southside.module.Category;
 import dev.southside.module.Module;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.utils.IEntityStateHolder;
-import net.minecraft.client.renderer.block.model.ItemTransform;
+import net.minecraft.client.resources.model.cuboid.ItemTransform;
 import net.minecraft.client.renderer.entity.state.ItemEntityRenderState;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -18,7 +18,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 
 public class ItemPhysics extends Module {
    public final BooleanValue randomRotation = new BooleanValue("RandomRotation", true);
-   private final RandomSource random = RandomSource.createNewThreadLocalInstance();
+   private final RandomSource random = RandomSource.createThreadLocalInstance();
    private boolean cancelVanillaTransform;
 
    public ItemPhysics() {
@@ -52,12 +52,12 @@ public class ItemPhysics extends Module {
 
             matrixStack.translate(0.0F, 0.001F, 0.0F);
             if (flag) {
-               matrixStack.mulPose(Axis.XP.rotationDegrees(90.0F));
+               matrixStack.rotate(Axis.XP.rotationDegrees(90.0F));
             }
 
             if ((Boolean)this.randomRotation.getValue()) {
                Axis rotationAxis = flag ? Axis.ZP : Axis.YP;
-               matrixStack.mulPose(rotationAxis.rotationDegrees((this.random.nextFloat() * 2.0F - 1.0F) * 90.0F));
+               matrixStack.rotate(rotationAxis.rotationDegrees((this.random.nextFloat() * 2.0F - 1.0F) * 90.0F));
             }
 
             this.cancelVanillaTransform = true;
@@ -93,8 +93,7 @@ public class ItemPhysics extends Module {
       ItemTransform adjusted = new ItemTransform(
          transformation.rotation(),
          new org.joml.Vector3f(transformation.translation().x(), 0.0F, transformation.translation().z()),
-         transformation.scale(),
-         transformation.rightRotation()
+         transformation.scale()
       );
       adjusted.apply(false, matrices.last());
    }

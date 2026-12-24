@@ -10,11 +10,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket.Action;
-import net.minecraft.network.protocol.game.ServerboundSwingPacket;
+import net.minecraft.network.protocol.game.ServerboundPunchPacket;
 import net.minecraft.world.InteractionHand;
-import net.minecraft.world.InteractionResult.Success;
-import net.minecraft.world.InteractionResult.SwingSource;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import dev.southside.utils.NumberValue;
@@ -58,9 +56,7 @@ public class AutoSoup extends Module {
       dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), n2);
 
       try {
-         if (mc2.gameMode.useItem(mc2.player, InteractionHand.MAIN_HAND) instanceof Success success && success.swingSource() == SwingSource.CLIENT) {
-            PacketUtils.sendPacket(new ServerboundSwingPacket(InteractionHand.MAIN_HAND));
-         }
+         mc2.gameMode.useItem(mc2.player, InteractionHand.MAIN_HAND);
 
          ItemStack stack = mc2.player.getInventory().getItem(n2);
          if (stack.getItem() == Items.BOWL || stack.getItem() == Items.MUSHROOM_STEW) {
@@ -78,7 +74,7 @@ public class AutoSoup extends Module {
       if (n2 != -1) {
          for (int i = 0; i < 9; i++) {
             if (mc2.player.getInventory().getItem(i).isEmpty()) {
-               mc2.gameMode.handleInventoryMouseClick(0, n2, i, ClickType.SWAP, mc2.player);
+               mc2.gameMode.handleContainerInput(0, n2, i, ContainerInput.SWAP, mc2.player);
                return;
             }
          }

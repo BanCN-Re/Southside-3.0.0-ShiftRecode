@@ -1,9 +1,10 @@
 package dev.southside.utils;
 
+import dev.southside.utils.math.Clamp;
 import cc.polyfrost.oneconfig.hud.Hud;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.render.UIMatrixStack;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
 import net.minecraft.client.renderer.entity.state.AvatarRenderState;
@@ -24,18 +25,18 @@ public final class PaperDollHud extends Hud {
    }
 
    @Override
-   public void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
+   public void draw(GuiGraphicsExtractor context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
       LocalPlayer player = mc.player;
       if (mc.level != null && player != null && !player.isSpectator() && player.isAlive() && !player.isSleeping()) {
-         if (flag || !mc.options.hideGui && ((Boolean)this.alwaysShow.getValue() || isValid(player))) {
+         if (flag || !mc.gui.hud.isHidden() && ((Boolean)this.alwaysShow.getValue() || isValid(player))) {
             if (mc.getEntityRenderDispatcher().getRenderer(player) instanceof AvatarRenderer playerEntityRenderer) {
                float tickDelta = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
                playerEntityRenderer.extractRenderState(player, this.renderState, tickDelta);
                float f4 = this.renderState.isFallFlying ? this.renderState.fallFlyingScale() : this.renderState.swimAmount;
                float interpolated = Mth.rotLerp(tickDelta, player.yBodyRotO, player.yBodyRot);
                this.renderState.bodyRot = 205.0F + 40.0F * f4;
-               this.renderState.yRot = Mth.clamp(Mth.wrapDegrees(player.getViewYRot(tickDelta) - interpolated), -60.0F, 60.0F);
-               this.renderState.xRot = Mth.clamp(player.getViewXRot(tickDelta), -65.0F, 65.0F) * (1.0F - f4);
+               this.renderState.yRot = Clamp.clamp(Mth.wrapDegrees(player.getViewYRot(tickDelta) - interpolated), -60.0F, 60.0F);
+               this.renderState.xRot = Clamp.clamp(player.getViewXRot(tickDelta), -65.0F, 65.0F) * (1.0F - f4);
                this.renderState.shouldApplyFlyingYRot = false;
                this.renderState.nameTag = null;
                this.renderState.scoreText = null;
@@ -52,7 +53,7 @@ public final class PaperDollHud extends Hud {
                int x1 = Math.round(f + 64.0F * f3);
                int y1 = Math.round(f2 + 60.0F * f3);
                Vector3f translation = new Vector3f(0.0F, this.renderState.boundingBoxHeight / 2.0F + (this.renderState.isVisuallySwimming ? 0.0F : 0.1F * f4), 0.0F);
-               context.submitEntityRenderState(this.renderState, scale, translation, orientation, new Quaternionf(), x0, y0, x1, y1);
+               context.entity(this.renderState, scale, translation, orientation, new Quaternionf(), x0, y0, x1, y1);
             }
          }
       }
@@ -66,7 +67,7 @@ public final class PaperDollHud extends Hud {
          || player.isFallFlying()
          || !player.onGround()
          || player.isUsingItem()
-         || player.swinging;
+         || player.isSwinging();
    }
 
    @Override

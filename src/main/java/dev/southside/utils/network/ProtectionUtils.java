@@ -1,57 +1,37 @@
 package dev.southside.utils.network;
 
-import net.minecraft.ReportedException;
 import net.minecraft.network.PacketListener;
-import net.minecraft.network.PacketProcessor;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundSetPlayerTeamPacket;
-import net.minecraft.server.RunningOnDifferentThreadException;
 import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 public class ProtectionUtils {
-   public static void handleTeamPacketSafely(Logger logger, ClientboundSetPlayerTeamPacket teamS2CPacket, ClientGamePacketListener clientPlayPacketListener) {
+   private static final Logger LOGGER = LoggerFactory.getLogger(ProtectionUtils.class);
+
+   public static <T extends PacketListener> void handleSafely(Packet<T> packet, T listener) {
+      if (packet instanceof ClientboundSetPlayerTeamPacket teamPacket && listener instanceof ClientGamePacketListener clientListener) {
+         handleTeamPacketSafely(teamPacket, clientListener);
+         return;
+      }
+
       try {
-         teamS2CPacket.handle(clientPlayPacketListener);
-      } catch (IllegalStateException e) {
-         logger.warn("Failed to handle team packet: {}", e.getMessage());
-      } catch (NullPointerException e2) {
-         logger.warn("Safely suppressed NullPointerException while handling team packet: {}", e2.getMessage());
-      } catch (Exception e3) {
-         logger.error("Error handling team packet", e3);
+         packet.handle(listener);
+      } catch (NullPointerException error) {
+         LOGGER.warn("Safely suppressed NullPointerException while handling packet {}: {}", packet, error.getMessage());
       }
    }
 
-   public static <T extends PacketListener> void onEnsureRunningOnSameThread(Logger logger, Packet<T> packet, T val, PacketProcessor packetProcessor) throws RunningOnDifferentThreadException {
-      if (!packetProcessor.isSameThread()) {
-         packetProcessor.scheduleIfPossible(() -> handleTeamPacketSafely(val, packet, logger));
-         throw RunningOnDifferentThreadException.RUNNING_ON_DIFFERENT_THREAD;
-      }
-   }
-
-   public static <T extends PacketListener> void handleTeamPacketSafely(T val, Packet<T> packet, Logger logger) {
-      if (!val.shouldHandleMessage(packet)) {
-         logger.debug("Ignoring packet due to disconnection: {}", packet);
-      } else {
-         try {
-            if (packet instanceof ClientboundSetPlayerTeamPacket teamS2CPacket && val instanceof ClientGamePacketListener clientPlayPacketListener) {
-               handleTeamPacketSafely(logger, teamS2CPacket, clientPlayPacketListener);
-               return;
-            }
-
-            packet.handle(val);
-         } catch (Exception e) {
-            if (e instanceof NullPointerException) {
-               logger.warn("Safely suppressed NullPointerException while handling packet {}: {}", packet, e.getMessage());
-               return;
-            }
-
-            if (e instanceof ReportedException crashException && crashException.getCause() instanceof OutOfMemoryError) {
-               return;
-            }
-
-            val.onPacketError(packet, e);
-         }
+   private static void handleTeamPacketSafely(ClientboundSetPlayerTeamPacket packet, ClientGamePacketListener listener) {
+      try {
+         packet.handle(listener);
+      } catch (IllegalStateException var4) {
+         LOGGER.warn("Failed to handle team packet: {}", var4.getMessage());
+      } catch (NullPointerException var5) {
+         LOGGER.warn("Safely suppressed NullPointerException while handling team packet: {}", var5.getMessage());
+      } catch (Exception var6) {
+         LOGGER.error("Error handling team packet", var6);
       }
    }
 }

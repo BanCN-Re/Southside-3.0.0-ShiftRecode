@@ -47,7 +47,7 @@ public final class VIPList implements IMinecraft {
    );
    public static final List<VIPList.Entry> entries = new CopyOnWriteArrayList<>();
    private static final Map<String, String> stringMap = new ConcurrentHashMap<>();
-   private static final int DEFAULT_INT = ChatFormatting.GRAY.getColor();
+   private static final int DEFAULT_INT = TextColor.fromLegacyFormat(ChatFormatting.GRAY).getValue();
    private static int count = 0;
    private static VIPList INSTANCE;
 
@@ -96,7 +96,7 @@ public final class VIPList implements IMinecraft {
             text2,
             List.of(
                new VIPList.Entry2(0, 0, DEFAULT_INT),
-               new VIPList.Entry2(1, text2.length() - 2, ChatFormatting.GREEN.getColor()),
+               new VIPList.Entry2(1, text2.length() - 2, TextColor.fromLegacyFormat(ChatFormatting.GREEN).getValue()),
                new VIPList.Entry2(text2.length() - 1, text2.length() - 1, DEFAULT_INT)
             )
          )

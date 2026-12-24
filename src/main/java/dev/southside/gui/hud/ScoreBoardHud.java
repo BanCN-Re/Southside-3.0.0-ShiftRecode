@@ -4,14 +4,14 @@ import cc.polyfrost.oneconfig.hud.Hud;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.Southside;
 import dev.southside.patch.McAccess;
-import net.minecraft.client.gui.Gui;
 import dev.southside.module.ModuleManager;
 import dev.southside.module.impl.render.ScoreBoard;
 import dev.southside.module.values.BooleanValue;
 import dev.southside.render.UIMatrixStack;
 import dev.southside.utils.NanoVGHelper;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.Gui;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.numbers.NumberFormat;
@@ -84,7 +84,7 @@ public class ScoreBoardHud extends Hud {
    }
 
    @Override
-   public void draw(GuiGraphics context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
+   public void draw(GuiGraphicsExtractor context, UIMatrixStack matrices, float f, float f2, float f3, boolean flag) {
       ScoreBoardHud.Entry2 entry2 = this.getEntry2(flag);
       if (entry2 != null) {
          boolean isValidImpl = this.isValidImpl();
@@ -118,32 +118,32 @@ public class ScoreBoardHud extends Hud {
       }
    }
 
-   private void draw(GuiGraphics context, ScoreBoardHud.Entry2 entry2, float f, float f2, float f3, boolean flag) {
+   private void draw(GuiGraphicsExtractor context, ScoreBoardHud.Entry2 entry2, float f, float f2, float f3, boolean flag) {
       Matrix3x2fStack matrices = context.pose();
       matrices.pushMatrix();
       matrices.translate(f, f2);
       matrices.scale(f3, f3);
       int n = flag ? 4 : 5;
       int n2 = flag ? (int)((entry2.getWidth() + 8.0F - entry2.getTitleWidth()) / 2.0F) : (int)(n + (entry2.getWidth() - entry2.getTitleWidth()) / 2.0F);
-      context.drawString(mc.font, entry2.getTitle(), n2, flag ? 1 : 5, -1, false);
+      context.text(mc.font, entry2.getTitle(), n2, flag ? 1 : 5, -1, false);
       float f4 = flag ? 9.0F : 21.0F;
       ScoreBoardHud.Entry[] lines = entry2.getLines();
 
       for (int i = 0; i < lines.length; i++) {
          ScoreBoardHud.Entry entry = lines[i];
          int n3 = (int)(f4 + i * 9.0F);
-         context.drawString(mc.font, entry.getName(), n, n3, -1, false);
+         context.text(mc.font, entry.getName(), n, n3, -1, false);
          this.render(context, entry2, entry, n, n3);
       }
 
       matrices.popMatrix();
    }
 
-   private void render(GuiGraphics context, ScoreBoardHud.Entry2 entry2, ScoreBoardHud.Entry entry, int n, int n2) {
+   private void render(GuiGraphicsExtractor context, ScoreBoardHud.Entry2 entry2, ScoreBoardHud.Entry entry, int n, int n2) {
       if (!this.isValidSafe() && entry.getScoreWidth() > 0) {
          int n3 = n + entry2.getWidth() - entry.getScoreWidth();
-         context.drawString(mc.font, COLON_TEXT, n3 - entry2.getSeparatorWidth(), n2, -1, false);
-         context.drawString(mc.font, entry.getScore(), n3, n2, -1, false);
+         context.text(mc.font, COLON_TEXT, n3 - entry2.getSeparatorWidth(), n2, -1, false);
+         context.text(mc.font, entry.getScore(), n3, n2, -1, false);
       }
    }
 
@@ -154,7 +154,7 @@ public class ScoreBoardHud extends Hud {
          return null;
       }
 
-      Font textRenderer = inGameHud.getFont();
+      Font textRenderer = inGameHud.hud.getFont();
       if (scoreboardObjective == null) {
          if (!flag) {
             return null;
@@ -177,7 +177,7 @@ public class ScoreBoardHud extends Hud {
       Scoreboard scoreboard = mc.level.getScoreboard();
       PlayerTeam team = mc.player == null ? null : scoreboard.getPlayersTeam(mc.player.getScoreboardName());
       if (team != null) {
-         DisplaySlot scoreboardDisplaySlot = DisplaySlot.teamColorToSlot(team.getColor());
+         DisplaySlot scoreboardDisplaySlot = team.getColor().map(net.minecraft.world.scores.TeamColor::displaySlot).orElse(null);
          if (scoreboardDisplaySlot != null) {
             Objective objectiveForSlot = scoreboard.getDisplayObjective(scoreboardDisplaySlot);
             if (objectiveForSlot != null) {
@@ -199,7 +199,7 @@ public class ScoreBoardHud extends Hud {
       return scoreboard.listPlayerScores(scoreboardObjective)
          .stream()
          .filter(scoreboardEntry -> !scoreboardEntry.isHidden())
-         .sorted(McAccess.<java.util.Comparator<PlayerScoreEntry>>getStaticObject(Gui.class, "SCORE_DISPLAY_ORDER"))
+         .sorted(McAccess.<java.util.Comparator<PlayerScoreEntry>>getStaticObject(net.minecraft.client.gui.Hud.class, "SCORE_DISPLAY_ORDER"))
          .limit(DEFAULT_LONG)
          .map(scoreboardEntry2 -> getEntry(scoreboard, numberFormatOr, textRenderer, scoreboardEntry2))
          .toArray(ScoreBoardHud.Entry[]::new);

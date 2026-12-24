@@ -1,7 +1,7 @@
 package dev.southside.patch;
 
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.blaze3d.buffers.Std140SizeCalculator;
 import com.mojang.blaze3d.pipeline.RenderTarget;
@@ -16,8 +16,6 @@ import java.util.concurrent.ConcurrentHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.OptionInstance;
 import net.minecraft.client.Options;
-import net.minecraft.client.gui.render.GuiRenderer;
-import net.minecraft.client.gui.render.state.GuiRenderState;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.multiplayer.MultiPlayerGameMode;
@@ -26,11 +24,8 @@ import net.minecraft.client.multiplayer.prediction.PredictiveAction;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.ClientInput;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.PostPass;
-import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.core.NonNullList;
-import net.minecraft.network.protocol.game.ServerboundInteractPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityDimensions;
@@ -45,11 +40,6 @@ import net.minecraft.world.phys.Vec3;
 import org.lwjgl.system.MemoryStack;
 import sun.misc.Unsafe;
 
-/**
- * Zero-AccessTransformer, zero-Mixin-Accessor reflection & Unsafe bridge.
- * Uses sun.misc.Unsafe for direct private/final field access and
- * MethodHandles.Lookup.IMPL_LOOKUP for fast private/protected method invocation.
- */
 @SuppressWarnings("removal")
 public final class McAccess {
    private static final Unsafe UNSAFE;
@@ -129,7 +119,6 @@ public final class McAccess {
             cur = cur.getSuperclass();
          }
       }
-      // Fallback: check interfaces
       for (Class<?> iface : owner.getInterfaces()) {
          try {
             return iface.getMethod(name, params);
@@ -174,8 +163,6 @@ public final class McAccess {
          throw new RuntimeException("Method not found: " + key);
       });
    }
-
-   // ---- Instance field accessors (work on private & final fields) ----
 
    @SuppressWarnings("unchecked")
    public static <T> T getObject(Object target, String field) {
@@ -275,8 +262,6 @@ public final class McAccess {
       UNSAFE.putBoolean(target, fieldOffset(owner, field), value);
    }
 
-   // ---- Static field accessors ----
-
    @SuppressWarnings("unchecked")
    public static <T> T getStaticObject(Class<?> owner, String field) {
       StaticFieldSlot slot = staticSlot(owner, field);
@@ -292,8 +277,6 @@ public final class McAccess {
       StaticFieldSlot slot = staticSlot(owner, field);
       UNSAFE.putInt(slot.base, slot.offset, value);
    }
-
-   // ---- Method invocation helpers ----
 
    @SuppressWarnings("unchecked")
    public static <T> T invoke(Class<?> owner, Object target, String name, Class<?>[] paramTypes, Object... args) {
@@ -346,35 +329,10 @@ public final class McAccess {
       }
    }
 
-   // ---- Specialized domain helpers replacing duck-interface Mixins ----
-
    public static void setVec3(Vec3 vec, double x, double y, double z) {
       setDouble(Vec3.class, vec, "x", x);
       setDouble(Vec3.class, vec, "y", y);
       setDouble(Vec3.class, vec, "z", z);
-   }
-
-   public static void flushGui() {
-      Minecraft mc = Minecraft.getInstance();
-      if (mc == null || mc.gameRenderer == null) {
-         return;
-      }
-      GuiRenderer guiRenderer = getObject(GameRenderer.class, mc.gameRenderer, "guiRenderer");
-      GuiRenderState guiRenderState = getObject(GameRenderer.class, mc.gameRenderer, "guiRenderState");
-      FogRenderer fogRenderer = getObject(GameRenderer.class, mc.gameRenderer, "fogRenderer");
-      if (guiRenderer != null && guiRenderState != null && fogRenderer != null) {
-         guiRenderer.render(fogRenderer.getBuffer(FogRenderer.FogMode.NONE));
-         guiRenderState.reset();
-      }
-   }
-
-   public static GpuBufferSlice getNoFogBuffer() {
-      Minecraft mc = Minecraft.getInstance();
-      if (mc == null || mc.gameRenderer == null) {
-         return null;
-      }
-      FogRenderer fogRenderer = getObject(GameRenderer.class, mc.gameRenderer, "fogRenderer");
-      return fogRenderer != null ? fogRenderer.getBuffer(FogRenderer.FogMode.NONE) : null;
    }
 
    public static void setPostPassBlurConfig(PostPass pass, float blurDirX, float blurDirY, float radius, float radiusMultiplier, float sampleRate) {
@@ -397,18 +355,6 @@ public final class McAccess {
       }
    }
 
-   public static void ensureMainTargetStencil() {
-      Minecraft mc = Minecraft.getInstance();
-      if (mc == null) return;
-      RenderTarget target = mc.getMainRenderTarget();
-      if (target != null && !target.useStencil) {
-         setBoolean(RenderTarget.class, target, "useStencil", true);
-         target.resize(target.width, target.height);
-      }
-   }
-
-   // ---- Typed AT-replacement helpers (zero AccessTransformer needed) ----
-
    public static int getSelectedSlot(Inventory inv) {
       return getInt(Inventory.class, inv, "selected");
    }
@@ -422,7 +368,7 @@ public final class McAccess {
    }
 
    public static Entity getCameraEntity(Minecraft mc) {
-      return getObject(Minecraft.class, mc, "cameraEntity");
+      return mc.getCameraEntity();
    }
 
    public static int getRightClickDelay(Minecraft mc) {
@@ -533,16 +479,6 @@ public final class McAccess {
       return getObject(MultiPlayerGameMode.class, gm, "connection");
    }
 
-   public static int getInteractEntityId(ServerboundInteractPacket p) {
-      return getInt(ServerboundInteractPacket.class, p, "entityId");
-   }
-
-   public static boolean isAttackInteractPacket(ServerboundInteractPacket p) {
-      Object action = getObject(ServerboundInteractPacket.class, p, "action");
-      Object attackAction = getStaticObject(ServerboundInteractPacket.class, "ATTACK_ACTION");
-      return action != null && action == attackAction;
-   }
-
    public static boolean isArrowInGround(AbstractArrow arrow) {
       return invoke0(AbstractArrow.class, arrow, "isInGround");
    }
@@ -569,14 +505,6 @@ public final class McAccess {
 
    public static float getCrossbowShootingPower(ChargedProjectiles projectiles) {
       return invokeStatic(CrossbowItem.class, "getShootingPower", new Class<?>[]{ChargedProjectiles.class}, projectiles);
-   }
-
-   public static boolean getTickDayTime(ClientLevel level) {
-      return getBoolean(ClientLevel.class, level, "tickDayTime");
-   }
-
-   public static void setTickDayTime(ClientLevel level, boolean v) {
-      setBoolean(ClientLevel.class, level, "tickDayTime", v);
    }
 
    public static OptionInstance<Boolean> getToggleSprint(Options opts) {

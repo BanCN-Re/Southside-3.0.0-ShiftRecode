@@ -1,5 +1,6 @@
 package dev.southside.patch.hooks;
 
+import dev.southside.utils.ClientChat;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import dev.southside.Southside;
 import dev.southside.event.EventBus;
@@ -43,6 +44,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.concurrent.RejectedExecutionException;
 import net.minecraft.ChatFormatting;
+import org.slf4j.Logger;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientCommonPacketListenerImpl;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -52,11 +54,11 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.network.Connection;
 import net.minecraft.network.PacketListener;
-import net.minecraft.network.PacketProcessor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.network.protocol.game.ClientboundBlockChangedAckPacket;
@@ -75,11 +77,11 @@ import net.minecraft.server.RunningOnDifferentThreadException;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.PositionPath;
 import net.minecraft.world.entity.PositionMoveRotation;
 import net.minecraft.world.entity.Relative;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
-import org.slf4j.Logger;
 
 public final class NetworkHooks {
    private static float savedClientYaw;
@@ -96,10 +98,13 @@ public final class NetworkHooks {
       return Southside.isRuntimeReady();
    }
 
-   // ---- Connection hooks ----
+   /** The integrated server's connections share these classes and must stay untouched. */
+   private static boolean isClientSide(Connection conn) {
+      return ready() && conn.getReceiving() == PacketFlow.CLIENTBOUND;
+   }
 
    private static boolean shouldCancelConnectionPacket(Connection conn, Packet<?> packet, TransferOrigin origin) {
-      if (!ready()) return false;
+      if (!isClientSide(conn)) return false;
       EventBus eventBus = Southside.INSTANCE.getEventBus();
       PacketListener listener = McAccess.getObject(Connection.class, conn, "packetListener");
       if (listener == null) {
@@ -130,7 +135,7 @@ public final class NetworkHooks {
    }
 
    public static void connectionSend(Connection conn, Packet<?> packet) {
-      if (!ready()) {
+      if (!isClientSide(conn)) {
          conn.send(packet, null);
          return;
       }
@@ -162,7 +167,7 @@ public final class NetworkHooks {
          throw new IllegalStateException("Received a packet before the packet listener was initialized");
       }
       if (!(packet instanceof ClientboundBundlePacket bundle)) {
-         Packet<?> pkt2 = ready() ? HeypixelViaversionItemTransfer.transferStack(packet) : packet;
+         Packet<?> pkt2 = isClientSide(conn) ? HeypixelViaversionItemTransfer.transferStack(packet) : packet;
          if (prepareIncomingPacket(conn, pkt2) && listener.shouldHandleMessage(pkt2)) {
             try {
                invokeGenericsFtw(pkt2, listener);
@@ -179,7 +184,7 @@ public final class NetworkHooks {
          }
       } else {
          for (Packet<?> sub : bundle.subPackets()) {
-            Packet<?> pkt2 = ready() ? HeypixelViaversionItemTransfer.transferStack(sub) : sub;
+            Packet<?> pkt2 = isClientSide(conn) ? HeypixelViaversionItemTransfer.transferStack(sub) : sub;
             if (prepareIncomingPacket(conn, pkt2)) {
                try {
                   invokeGenericsFtw(pkt2, listener);
@@ -191,7 +196,7 @@ public final class NetworkHooks {
    }
 
    private static boolean prepareIncomingPacket(Connection conn, Packet<?> packet) {
-      if (!ready()) return true;
+      if (!isClientSide(conn)) return true;
       updateSprintState(packet);
       if (PingSpoofManager.shouldHandlePacket(packet)) {
          return false;
@@ -224,8 +229,6 @@ public final class NetworkHooks {
          }
       }
    }
-
-   // ---- ClientPacketListener hooks ----
 
    public static void onTp2BedAbilities(ClientPacketListener handler, ClientboundPlayerAbilitiesPacket pkt) {
       if (ready()) TP2Bed.performAction(handler, pkt.isFlying());
@@ -301,7 +304,7 @@ public final class NetworkHooks {
          PositionMoveRotation p3 = PositionMoveRotation.calculateAbsolute(p2, pos, rels);
          boolean far = p2.position().distanceToSqr(p3.position()) > 4096.0;
          if (flag && !far) {
-            entity.getInterpolation().interpolateTo(p3.position(), p3.yRot(), p3.xRot());
+            entity.getInterpolation().interpolateTo(PositionPath.of(p3.position()), p3.yRot(), p3.xRot(), false);
             entity.setDeltaMovement(p3.deltaMovement());
             return Boolean.TRUE;
          }
@@ -362,12 +365,12 @@ public final class NetworkHooks {
          } catch (CommandSyntaxException e) {
             String msg = e.getMessage();
             if (msg != null && Minecraft.getInstance().gui != null) {
-               Minecraft.getInstance().gui.getChat().addMessage(
+               ClientChat.print(
                   Component.empty().append(IText.TEXT).append(Component.literal(msg).setStyle(Style.EMPTY.withColor(ChatFormatting.RED)))
                );
             }
          }
-         IMinecraft.mc.gui.getChat().addRecentChat(text);
+         IMinecraft.mc.gui.hud.getChat().addRecentChat(text);
          return true;
       }
       return event.isCancelled();
@@ -391,8 +394,6 @@ public final class NetworkHooks {
       }
    }
 
-   // ---- ClientCommonPacketListenerImpl hooks ----
-
    public static boolean onHandleCustomPayloadCommon(ClientCommonPacketListenerImpl handler, ClientboundCustomPayloadPacket packet) {
       if (!ready()) return false;
       if (packet.payload() instanceof CustomPayloadHelper.Class8710Impl payload) {
@@ -409,8 +410,6 @@ public final class NetworkHooks {
          Southside.LOGGER.error("Unexpected error in ClientCommonPacketListenerImpl", e);
       }
    }
-
-   // ---- MultiPlayerGameMode hooks ----
 
    private static void applyInteractRotation(Player player) {
       Minecraft mc = Minecraft.getInstance();
@@ -457,8 +456,6 @@ public final class NetworkHooks {
       if (ready()) restoreInteractRotation(player);
    }
 
-   // ---- DiscardedPayload.codec & PacketUtils.ensureRunningOnSameThread ----
-
    @SuppressWarnings({"rawtypes", "unchecked"})
    public static StreamCodec provideSouthsidePayloadCodec(Identifier id) {
       if (AntiNick.S2CEVENT_ID.equals(id) || CustomPayloadHelper.identifiers.contains(id)) {
@@ -467,8 +464,8 @@ public final class NetworkHooks {
       return null;
    }
 
-   public static <T extends PacketListener> void ensureRunningOnSameThread(Packet<T> packet, T listener, PacketProcessor processor) {
-      Logger logger = McAccess.getStaticObject(net.minecraft.network.protocol.PacketUtils.class, "LOGGER");
-      ProtectionUtils.onEnsureRunningOnSameThread(logger, packet, listener, processor);
+   @SuppressWarnings({"rawtypes", "unchecked"})
+   public static void handlePacketSafely(Packet packet, PacketListener listener) {
+      ProtectionUtils.handleSafely(packet, listener);
    }
 }

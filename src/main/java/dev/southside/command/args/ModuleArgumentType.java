@@ -14,7 +14,7 @@ import dev.southside.module.ModuleManager;
 import java.util.Collection;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.network.chat.Component;
 
 public class ModuleArgumentType implements ArgumentType<Module> {
@@ -50,7 +50,7 @@ public class ModuleArgumentType implements ArgumentType<Module> {
    }
 
    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> ctx, SuggestionsBuilder builder) {
-      return SharedSuggestionProvider.suggest(Southside.INSTANCE.getModuleManager().getModules().stream().map(Module::getConfigId), builder);
+      return SuggestionContext.suggest(Southside.INSTANCE.getModuleManager().getModules().stream().map(Module::getConfigId), builder);
    }
 
    public Collection<String> getExamples() {

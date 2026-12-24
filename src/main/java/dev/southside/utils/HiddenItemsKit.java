@@ -5,7 +5,9 @@ import java.io.BufferedInputStream;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import net.minecraft.core.registries.Registries;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
@@ -13,12 +15,10 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.CreativeModeTab.Row;
 import net.minecraft.world.item.CreativeModeTab.TabVisibility;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
-import net.neoforged.neoforge.registries.RegisterEvent;
 
 public final class HiddenItemsKit {
    private static final String DEFAULT_TEXT = "/assets/southside/items/two_b_op_kit.nbt";
@@ -27,17 +27,12 @@ public final class HiddenItemsKit {
    private HiddenItemsKit() {
    }
 
-   public static void onRegister(RegisterEvent event) {
-      if (!event.getRegistryKey().equals(Registries.CREATIVE_MODE_TAB)) {
-         return;
-      }
-
+   public static void register() {
       CompoundTag nbtCompound = getNbtCompound();
-      event.register(
-         Registries.CREATIVE_MODE_TAB,
-         helper -> helper.register(
+      Registry.register(
+         BuiltInRegistries.CREATIVE_MODE_TAB,
             Identifier.fromNamespaceAndPath("southside", "special_items"),
-            new CreativeModeTab.Builder(Row.TOP, 0)
+            FabricCreativeModeTab.builder()
                .title(Component.translatable("itemGroup.southside.special_items"))
                .icon(Items.BARRIER::getDefaultInstance)
                .displayItems(
@@ -74,7 +69,6 @@ public final class HiddenItemsKit {
                   }
                )
                .build()
-         )
       );
    }
 

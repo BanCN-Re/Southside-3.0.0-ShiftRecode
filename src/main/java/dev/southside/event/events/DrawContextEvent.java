@@ -1,17 +1,17 @@
 package dev.southside.event.events;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public class DrawContextEvent {
-   public GuiGraphics drawContext;
+   public GuiGraphicsExtractor drawContext;
    public float tickDelta;
 
-   public DrawContextEvent(GuiGraphics context, float f) {
+   public DrawContextEvent(GuiGraphicsExtractor context, float f) {
       this.drawContext = context;
       this.tickDelta = f;
    }
 
-   public GuiGraphics getDrawContext() {
+   public GuiGraphicsExtractor getDrawContext() {
       return this.drawContext;
    }
 

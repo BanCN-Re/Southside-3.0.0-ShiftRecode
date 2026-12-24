@@ -1,14 +1,13 @@
 package dev.southside.utils;
 
 import net.minecraft.client.Minecraft;
-import net.neoforged.fml.loading.FMLEnvironment;
 
 public class FabricPlatformImpl implements OneConfigPlatform {
    private static long timestamp;
 
    @Override
    public OneConfigPlatform.Mode getMode() {
-      return OneConfigPlatform.Mode.FORGE;
+      return OneConfigPlatform.Mode.FABRIC;
    }
 
    @Override
@@ -23,7 +22,7 @@ public class FabricPlatformImpl implements OneConfigPlatform {
 
    @Override
    public boolean isDevelopmentEnvironment() {
-      return !FMLEnvironment.isProduction();
+      return net.fabricmc.loader.api.FabricLoader.getInstance().isDevelopmentEnvironment();
    }
 
    static {

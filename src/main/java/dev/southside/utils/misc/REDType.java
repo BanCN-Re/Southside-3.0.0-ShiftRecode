@@ -1,5 +1,6 @@
 package dev.southside.utils.misc;
 
+import net.minecraft.network.chat.TextColor;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -17,14 +18,14 @@ import net.minecraft.world.scores.PlayerTeam;
 import org.jetbrains.annotations.Nullable;
 
 public enum REDType {
-   RED(ChatFormatting.RED, Blocks.RED_BED, "红", 10040115, 16733525),
-   BLUE(ChatFormatting.BLUE, Blocks.BLUE_BED, "蓝", 3361970, 5592575),
-   GREEN(ChatFormatting.GREEN, Blocks.LIME_BED, "绿", 6717235, 5635925),
-   YELLOW(ChatFormatting.YELLOW, Blocks.YELLOW_BED, "黄", 15066419, 16777045),
-   AQUA(ChatFormatting.AQUA, Blocks.CYAN_BED, "青", 5013401, 5636095),
-   WHITE(ChatFormatting.WHITE, Blocks.WHITE_BED, "白", 16777215),
-   PINK(ChatFormatting.LIGHT_PURPLE, Blocks.PINK_BED, "粉", 15892389, 16733695),
-   GRAY(ChatFormatting.DARK_GRAY, Blocks.GRAY_BED, "灰", 5000268, 11184810);
+   RED(ChatFormatting.RED, Blocks.BED.red(), "红", 10040115, 16733525),
+   BLUE(ChatFormatting.BLUE, Blocks.BED.blue(), "蓝", 3361970, 5592575),
+   GREEN(ChatFormatting.GREEN, Blocks.BED.lime(), "绿", 6717235, 5635925),
+   YELLOW(ChatFormatting.YELLOW, Blocks.BED.yellow(), "黄", 15066419, 16777045),
+   AQUA(ChatFormatting.AQUA, Blocks.BED.cyan(), "青", 5013401, 5636095),
+   WHITE(ChatFormatting.WHITE, Blocks.BED.white(), "白", 16777215),
+   PINK(ChatFormatting.LIGHT_PURPLE, Blocks.BED.pink(), "粉", 15892389, 16733695),
+   GRAY(ChatFormatting.DARK_GRAY, Blocks.BED.gray(), "灰", 5000268, 11184810);
 
    private static final Map<Block, REDType> redtypeMap;
    private static final EquipmentSlot[] equipmentSlotArray;
@@ -146,7 +147,7 @@ public enum REDType {
    @Nullable
    private static REDType getRedtype2(int n) {
       for (REDType redtype : values()) {
-         if (redtype.formatting.getColor() == n) {
+         if (TextColor.fromLegacyFormat(redtype.formatting).getValue() == n) {
             return redtype;
          }
       }
@@ -165,7 +166,6 @@ public enum REDType {
       return playerListEntry == null ? null : playerListEntry.getTeam();
    }
 
-   // $VF: synthetic method
    private static REDType[] getRedtypeArray() {
       return new REDType[]{RED, BLUE, GREEN, YELLOW, AQUA, WHITE, PINK, GRAY};
    }
@@ -178,13 +178,11 @@ public enum REDType {
                                        redtypeMap.put(redtype.bedBlock, redtype);
                                     }
 
-                                    redtypeMap.put(Blocks.GREEN_BED, GREEN);
-                                    redtypeMap.put(Blocks.LIGHT_BLUE_BED, AQUA);
-                                    redtypeMap.put(Blocks.MAGENTA_BED, PINK);
-                                    redtypeMap.put(Blocks.PURPLE_BED, PINK);
-                                    redtypeMap.put(Blocks.LIGHT_GRAY_BED, GRAY);
-                                    redtypeMap.put(Blocks.BLACK_BED, GRAY);
+                                    redtypeMap.put(Blocks.BED.green(), GREEN);
+                                    redtypeMap.put(Blocks.BED.lightBlue(), AQUA);
+                                    redtypeMap.put(Blocks.BED.magenta(), PINK);
+                                    redtypeMap.put(Blocks.BED.purple(), PINK);
+                                    redtypeMap.put(Blocks.BED.lightGray(), GRAY);
+                                    redtypeMap.put(Blocks.BED.black(), GRAY);
    }
-
-
 }

@@ -23,8 +23,8 @@ public class LoadedChunkIterator implements Iterator<ChunkAccess> {
    }
 
    public boolean isValid(ChunkAccess chunk) {
-      int x = chunk.getPos().x;
-      int z = chunk.getPos().z;
+      int x = chunk.getPos().x();
+      int z = chunk.getPos().z();
       return IMinecraft.mc.level.getChunkSource().hasChunk(x + 1, z)
          && IMinecraft.mc.level.getChunkSource().hasChunk(x - 1, z)
          && IMinecraft.mc.level.getChunkSource().hasChunk(x, z + 1)

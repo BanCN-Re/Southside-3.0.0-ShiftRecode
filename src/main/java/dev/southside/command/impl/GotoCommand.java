@@ -5,7 +5,7 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import dev.southside.command.Command;
 import dev.southside.utils.misc.AIWalkController;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.BlockPos;
 
 public class GotoCommand extends Command {
@@ -13,12 +13,12 @@ public class GotoCommand extends Command {
       super("goto", "走路到指定坐标");
    }
 
-   private static int computeInt(CommandContext<SharedSuggestionProvider> ctx) {
+   private static int computeInt(CommandContext<SuggestionContext> ctx) {
       AIWalkController.performActionSafe();
       return 1;
    }
 
-   private static int computeIntEx(CommandContext<SharedSuggestionProvider> ctx) {
+   private static int computeIntEx(CommandContext<SuggestionContext> ctx) {
       int integer = IntegerArgumentType.getInteger(ctx, "x");
       int integer2 = IntegerArgumentType.getInteger(ctx, "y");
       int integer3 = IntegerArgumentType.getInteger(ctx, "z");
@@ -26,13 +26,13 @@ public class GotoCommand extends Command {
       return 1;
    }
 
-   private int build(CommandContext<SharedSuggestionProvider> ctx) {
+   private int build(CommandContext<SuggestionContext> ctx) {
       this.applyTextImpl("Usage: .goto <x> <y> <z>");
       return 1;
    }
 
    @Override
-   public void build(LiteralArgumentBuilder<SharedSuggestionProvider> literalArgumentBuilder) {
+   public void build(LiteralArgumentBuilder<SuggestionContext> literalArgumentBuilder) {
       literalArgumentBuilder.executes(this::build);
       literalArgumentBuilder.then(
          Command.getRequiredArgumentBuilder("x", IntegerArgumentType.integer())

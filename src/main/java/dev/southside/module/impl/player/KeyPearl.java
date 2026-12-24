@@ -1,5 +1,6 @@
 package dev.southside.module.impl.player;
 
+import dev.southside.utils.player.Swings;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.ButtonEvent;
@@ -84,7 +85,7 @@ public class KeyPearl extends Module {
          try {
             InteractionResult actionResult = mc2.gameMode == null ? InteractionResult.FAIL : mc2.gameMode.useItem(mc2.player, InteractionHand.MAIN_HAND);
             if (actionResult.consumesAction()) {
-               mc2.player.swing(InteractionHand.MAIN_HAND);
+               Swings.use(mc2.player, InteractionHand.MAIN_HAND);
             }
          } finally {
             dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), this.previousSlot);

@@ -1,10 +1,10 @@
 package dev.southside.utils;
 
+import dev.southside.utils.player.MouseState;
 import dev.southside.patch.McAccess;
 import dev.southside.utils.MousePositionHelper.Inner;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.ScrollWheelHandler;
-import org.lwjgl.glfw.GLFW;
 
 public class MousePlatformImpl implements IMousePlatform {
    private double lastScrollValue;
@@ -40,11 +40,11 @@ public class MousePlatformImpl implements IMousePlatform {
 
    @Override
    public int computeInt(int n) {
-      return GLFW.glfwGetMouseButton(MinecraftAccess.getWindowHandle(), n);
+      return MouseState.isDown(n) ? 1 : 0;
    }
 
    @Override
    public boolean isKeyDown(int n) {
-      return GLFW.glfwGetMouseButton(MinecraftAccess.getWindowHandle(), n) == 1;
+      return MouseState.isDown(n);
    }
 }

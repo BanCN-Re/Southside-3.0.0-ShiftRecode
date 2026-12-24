@@ -1,5 +1,6 @@
 package dev.southside.utils;
 
+import dev.southside.utils.player.ItemKinds;
 import dev.southside.module.impl.world.Scaffold;
 import java.util.List;
 import java.util.Objects;
@@ -13,7 +14,6 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ArrowItem;
-import net.minecraft.world.item.AxeItem;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BowItem;
 import net.minecraft.world.item.CrossbowItem;
@@ -22,7 +22,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.PlayerHeadItem;
-import net.minecraft.world.item.ShovelItem;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.item.equipment.EquipmentAssets;
@@ -111,15 +110,15 @@ public class InventoryUtils {
    }
 
    public static boolean isEmptySafe(ItemStack stack) {
-      return !stack.isEmpty() && stack.getItem() instanceof ShovelItem && isEmpty(stack);
+      return !stack.isEmpty() && ItemKinds.isShovel(stack.getItem()) && isEmpty(stack);
    }
 
    public static boolean isEmptyCustom(ItemStack stack) {
-      return !stack.isEmpty() && stack.getItem() instanceof AxeItem && !isEmptyV3(stack) && isEmpty(stack);
+      return !stack.isEmpty() && ItemKinds.isAxe(stack.getItem()) && !isEmptyV3(stack) && isEmpty(stack);
    }
 
    public static boolean isEmptyWithOffset(ItemStack stack) {
-      return !stack.isEmpty() && stack.getItem() instanceof AxeItem && isEmptyV3(stack) && isEmpty(stack) && !contains(stack);
+      return !stack.isEmpty() && ItemKinds.isAxe(stack.getItem()) && isEmptyV3(stack) && isEmpty(stack) && !contains(stack);
    }
 
    public static boolean isEmptyByIndex(ItemStack stack) {
@@ -170,7 +169,7 @@ public class InventoryUtils {
    }
 
    public static boolean isEmptyV3(ItemStack stack) {
-      if (!stack.isEmpty() && stack.getItem() instanceof AxeItem) {
+      if (!stack.isEmpty() && ItemKinds.isAxe(stack.getItem())) {
          int n = EnchantmentUtils.computeInt(Enchantments.SHARPNESS, stack);
          return n >= 8 && n < 50;
       } else {
@@ -190,7 +189,7 @@ public class InventoryUtils {
       }
 
       Item item = stack.getItem();
-      return item instanceof AxeItem && item == Items.GOLDEN_AXE && EnchantmentUtils.computeInt(Enchantments.SHARPNESS, stack) > 100
+      return ItemKinds.isAxe(item) && item == Items.GOLDEN_AXE && EnchantmentUtils.computeInt(Enchantments.SHARPNESS, stack) > 100
          || item == Items.SLIME_BALL && EnchantmentUtils.computeInt(Enchantments.KNOCKBACK, stack) > 1
          || item == Items.TOTEM_OF_UNDYING
          || item == Items.END_CRYSTAL;
@@ -243,10 +242,10 @@ public class InventoryUtils {
          float f = 0.0F;
          if (isPickaxe(stack)) {
             f += stack.getDestroySpeed(Blocks.STONE.defaultBlockState());
-         } else if (stack.getItem() instanceof AxeItem) {
+         } else if (ItemKinds.isAxe(stack.getItem())) {
             f += stack.getDestroySpeed(Blocks.OAK_LOG.defaultBlockState());
          } else {
-            if (!(stack.getItem() instanceof ShovelItem)) {
+            if (!(ItemKinds.isShovel(stack.getItem()))) {
                return 0.0F;
             }
 
@@ -302,7 +301,7 @@ public class InventoryUtils {
    public static int computeIntAlt(ItemStack stack) {
       if (stack != null && !stack.isEmpty()) {
          float f = 0.0F;
-         if (stack.getItem() instanceof AxeItem && isEmptyV3(stack)) {
+         if (ItemKinds.isAxe(stack.getItem()) && isEmptyV3(stack)) {
             f += computeFloatAlt(stack);
          }
 

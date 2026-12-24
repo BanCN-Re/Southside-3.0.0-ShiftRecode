@@ -109,7 +109,6 @@ static JavaProbe probeJavaExe(const fs::path& javaExe) {
 
     if (exitCode != 0 || out.empty()) return res;
 
-    // Parse java.base@21.0.x -> majorVersion
     size_t pos = out.find("java.base@");
     if (pos != std::string::npos) {
         pos += 10;
@@ -121,7 +120,7 @@ static JavaProbe probeJavaExe(const fs::path& javaExe) {
         res.majorVersion = maj;
     }
     res.hasAttach = (out.find("jdk.attach") != std::string::npos);
-    res.ok = (res.majorVersion >= 21 && res.hasAttach);
+    res.ok = (res.majorVersion >= 25 && res.hasAttach);
     return res;
 }
 
@@ -212,17 +211,15 @@ static void scanRunningJavaProcesses(std::vector<fs::path>& list, std::set<std::
     CloseHandle(snap);
 }
 
-static fs::path findBestJdk21(std::wstring& diagOut) {
+static fs::path findBestJdk(std::wstring& diagOut) {
     std::vector<fs::path> candidates;
     std::set<std::wstring> seen;
 
-    // 1. JAVA_HOME
     std::wstring javaHome = getEnvVar(L"JAVA_HOME");
     if (!javaHome.empty()) {
         addCandidate(candidates, seen, fs::path(javaHome) / L"bin" / L"java.exe");
     }
 
-    // 2. PATH entries
     std::wstring pathEnv = getEnvVar(L"PATH");
     if (!pathEnv.empty()) {
         std::wstringstream ss(pathEnv);
@@ -234,7 +231,6 @@ static fs::path findBestJdk21(std::wstring& diagOut) {
         }
     }
 
-    // 3. Gradle managed JDKs + common Windows JDK install roots
     std::wstring userProfile = getEnvVar(L"USERPROFILE");
     if (!userProfile.empty()) {
         scanJdkParentDir(candidates, seen, fs::path(userProfile) / L".gradle" / L"jdks");
@@ -251,12 +247,10 @@ static fs::path findBestJdk21(std::wstring& diagOut) {
         }
     }
 
-    // 4. Registry JDK registrations
     scanRegistryJavaHomes(candidates, seen, L"SOFTWARE\\JavaSoft\\JDK", L"JavaHome");
     scanRegistryJavaHomes(candidates, seen, L"SOFTWARE\\Eclipse Adoptium\\JDK", L"Path");
     scanRegistryJavaHomes(candidates, seen, L"SOFTWARE\\Azul Systems\\Zulu", L"InstallationPath");
 
-    // 5. Running Java processes (e.g., launcher-managed JDK 21 running Minecraft)
     scanRunningJavaProcesses(candidates, seen);
 
     std::wstringstream diag;
@@ -306,7 +300,6 @@ static fs::path extractEmbeddedJar(std::wstring& errOut) {
     fs::path jarPath = outDir / L"Southside-Launcher.jar";
     fs::path hashPath = outDir / L"Southside-Launcher.hash";
 
-    // Skip rewrite if identical cached JAR already exists
     if (fs::is_regular_file(jarPath, ec) && fs::is_regular_file(hashPath, ec)) {
         std::ifstream hf(hashPath);
         std::string existingHash;
@@ -377,17 +370,17 @@ int WINAPI wWinMain(HINSTANCE, HINSTANCE, PWSTR, int) {
     }
 
     std::wstring javaDiag;
-    fs::path javaExe = findBestJdk21(javaDiag);
+    fs::path javaExe = findBestJdk(javaDiag);
     if (javaExe.empty()) {
-        std::wstring msg = L"未找到可用的 JDK 21+（需包含 jdk.attach 模块）。\n\n"
-                           L"请安装 Eclipse Temurin JDK 21（或配置 JAVA_HOME 指向 JDK 21 目录）后重试。\n";
+        std::wstring msg = L"未找到可用的 JDK 25+（需包含 jdk.attach 模块）。\n\n"
+                           L"请安装 Eclipse Temurin JDK 25（或配置 JAVA_HOME 指向 JDK 25 目录）后重试。\n";
         if (!javaDiag.empty()) {
             msg += L"\n已检测到的不兼容 Java：\n" + javaDiag;
         }
         if (cliMode) {
             fwprintf(stderr, L"%ls\n", msg.c_str());
         } else {
-            MessageBoxW(nullptr, msg.c_str(), L"Southside Launcher — 需要 JDK 21", MB_OK | MB_ICONERROR);
+            MessageBoxW(nullptr, msg.c_str(), L"Southside Launcher — 需要 JDK 25", MB_OK | MB_ICONERROR);
         }
         return 1;
     }

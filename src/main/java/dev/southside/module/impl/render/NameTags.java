@@ -1,5 +1,6 @@
 package dev.southside.module.impl.render;
 
+import dev.southside.utils.math.Clamp;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DrawContextEvent;
@@ -162,10 +163,10 @@ public class NameTags extends Module {
    }
 
    private void draw(long l, LivingEntity living, float f, Vec2 vec2, String text) {
-      double dist = mc2.gameRenderer.getMainCamera().position().distanceTo(living.getPosition(f));
+      double dist = mc2.gameRenderer.mainCamera().position().distanceTo(living.getPosition(f));
       double d = this.customScale.getValue()
          ? this.scale.getCurrentValueEx()
-         : (this.distanceScale.getValue() ? Mth.clamp(1.0 - dist * 0.01, 0.5, 2.147483647E9) : 1.0);
+         : (this.distanceScale.getValue() ? Clamp.clamp(1.0 - dist * 0.01, 0.5, 2.147483647E9) : 1.0);
       NanoVGTransform.scale(vec2.x, vec2.y, (float)d);
 
       try {
@@ -279,6 +280,6 @@ public class NameTags extends Module {
    }
 
    private static float clamp(LivingEntity living) {
-      return Mth.clamp(living.getHealth() / living.getMaxHealth(), 0.0F, 1.0F);
+      return Clamp.clamp(living.getHealth() / living.getMaxHealth(), 0.0F, 1.0F);
    }
 }

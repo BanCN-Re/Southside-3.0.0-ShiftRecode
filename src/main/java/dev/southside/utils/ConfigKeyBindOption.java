@@ -1,9 +1,10 @@
 package dev.southside.utils;
 
+import dev.southside.utils.player.MouseState;
+import com.mojang.blaze3d.platform.InputConstants;
 import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import cc.polyfrost.oneconfig.utils.color.ColorPalette;
 import java.lang.reflect.Field;
-import org.lwjgl.glfw.GLFW;
 
 public class ConfigKeyBindOption extends BasicOption implements IFocusableOption {
    private final BasicButton button;
@@ -48,7 +49,7 @@ public class ConfigKeyBindOption extends BasicOption implements IFocusableOption
          long windowHandle = MinecraftAccess.getWindowHandle();
 
          for (int i = 2; i < this.mouseButtons.length; i++) {
-            this.mouseButtons[i] = GLFW.glfwGetMouseButton(windowHandle, i) == 1;
+            this.mouseButtons[i] = MouseState.isDown(i);
          }
       } else {
          this.button.setToggled(this.isValidImpl());
@@ -58,7 +59,7 @@ public class ConfigKeyBindOption extends BasicOption implements IFocusableOption
    @Override
    public void onKeyTypedEx(int n) {
       if (this.isValidImpl()) {
-         if (n == 256) {
+         if (n == InputConstants.KEY_ESCAPE) {
             this.recordedKeys.clear();
             this.performActionImpl();
          } else if (n != -1) {
@@ -100,7 +101,7 @@ public class ConfigKeyBindOption extends BasicOption implements IFocusableOption
       long windowHandle = MinecraftAccess.getWindowHandle();
 
       for (int i = 2; i < this.mouseButtons.length; i++) {
-         boolean flag = GLFW.glfwGetMouseButton(windowHandle, i) == 1;
+         boolean flag = MouseState.isDown(i);
          if (flag && !this.mouseButtons[i]) {
             this.recordedKeys.performAction(i, true);
          }

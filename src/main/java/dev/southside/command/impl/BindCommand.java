@@ -10,10 +10,10 @@ import dev.southside.command.args.ModuleArgumentType;
 import dev.southside.module.Module;
 import dev.southside.utils.OneKeyBind;
 import java.util.ArrayList;
-import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.commands.suggestions.SuggestionContext;
 
 public class BindCommand extends Command {
-   private static int computeInt(CommandContext<SharedSuggestionProvider> ctx) {
+   private static int computeInt(CommandContext<SuggestionContext> ctx) {
       Module argument = (Module)ctx.getArgument("module", Module.class);
       KeybindingArgumentType.Entry argument2 = (KeybindingArgumentType.Entry)ctx.getArgument("bind", KeybindingArgumentType.Entry.class);
       ((OneKeyBind)argument.bind.getValue()).clear();
@@ -23,7 +23,7 @@ public class BindCommand extends Command {
    }
 
    @Override
-   public void build(LiteralArgumentBuilder<SharedSuggestionProvider> literalArgumentBuilder) {
+   public void build(LiteralArgumentBuilder<SuggestionContext> literalArgumentBuilder) {
       literalArgumentBuilder.then(Command.literal("list").executes(this::build));
       literalArgumentBuilder.then(
          Command.getRequiredArgumentBuilder("module", ModuleArgumentType.getINSTANCE())
@@ -31,7 +31,7 @@ public class BindCommand extends Command {
       );
    }
 
-   private int build(CommandContext<SharedSuggestionProvider> ctx) {
+   private int build(CommandContext<SuggestionContext> ctx) {
       boolean flag = false;
 
       for (Module module : Southside.INSTANCE.getModuleManager().getModules()) {
@@ -39,7 +39,7 @@ public class BindCommand extends Command {
          if (!keyBinds.isEmpty()) {
             int first = (Integer)keyBinds.getFirst();
             if (first != 0 && first != -1) {
-               this.applyTextImpl("- {}: {}", module.getNameKey(), InputConstants.getKey(new net.minecraft.client.input.KeyEvent(first, 0, 0)).getDisplayName().getString());
+               this.applyTextImpl("- {}: {}", module.getNameKey(), InputConstants.getKey(new net.minecraft.client.input.KeyEvent(first, 0, 0, false)).getDisplayName().getString());
                flag = true;
             }
          }

@@ -1,5 +1,6 @@
 package dev.southside.utils;
 
+import dev.southside.utils.math.Clamp;
 import java.util.List;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
@@ -38,7 +39,7 @@ public final class AimPointUtils {
 
    public static Vec3 computePosition(Vec3 vec, AABB box) {
       return new Vec3(
-         Mth.clamp(vec.x, box.minX, box.maxX), Mth.clamp(vec.y, box.minY, box.maxY), Mth.clamp(vec.z, box.minZ, box.maxZ)
+         Clamp.clamp(vec.x, box.minX, box.maxX), Clamp.clamp(vec.y, box.minY, box.maxY), Clamp.clamp(vec.z, box.minZ, box.maxZ)
       );
    }
 

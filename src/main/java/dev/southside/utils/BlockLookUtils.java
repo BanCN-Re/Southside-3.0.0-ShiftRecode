@@ -126,7 +126,7 @@ public final class BlockLookUtils {
       double d9 = n3 / vec2.z;
       Level world = mc.player.level();
 
-      while (vec.distanceTo(pos.getCenter()) <= blockInteractionRange) {
+      while (vec.distanceTo(Vec3.atCenterOf(pos)) <= blockInteractionRange) {
          if (!world.isEmptyBlock(pos)) {
             BlockState blockState = world.getBlockState(pos);
             if (!predicate.test(blockState)) {
@@ -275,7 +275,7 @@ public final class BlockLookUtils {
       double d8 = n2 / vec2.y;
       double d9 = n3 / vec2.z;
 
-      while (vec.distanceTo(pos.getCenter()) <= blockInteractionRange) {
+      while (vec.distanceTo(Vec3.atCenterOf(pos)) <= blockInteractionRange) {
          if (!mc.player.level().isEmptyBlock(pos) && isValidBlockEx(mc.player.level().getBlockState(pos))) {
             AABB box = new AABB(pos);
             Optional hitResult = box.clip(vec, vec3);

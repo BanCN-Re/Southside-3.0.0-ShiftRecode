@@ -5,7 +5,6 @@ import cc.polyfrost.oneconfig.config.elements.BasicOption;
 import cc.polyfrost.oneconfig.gui.elements.ColorSelector;
 import java.lang.reflect.Field;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 
@@ -74,9 +73,8 @@ public class ConfigColorOption extends BasicOption {
          super.performAction((Object)color);
       } catch (IllegalAccessException e) {
          if (Minecraft.getInstance().gui != null) {
-            ChatComponent chatHud = Minecraft.getInstance().gui.getChat();
             MutableComponent text = Component.empty().append(IText.TEXT);
-            chatHud.addMessage(text.append(Component.literal("?")));
+            ClientChat.print(text.append(Component.literal("?")));
          }
       }
    }

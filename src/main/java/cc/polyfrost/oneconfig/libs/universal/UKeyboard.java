@@ -3,7 +3,7 @@ package cc.polyfrost.oneconfig.libs.universal;
 import com.mojang.blaze3d.platform.InputConstants;
 import dev.southside.utils.MinecraftAccess;
 import net.minecraft.client.input.KeyEvent;
-import org.lwjgl.glfw.GLFW;
+import dev.southside.utils.player.MouseState;
 
 public final class UKeyboard {
    public static final int DEFAULT_INT = -100;
@@ -16,9 +16,9 @@ public final class UKeyboard {
          return false;
       } else if (n <= -96) {
          int n2 = n - -100;
-         return GLFW.glfwGetMouseButton(MinecraftAccess.getWindowHandle(), n2) == 1;
+         return MouseState.isDown(n2);
       } else {
-         return InputConstants.isKeyDown(MinecraftAccess.getMc().getWindow(), n);
+         return InputConstants.isKeyDown(n);
       }
    }
 
@@ -35,7 +35,7 @@ public final class UKeyboard {
    }
 
    public static boolean isKeyDownEx(int n) {
-      return n == 88 && hasControlDown() && !hasShiftDown() && !hasAltDown();
+      return n == InputConstants.KEY_X && hasControlDown() && !hasShiftDown() && !hasAltDown();
    }
 
    public static String getKeyName(int n, int n2) {
@@ -49,7 +49,7 @@ public final class UKeyboard {
             default -> "Mouse " + (n3 + 1);
          };
       } else {
-         return InputConstants.getKey(new KeyEvent(n, n2, 0)).getDisplayName().getString();
+         return InputConstants.getKey(new KeyEvent(n, n2, 0, false)).getDisplayName().getString();
       }
    }
 }

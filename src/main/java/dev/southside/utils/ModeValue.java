@@ -1,5 +1,6 @@
 package dev.southside.utils;
 
+import dev.southside.utils.math.Clamp;
 import cc.polyfrost.oneconfig.config.data.OptionType;
 import dev.southside.module.values.Value;
 import java.util.Arrays;
@@ -58,7 +59,7 @@ public class ModeValue extends Value<Integer> {
 
    private static int computeInt(String[] textArray, Integer integer) {
       if (textArray != null && textArray.length != 0) {
-         return Mth.clamp(integer == null ? 0 : integer, 0, textArray.length - 1);
+         return Clamp.clamp(integer == null ? 0 : integer, 0, textArray.length - 1);
       } else {
          throw new IllegalArgumentException("A mode setting must have at least one option");
       }

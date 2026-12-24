@@ -1,5 +1,6 @@
 package dev.southside.module.impl.render;
 
+import dev.southside.utils.math.Clamp;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DrawContextEvent;
@@ -12,7 +13,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -75,7 +76,7 @@ public class ItemTag extends Module {
       return list;
    }
 
-   private void renderTag(GuiGraphics context, Vec2 vec2, ItemTag.Inner2 inner2) {
+   private void renderTag(GuiGraphicsExtractor context, Vec2 vec2, ItemTag.Inner2 inner2) {
       List list = inner2.collectItems();
       int n = 0;
 
@@ -96,14 +97,14 @@ public class ItemTag extends Module {
             matrices.translate(vec2.x, vec2.y);
             float f = ((Number)this.scale.getValue()).floatValue();
             matrices.scale(f, f);
-            int n6 = (int)(Mth.clamp(((Number)this.backgroundAlpha.getValue()).floatValue(), 0.0F, 1.0F) * 255.0F);
+            int n6 = (int)(Clamp.clamp(((Number)this.backgroundAlpha.getValue()).floatValue(), 0.0F, 1.0F) * 255.0F);
             context.fill(n4, n5, n4 + n2, n5 + n3, n6 << 24);
             int n7 = n5 + 2;
 
             for (Object obj2 : list) {
                ItemTag.Entry entry2 = (ItemTag.Entry)obj2;
                int n8 = n4 + (n2 - mc2.font.width(entry2.getText())) / 2;
-               context.drawString(mc2.font, entry2.getText(), n8, n7, entry2.getColor(), true);
+               context.text(mc2.font, entry2.getText(), n8, n7, entry2.getColor(), true);
                n7 += 11;
             }
          } finally {

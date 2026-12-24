@@ -113,7 +113,7 @@ public class Glow extends Module {
          }
 
          PlayerTeam scoreboardTeam = entity.getTeam();
-         Integer integer = scoreboardTeam == null ? null : scoreboardTeam.getColor().getColor();
+         Integer integer = scoreboardTeam == null ? null : scoreboardTeam.getColor().map(c -> c.textColor().getValue()).orElse(null);
          return integer == null ? -1 : 0xFF000000 | integer;
       }
    }
@@ -121,7 +121,7 @@ public class Glow extends Module {
    private Color blendColor(Player player) {
       for (int i = 3; i >= 2; i--) {
          ItemStack armorStack = player.getInventory().getItem(36 + i);
-         if (InventoryUtils.isArmor(armorStack) && armorStack.is(ItemTags.DYEABLE)) {
+         if (InventoryUtils.isArmor(armorStack) && armorStack.is(ItemTags.CAULDRON_CAN_REMOVE_DYE)) {
             int color = DyedItemColor.getOrDefault(armorStack, 0);
             if (color != 0) {
                return new Color(color | 0xFF000000, true);
@@ -144,8 +144,8 @@ public class Glow extends Module {
             return true;
          }
 
-         Integer integer = team.getColor() == null ? null : team.getColor().getColor();
-         Integer integer2 = team2.getColor() == null ? null : team2.getColor().getColor();
+         Integer integer = team.getColor() == null ? null : team.getColor().map(c -> c.textColor().getValue()).orElse(null);
+         Integer integer2 = team2.getColor() == null ? null : team2.getColor().map(c -> c.textColor().getValue()).orElse(null);
          return integer != null && integer.equals(integer2);
       } else {
          return false;

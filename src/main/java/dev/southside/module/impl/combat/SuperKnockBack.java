@@ -52,7 +52,7 @@ public class SuperKnockBack extends Module {
             Module.mc
                .options
                .keyUp
-               .setDown(InputConstants.isKeyDown(Module.mc.getWindow(), Module.mc.options.keyUp.getDefaultKey().getValue()));
+               .setDown(InputConstants.isKeyDown(Module.mc.options.keyUp.getDefaultKey().getValue()));
             this.forwardKeyState = SuperKnockBack.Mode.IDLE;
       }
    }
@@ -62,12 +62,8 @@ public class SuperKnockBack extends Module {
       RELEASE,
       RESTORE;
 
-
-      // $VF: synthetic method
       private static SuperKnockBack.Mode[] createValues() {
          return new SuperKnockBack.Mode[]{IDLE, RELEASE, RESTORE};
       }
-
-
    }
 }

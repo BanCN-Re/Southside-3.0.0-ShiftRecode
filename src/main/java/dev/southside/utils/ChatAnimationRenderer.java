@@ -1,5 +1,8 @@
 package dev.southside.utils;
 
+import dev.southside.render.GuiLayers;
+
+import dev.southside.utils.math.Clamp;
 import dev.southside.patch.McAccess;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -8,10 +11,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import net.minecraft.client.GuiMessage.Line;
-import net.minecraft.client.GuiMessageTag;
+import net.minecraft.client.multiplayer.chat.GuiMessage.Line;
+import net.minecraft.client.multiplayer.chat.GuiMessageTag;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.ChatComponent;
 import net.minecraft.util.Mth;
 
@@ -45,7 +48,7 @@ public class ChatAnimationRenderer {
    }
 
    private static double getChatScale(ChatComponent chat) {
-      return chat.getScale();
+      return Minecraft.getInstance().options.chatScale().get();
    }
 
    private static boolean isChatFocused(ChatComponent chat) {
@@ -53,7 +56,7 @@ public class ChatAnimationRenderer {
    }
 
    private static boolean isChatHidden(ChatComponent chat) {
-      return McAccess.invoke0(ChatComponent.class, chat, "isChatHidden");
+      return Minecraft.getInstance().options.chatVisibility().get() == net.minecraft.world.entity.player.ChatVisiblity.HIDDEN;
    }
 
    private static int getLineHeight(ChatComponent chat) {
@@ -68,8 +71,8 @@ public class ChatAnimationRenderer {
       return chat.getLinesPerPage();
    }
 
-   public static void render(GuiGraphics context, int n, int n2, int n3) {
-      ChatComponent chatHud = mc.gui.getChat();
+   public static void render(GuiGraphicsExtractor context, int n, int n2, int n3) {
+      ChatComponent chatHud = mc.gui.hud.getChat();
       if (!isChatHidden(chatHud)) {
          int n4 = getVisibleLineCount(chatHud);
          int size = getVisibleMessages(chatHud).size();
@@ -172,7 +175,7 @@ public class ChatAnimationRenderer {
    }
 
    private static void render(
-      GuiGraphics context, ChatComponent chat, int n, int n2, int n3, boolean flag, boolean flag2, float f, int n4, float f2
+      GuiGraphicsExtractor context, ChatComponent chat, int n, int n2, int n3, boolean flag, boolean flag2, float f, int n4, float f2
    ) {
       NanoVGHelper nvg = NanoVGHelper.INSTANCE;
       float f3 = (float)getChatScale(chat);
@@ -203,9 +206,9 @@ public class ChatAnimationRenderer {
       float progressByIndex = chatLineAnimation.getProgressByIndex();
       float f4 = chatLineAnimation.getProgressWithOffset() * f2;
       if ((entry.getHeight() > 0 || progressByIndex > 0.1F) && f4 > 0.0F) {
-         IGameRendererExt.flushGui();
          int n9 = (int)(255.0 * d2 * f4);
-         nvg.performAction(true, l -> performAction(nvg, n5, progressByIndex, progressEx, n9, l));
+         // Stays beneath the chat text even while the chat screen is being collected
+         GuiLayers.underlay(() -> nvg.performAction(true, l -> performAction(nvg, n5, progressByIndex, progressEx, n9, l)));
       }
 
       float f5 = -4.0F;
@@ -223,7 +226,7 @@ public class ChatAnimationRenderer {
    }
 
    private static void render(
-      GuiGraphics context,
+      GuiGraphicsExtractor context,
       ChatComponent chat,
       int n,
       boolean flag,
@@ -258,7 +261,7 @@ public class ChatAnimationRenderer {
                   }
 
                   float progressImpl = chatLineAnimation2.getProgressImpl();
-                  float clamped = Mth.clamp((n9 + 1.0F) / 5.0F, 0.0F, 1.0F);
+                  float clamped = Clamp.clamp((n9 + 1.0F) / 5.0F, 0.0F, 1.0F);
                   float f4 = progressImpl * f2 * clamped;
                   int n12 = (int)(n11 * f4);
                   if (n12 > 3) {
@@ -273,11 +276,11 @@ public class ChatAnimationRenderer {
                         if (i == n5 && messageIndicator.icon() != null) {
                            int n17 = visible.getTagIconLeft(client.font);
                            GuiMessageTag.Icon icon = messageIndicator.icon();
-                           icon.draw(context, n17, n15 + 9 - icon.height - 1);
+                           context.blitSprite(net.minecraft.client.gui.GuiPipeline.TEXTURED, icon.sprite, n17, n15 + 9 - icon.height - 1, icon.width, icon.height);
                         }
                      }
 
-                     context.drawString(client.font, visible.content(), (int)chatLineAnimation2.getProgressDirect(), n15, 16777215 + (n12 << 24));
+                     context.text(client.font, visible.content(), (int)chatLineAnimation2.getProgressDirect(), n15, 16777215 + (n12 << 24));
                   }
                }
             }
@@ -298,7 +301,7 @@ public class ChatAnimationRenderer {
       double d = (double)n / 200.0;
       d = 1.0 - d;
       d *= 10.0;
-      d = Mth.clamp(d, 0.0, 1.0);
+      d = Clamp.clamp(d, 0.0, 1.0);
       return d * d;
    }
 
@@ -338,7 +341,7 @@ public class ChatAnimationRenderer {
       nvg.drawRoundedRect(l, -4.0F, n - f, f2 + 10.0F, f + 2.0F, n2 << 24, 3.0F);
    }
 
-   private static void render(GuiGraphics context, ChatComponent chat, float f) {
+   private static void render(GuiGraphicsExtractor context, ChatComponent chat, float f) {
       if (chatLineAnimation != null) {
          chatLineAnimation.performAction(200, 0.0F, 0.0F, 0.0F);
       }

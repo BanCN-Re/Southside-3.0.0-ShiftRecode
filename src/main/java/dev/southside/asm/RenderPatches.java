@@ -1,183 +1,208 @@
 package dev.southside.asm;
 
 import org.objectweb.asm.Opcodes;
-import org.objectweb.asm.tree.AbstractInsnNode;
+import org.objectweb.asm.tree.FieldInsnNode;
 import org.objectweb.asm.tree.InsnList;
 import org.objectweb.asm.tree.InsnNode;
 import org.objectweb.asm.tree.JumpInsnNode;
 import org.objectweb.asm.tree.LabelNode;
-import org.objectweb.asm.tree.LdcInsnNode;
 import org.objectweb.asm.tree.MethodInsnNode;
 import org.objectweb.asm.tree.MethodNode;
+import org.objectweb.asm.tree.TypeInsnNode;
 import org.objectweb.asm.tree.VarInsnNode;
 
 public final class RenderPatches implements Opcodes {
    private static final String HOOKS = "dev/southside/patch/hooks/RenderHooks";
+   private static final String LAYERS = "dev/southside/render/GuiLayers";
 
    private RenderPatches() {
    }
 
+   private static InsnList call(String name, String desc) {
+      return call(HOOKS, name, desc);
+   }
+
+   private static InsnList call(String owner, String name, String desc) {
+      InsnList il = new InsnList();
+      il.add(new MethodInsnNode(INVOKESTATIC, owner, name, desc, false));
+      return il;
+   }
+
+   private static void cancelIf(MethodNode method, String hook) {
+      InsnList head = call(hook, "()Z");
+      LabelNode cont = new LabelNode();
+      head.add(new JumpInsnNode(IFEQ, cont));
+      head.add(new InsnNode(RETURN));
+      head.add(cont);
+      AsmUtils.injectHead(method, head);
+   }
+
+   private static void replaceCloudStatus(MethodNode method, int slot) {
+      InsnList head = new InsnList();
+      head.add(new VarInsnNode(ALOAD, 0));
+      head.add(new VarInsnNode(ALOAD, slot));
+      head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "applyBrokenCloudMode",
+         "(Lnet/minecraft/client/renderer/CloudRenderer;Lnet/minecraft/client/CloudStatus;)Lnet/minecraft/client/CloudStatus;", false));
+      head.add(new VarInsnNode(ASTORE, slot));
+      AsmUtils.injectHead(method, head);
+   }
+
    public static void register(PatchEngine engine) {
-      // 1. GameRenderer
+      // The client draws with raw OpenGL, so the game must not pick the Vulkan backend.
+      engine.register("net/minecraft/client/PreferredGraphicsApi", cn -> {
+         MethodNode backends = AsmUtils.findMethod(cn, "getBackendsToTry", "()[Lcom/mojang/renderpearl/api/device/GpuBackend;");
+         if (backends == null) {
+            return false;
+         }
+         String glBackend = "com/mojang/renderpearl/backend/opengl/GlBackend";
+         InsnList il = new InsnList();
+         il.add(new InsnNode(ICONST_1));
+         il.add(new TypeInsnNode(ANEWARRAY, "com/mojang/renderpearl/api/device/GpuBackend"));
+         il.add(new InsnNode(DUP));
+         il.add(new InsnNode(ICONST_0));
+         il.add(new TypeInsnNode(NEW, glBackend));
+         il.add(new InsnNode(DUP));
+         il.add(new MethodInsnNode(INVOKESPECIAL, glBackend, "<init>", "()V", false));
+         il.add(new InsnNode(AASTORE));
+         il.add(new InsnNode(ARETURN));
+         backends.instructions = il;
+         backends.tryCatchBlocks.clear();
+         backends.localVariables = null;
+         return true;
+      });
+
       engine.register("net/minecraft/client/renderer/GameRenderer", cn -> {
          boolean mod = false;
-         MethodNode render = AsmUtils.findMethod(cn, "render", "(Lnet/minecraft/client/DeltaTracker;Z)V");
+         MethodNode render = AsmUtils.findMethod(cn, "render", "()V");
          if (render != null) {
-            AsmUtils.injectBeforeInvoke(render, "net/minecraft/client/renderer/fog/FogRenderer", "endFrame", "()V", -1, () -> {
-               InsnList il = new InsnList();
-               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "blurWorld", "()V", false));
-               return il;
-            });
-            AsmUtils.injectBeforeInvoke(render, "net/minecraft/client/Minecraft", "getOverlay", "()Lnet/minecraft/client/gui/screens/Overlay;", 0, () -> {
+            AsmUtils.injectBeforeInvoke(render, "net/minecraft/client/renderer/fog/FogRenderer", "endFrame", "()V", -1,
+               () -> call("blurWorld", "()V"));
+            String guiRenderer = "net/minecraft/client/gui/render/GuiRenderer";
+            AsmUtils.injectBeforeInvoke(render, guiRenderer, "render", "()V", -1,
+               () -> call(LAYERS, "renderBelowGui", "()V"));
+            AsmUtils.injectAfterInvoke(render, guiRenderer, "render", "()V", -1,
+               () -> call(LAYERS, "renderAboveGui", "()V"));
+            mod = true;
+         }
+
+         MethodNode update = AsmUtils.findMethod(cn, "update", "(Lnet/minecraft/client/DeltaTracker;)V");
+         if (update != null) {
+            AsmUtils.injectBeforeReturns(update, () -> {
                InsnList il = new InsnList();
                il.add(new VarInsnNode(ALOAD, 0));
-               il.add(new VarInsnNode(ALOAD, 1));
-               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "renderScreenOverlays", "(Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/DeltaTracker;)V", false));
+               il.add(new FieldInsnNode(GETFIELD, "net/minecraft/client/renderer/GameRenderer", "requestedPostEffects", "Ljava/util/List;"));
+               il.add(new MethodInsnNode(INVOKESTATIC, "cc/polyfrost/oneconfig/internal/gui/impl/BlurHandlerImpl", "requestPostEffect", "(Ljava/util/List;)V", false));
                return il;
             });
+            AsmUtils.requireDeclaredField(cn, "requestedPostEffects", "Ljava/util/List;");
             mod = true;
          }
 
          for (String name : new String[]{"resetData", "close"}) {
             MethodNode m = AsmUtils.findMethod(cn, name, "()V");
             if (m != null) {
-               InsnList head = new InsnList();
-               head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "releaseMotionBlur", "()V", false));
-               AsmUtils.injectHead(m, head);
+               AsmUtils.injectHead(m, call("releaseMotionBlur", "()V"));
                mod = true;
             }
          }
 
-         MethodNode rl = AsmUtils.findMethod(cn, "renderLevel", "(Lnet/minecraft/client/DeltaTracker;)V");
+         MethodNode rl = AsmUtils.findMethod(cn, "renderLevel", "()V");
          if (rl != null) {
-            AsmUtils.redirectInvoke(rl, "net/minecraft/util/Mth", "lerp", "(FFF)F", -1,
-               HOOKS, "suppressNauseaLerp", "(FFF)F");
-            AsmUtils.redirectInvoke(rl, "net/minecraft/client/renderer/LevelRenderer", "renderLevel",
-               "(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V",
-               -1, HOOKS, "captureWorldRenderMatrix",
-               "(Lnet/minecraft/client/renderer/LevelRenderer;Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V");
-
-            // Inject renderWorldOverlays right before popPush("hand")
-            for (MethodInsnNode min : AsmUtils.findInvokes(rl, "net/minecraft/util/profiling/ProfilerFiller", "popPush", "(Ljava/lang/String;)V")) {
-               AbstractInsnNode prev = min.getPrevious();
-               if (prev instanceof LdcInsnNode ldc && "hand".equals(ldc.cst)) {
-                  InsnList il = new InsnList();
-                  il.add(new VarInsnNode(ALOAD, 0));
-                  il.add(new VarInsnNode(ALOAD, 1));
-                  il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "renderWorldOverlays", "(Lnet/minecraft/client/renderer/GameRenderer;Lnet/minecraft/client/DeltaTracker;)V", false));
-                  rl.instructions.insertBefore(ldc, il);
-                  break;
-               }
-            }
-            AsmUtils.injectBeforeInvoke(rl, "net/minecraft/client/renderer/GameRenderer", "renderItemInHand", "(FZLorg/joml/Matrix4f;)V", -1, () -> {
-               InsnList il = new InsnList();
-               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onBeforeRenderItemInHand", "()V", false));
-               return il;
-            });
-            mod = true;
-         }
-
-         MethodNode bh = AsmUtils.findMethod(cn, "bobHurt", "(Lcom/mojang/blaze3d/vertex/PoseStack;F)V");
-         if (bh != null) {
-            InsnList head = new InsnList();
-            LabelNode cont = new LabelNode();
-            head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "shouldCancelBobHurt", "()Z", false));
-            head.add(new JumpInsnNode(IFEQ, cont));
-            head.add(new InsnNode(RETURN));
-            head.add(cont);
-            AsmUtils.injectHead(bh, head);
-            mod = true;
-         }
-         return mod;
-      });
-
-      // 2. LevelRenderer
-      engine.register("net/minecraft/client/renderer/LevelRenderer", cn -> {
-         boolean mod = false;
-         MethodNode pcf = AsmUtils.findMethod(cn, "prepareCullFrustum", "(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/client/renderer/culling/Frustum;");
-         if (pcf != null) {
-            AsmUtils.injectBeforeReturns(pcf, () -> {
-               InsnList il = new InsnList();
-               il.add(new InsnNode(DUP));
-               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "captureCullFrustum", "(Lnet/minecraft/client/renderer/culling/Frustum;)V", false));
-               return il;
-            });
-            mod = true;
-         }
-         MethodNode rl = AsmUtils.findMethod(cn, "renderLevel",
-            "(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;Lnet/minecraft/client/DeltaTracker;ZLnet/minecraft/client/Camera;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;Lcom/mojang/blaze3d/buffers/GpuBufferSlice;Lorg/joml/Vector4f;Z)V");
-         if (rl != null) {
-            AsmUtils.injectAfterInvoke(rl, "net/minecraft/client/Options", "getCloudsType", "()Lnet/minecraft/client/CloudStatus;", -1, () -> {
+            AsmUtils.redirectInvoke(rl, "java/lang/Math", "max", "(FF)F", 0, HOOKS, "suppressNausea", "(FF)F");
+            AsmUtils.redirectInvoke(rl, "net/minecraft/client/renderer/ProjectionMatrixBuffer", "getBuffer",
+               "(Lorg/joml/Matrix4f;)Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;", -1, HOOKS, "captureProjection",
+               "(Lnet/minecraft/client/renderer/ProjectionMatrixBuffer;Lorg/joml/Matrix4f;)Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;");
+            String levelRender = "(Lcom/mojang/blaze3d/resource/GraphicsResourceAllocator;ZLnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/renderpearl/api/buffers/GpuBufferSlice;Z)V";
+            AsmUtils.injectBeforeInvoke(rl, "net/minecraft/client/renderer/LevelRenderer", "render", levelRender, -1,
+               () -> call("beforeWorldRender", "()V"));
+            AsmUtils.injectAfterInvoke(rl, "net/minecraft/client/renderer/LevelRenderer", "render", levelRender, -1, () -> {
                InsnList il = new InsnList();
                il.add(new VarInsnNode(ALOAD, 0));
-               il.add(new InsnNode(SWAP));
-               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "applyBrokenCloudMode", "(Lnet/minecraft/client/renderer/LevelRenderer;Lnet/minecraft/client/CloudStatus;)Lnet/minecraft/client/CloudStatus;", false));
+               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "afterWorldRender", "(Lnet/minecraft/client/renderer/GameRenderer;)V", false));
+               return il;
+            });
+            AsmUtils.injectBeforeInvoke(rl, "net/minecraft/client/renderer/GameRenderer", "render3dHud",
+               "(Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lnet/minecraft/client/renderer/state/level/PlayerRenderState;Lnet/minecraft/client/renderer/state/OptionsRenderState;Z)V",
+               -1, () -> call("onBeforeRenderItemInHand", "()V"));
+            mod = true;
+         }
+
+         MethodNode bh = AsmUtils.findMethod(cn, "bobHurt", "(Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V");
+         if (bh != null) {
+            cancelIf(bh, "shouldCancelBobHurt");
+            mod = true;
+         }
+         return mod;
+      });
+
+      engine.register("net/minecraft/client/renderer/CloudRenderer", cn -> {
+         boolean mod = false;
+         MethodNode prepare = AsmUtils.findMethod(cn, "prepare", "(ILnet/minecraft/client/CloudStatus;FILnet/minecraft/world/phys/Vec3;JF)V");
+         if (prepare != null) {
+            replaceCloudStatus(prepare, 2);
+            mod = true;
+         }
+         MethodNode render = AsmUtils.findMethod(cn, "render", "(Lnet/minecraft/client/CloudStatus;Lcom/mojang/renderpearl/api/commands/RenderPass;)V");
+         if (render != null) {
+            replaceCloudStatus(render, 1);
+            mod = true;
+         }
+         return mod;
+      });
+
+      engine.register("net/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer", cn -> {
+         String args = "Lnet/minecraft/client/renderer/state/level/PlayerRenderState;Lnet/minecraft/client/renderer/state/level/FirstPersonHandsAndItemsRenderState;FFLnet/minecraft/world/InteractionHand;FLnet/minecraft/world/item/ItemStack;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I";
+         MethodNode r = AsmUtils.findMethod(cn, "submitArmWithItem", "(" + args + ")V");
+         if (r == null) return false;
+         int[] loads = {ALOAD, ALOAD, ALOAD, FLOAD, FLOAD, ALOAD, FLOAD, ALOAD, FLOAD, ALOAD, ALOAD, ILOAD};
+         InsnList head = new InsnList();
+         LabelNode cont = new LabelNode();
+         for (int slot = 0; slot < loads.length; slot++) {
+            head.add(new VarInsnNode(loads[slot], slot));
+         }
+         head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onSubmitArmWithItemHead",
+            "(Lnet/minecraft/client/renderer/FirstPersonHandsAndItemsRenderer;" + args + ")Z", false));
+         head.add(new JumpInsnNode(IFEQ, cont));
+         head.add(new InsnNode(RETURN));
+         head.add(cont);
+         AsmUtils.injectHead(r, head);
+         return true;
+      });
+
+      engine.register("net/minecraft/client/player/FirstPersonHandsAndItems", cn -> {
+         MethodNode tick = AsmUtils.findMethod(cn, "tick", "(Lnet/minecraft/client/player/LocalPlayer;)V");
+         if (tick == null) return false;
+         AsmUtils.redirectInvoke(tick, "net/minecraft/client/player/LocalPlayer", "getMainHandItem", "()Lnet/minecraft/world/item/ItemStack;", -1,
+            HOOKS, "redirectMainHandTick", "(Lnet/minecraft/client/player/LocalPlayer;)Lnet/minecraft/world/item/ItemStack;");
+         AsmUtils.redirectInvoke(tick, "net/minecraft/client/player/LocalPlayer", "getOffhandItem", "()Lnet/minecraft/world/item/ItemStack;", -1,
+            HOOKS, "redirectOffHandTick", "(Lnet/minecraft/client/player/LocalPlayer;)Lnet/minecraft/world/item/ItemStack;");
+         return true;
+      });
+
+      engine.register("net/minecraft/client/Camera", cn -> {
+         boolean mod = false;
+         MethodNode frustum = AsmUtils.findMethod(cn, "prepareCullFrustum", "()V");
+         if (frustum != null) {
+            AsmUtils.injectBeforeReturns(frustum, () -> {
+               InsnList il = new InsnList();
+               il.add(new VarInsnNode(ALOAD, 0));
+               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "captureCullFrustum", "(Lnet/minecraft/client/Camera;)V", false));
                return il;
             });
             mod = true;
          }
-         return mod;
-      });
-
-      // 3. ItemInHandRenderer
-      engine.register("net/minecraft/client/renderer/ItemInHandRenderer", cn -> {
-         boolean mod = false;
-         MethodNode r = AsmUtils.findMethod(cn, "renderArmWithItem",
-            "(Lnet/minecraft/client/player/AbstractClientPlayer;FFLnet/minecraft/world/InteractionHand;FLnet/minecraft/world/item/ItemStack;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)V");
-         if (r != null) {
-            InsnList head = new InsnList();
-            LabelNode cont = new LabelNode();
-            head.add(new VarInsnNode(ALOAD, 0));
-            head.add(new VarInsnNode(ALOAD, 1));
-            head.add(new VarInsnNode(FLOAD, 2));
-            head.add(new VarInsnNode(FLOAD, 3));
-            head.add(new VarInsnNode(ALOAD, 4));
-            head.add(new VarInsnNode(FLOAD, 5));
-            head.add(new VarInsnNode(ALOAD, 6));
-            head.add(new VarInsnNode(FLOAD, 7));
-            head.add(new VarInsnNode(ALOAD, 8));
-            head.add(new VarInsnNode(ALOAD, 9));
-            head.add(new VarInsnNode(ILOAD, 10));
-            head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onRenderArmWithItemHead",
-               "(Lnet/minecraft/client/renderer/ItemInHandRenderer;Lnet/minecraft/client/player/AbstractClientPlayer;FFLnet/minecraft/world/InteractionHand;FLnet/minecraft/world/item/ItemStack;FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;I)Z", false));
-            head.add(new JumpInsnNode(IFEQ, cont));
-            head.add(new InsnNode(RETURN));
-            head.add(cont);
-            AsmUtils.injectHead(r, head);
-            mod = true;
-         }
-         MethodNode tick = AsmUtils.findMethod(cn, "tick", "()V");
-         if (tick != null) {
-            AsmUtils.redirectInvoke(tick, "net/minecraft/client/player/LocalPlayer", "getMainHandItem", "()Lnet/minecraft/world/item/ItemStack;", -1,
-               HOOKS, "redirectMainHandTick", "(Lnet/minecraft/client/player/LocalPlayer;)Lnet/minecraft/world/item/ItemStack;");
-            AsmUtils.redirectInvoke(tick, "net/minecraft/client/player/LocalPlayer", "getOffhandItem", "()Lnet/minecraft/world/item/ItemStack;", -1,
-               HOOKS, "redirectOffHandTick", "(Lnet/minecraft/client/player/LocalPlayer;)Lnet/minecraft/world/item/ItemStack;");
-            mod = true;
-         }
-         return mod;
-      });
-
-      // 4. Camera
-      engine.register("net/minecraft/client/Camera", cn -> {
-         boolean mod = false;
-         MethodNode setup = AsmUtils.findMethod(cn, "setup", "(Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;ZZF)V");
-         if (setup != null) {
+         MethodNode align = AsmUtils.findMethod(cn, "alignWithEntity", "(F)V");
+         if (align != null) {
             java.util.function.Supplier<InsnList> updateCall = () -> {
                InsnList il = new InsnList();
                il.add(new VarInsnNode(ALOAD, 0));
-               il.add(new VarInsnNode(ALOAD, 1));
-               il.add(new VarInsnNode(ALOAD, 2));
-               il.add(new VarInsnNode(ILOAD, 3));
-               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "updateMotionCamera", "(Lnet/minecraft/client/Camera;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/entity/Entity;Z)V", false));
+               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "updateMotionCamera", "(Lnet/minecraft/client/Camera;)V", false));
                return il;
             };
-            AsmUtils.injectAfterInvoke(setup, "net/minecraft/client/Camera", "setPosition", "(DDD)V", -1, updateCall);
-            AsmUtils.injectAfterInvoke(setup, "net/minecraft/client/Camera", "setPosition", "(Lnet/minecraft/world/phys/Vec3;)V", -1, updateCall);
-            AsmUtils.injectBeforeInvoke(setup, "net/minecraft/client/Camera", "getMaxZoom", "(F)F", -1, () -> {
-               InsnList il = new InsnList();
-               il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "applyMotionDistance", "(F)F", false));
-               return il;
-            });
+            AsmUtils.injectAfterInvoke(align, "net/minecraft/client/Camera", "setPosition", "(DDD)V", -1, updateCall);
+            AsmUtils.injectAfterInvoke(align, "net/minecraft/client/Camera", "setPosition", "(Lnet/minecraft/world/phys/Vec3;)V", -1, updateCall);
+            AsmUtils.injectBeforeInvoke(align, "net/minecraft/client/Camera", "getMaxZoom", "(F)F", -1,
+               () -> call("applyMotionDistance", "(F)F"));
             mod = true;
          }
          MethodNode reset = AsmUtils.findMethod(cn, "reset", "()V");
@@ -208,10 +233,9 @@ public final class RenderPatches implements Opcodes {
          return mod;
       });
 
-      // 5. EntityRenderDispatcher
       engine.register("net/minecraft/client/renderer/entity/EntityRenderDispatcher", cn -> {
          MethodNode sub = AsmUtils.findMethod(cn, "submit",
-            "(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lnet/minecraft/client/renderer/state/CameraRenderState;DDDLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;)V");
+            "(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lnet/minecraft/client/renderer/state/level/CameraRenderState;DDDLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;)V");
          if (sub == null) return false;
          InsnList head = new InsnList();
          LabelNode cont = new LabelNode();
@@ -224,7 +248,7 @@ public final class RenderPatches implements Opcodes {
          head.add(new VarInsnNode(ALOAD, 9));
          head.add(new VarInsnNode(ALOAD, 10));
          head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onEntityDispatcherSubmitHead",
-            "(Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lnet/minecraft/client/renderer/state/CameraRenderState;DDDLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;)Z", false));
+            "(Lnet/minecraft/client/renderer/entity/EntityRenderDispatcher;Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lnet/minecraft/client/renderer/state/level/CameraRenderState;DDDLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;)Z", false));
          head.add(new JumpInsnNode(IFEQ, cont));
          head.add(new InsnNode(RETURN));
          head.add(cont);
@@ -232,17 +256,17 @@ public final class RenderPatches implements Opcodes {
          return true;
       });
 
-      // 6. EntityRenderer
       engine.register("net/minecraft/client/renderer/entity/EntityRenderer", cn -> {
          boolean mod = false;
-         MethodNode snt = AsmUtils.findMethod(cn, "submitNameTag",
-            "(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V");
+         MethodNode snt = AsmUtils.findMethod(cn, "submitNameDisplay",
+            "(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;I)V");
          if (snt != null) {
             InsnList head = new InsnList();
             LabelNode cont = new LabelNode();
             head.add(new VarInsnNode(ALOAD, 1));
             head.add(new VarInsnNode(ALOAD, 2));
-            head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onSubmitNameTagHead", "(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)Z", false));
+            head.add(new VarInsnNode(ALOAD, 3));
+            head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onSubmitNameTagHead", "(Lnet/minecraft/client/renderer/entity/state/EntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;)Z", false));
             head.add(new JumpInsnNode(IFEQ, cont));
             head.add(new InsnNode(RETURN));
             head.add(cont);
@@ -263,7 +287,6 @@ public final class RenderPatches implements Opcodes {
          return mod;
       });
 
-      // 7. LivingEntityRenderer
       engine.register("net/minecraft/client/renderer/entity/LivingEntityRenderer", cn -> {
          MethodNode ers = AsmUtils.findMethod(cn, "extractRenderState", "(Lnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;F)V");
          if (ers == null) return false;
@@ -279,7 +302,6 @@ public final class RenderPatches implements Opcodes {
          return true;
       });
 
-      // 8. AvatarRenderer
       engine.register("net/minecraft/client/renderer/entity/player/AvatarRenderer", cn -> {
          boolean mod = false;
          MethodNode sc = AsmUtils.findMethod(cn, "scale", "(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V");
@@ -306,7 +328,6 @@ public final class RenderPatches implements Opcodes {
          return mod;
       });
 
-      // 9. HumanoidArmorLayer
       engine.register("net/minecraft/client/renderer/entity/layers/HumanoidArmorLayer", cn -> {
          MethodNode m = AsmUtils.findMethod(cn, "renderArmorPiece",
             "(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/entity/EquipmentSlot;ILnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V");
@@ -321,10 +342,9 @@ public final class RenderPatches implements Opcodes {
          return true;
       });
 
-      // 10. ItemEntityRenderer
       engine.register("net/minecraft/client/renderer/entity/ItemEntityRenderer", cn -> {
          MethodNode m = AsmUtils.findMethod(cn, "submit",
-            "(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V");
+            "(Lnet/minecraft/client/renderer/entity/state/ItemEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V");
          if (m == null) return false;
          InsnList head = new InsnList();
          LabelNode cont = new LabelNode();
@@ -340,10 +360,9 @@ public final class RenderPatches implements Opcodes {
          return true;
       });
 
-      // 11. FishingHookRenderer
       engine.register("net/minecraft/client/renderer/entity/FishingHookRenderer", cn -> {
          MethodNode m = AsmUtils.findMethod(cn, "submit",
-            "(Lnet/minecraft/client/renderer/entity/state/FishingHookRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/CameraRenderState;)V");
+            "(Lnet/minecraft/client/renderer/entity/state/FishingHookRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V");
          if (m == null) return false;
          InsnList head = new InsnList();
          LabelNode cont = new LabelNode();
@@ -355,15 +374,14 @@ public final class RenderPatches implements Opcodes {
          return true;
       });
 
-      // 13. ItemTransform
-      engine.register("net/minecraft/client/renderer/block/model/ItemTransform", cn -> {
+      engine.register("net/minecraft/client/resources/model/cuboid/ItemTransform", cn -> {
          MethodNode m = AsmUtils.findMethod(cn, "apply", "(ZLcom/mojang/blaze3d/vertex/PoseStack$Pose;)V");
          if (m == null) return false;
          InsnList head = new InsnList();
          LabelNode cont = new LabelNode();
          head.add(new VarInsnNode(ALOAD, 0));
          head.add(new VarInsnNode(ILOAD, 1));
-         head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onItemTransformApplyHead", "(Lnet/minecraft/client/renderer/block/model/ItemTransform;Z)Z", false));
+         head.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "onItemTransformApplyHead", "(Lnet/minecraft/client/resources/model/cuboid/ItemTransform;Z)Z", false));
          head.add(new JumpInsnNode(IFEQ, cont));
          head.add(new InsnNode(RETURN));
          head.add(cont);
@@ -371,9 +389,8 @@ public final class RenderPatches implements Opcodes {
          return true;
       });
 
-      // 14. BossHealthOverlay
       engine.register("net/minecraft/client/gui/components/BossHealthOverlay", cn -> {
-         MethodNode m = AsmUtils.findMethod(cn, "render", "(Lnet/minecraft/client/gui/GuiGraphics;)V");
+         MethodNode m = AsmUtils.findMethod(cn, "extractRenderState", "(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V");
          if (m == null) return false;
          InsnList head = new InsnList();
          LabelNode cont = new LabelNode();
@@ -385,18 +402,18 @@ public final class RenderPatches implements Opcodes {
          return true;
       });
 
-      // 15. LightTexture
-      engine.register("net/minecraft/client/renderer/LightTexture", cn -> {
-         MethodNode m = AsmUtils.findMethod(cn, "updateLightTexture", "(F)V");
+      engine.register("net/minecraft/client/renderer/LightmapRenderStateExtractor", cn -> {
+         MethodNode m = AsmUtils.findMethod(cn, "extract", "(Lnet/minecraft/client/renderer/state/LightmapRenderState;F)V");
          if (m == null) return false;
-         return AsmUtils.injectAfterInvoke(m, "java/lang/Double", "floatValue", "()F", 1, () -> {
+         AsmUtils.injectBeforeReturns(m, () -> {
             InsnList il = new InsnList();
-            il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "modifyLightGamma", "(F)F", false));
+            il.add(new VarInsnNode(ALOAD, 1));
+            il.add(new MethodInsnNode(INVOKESTATIC, HOOKS, "modifyLightmap", "(Lnet/minecraft/client/renderer/state/LightmapRenderState;)V", false));
             return il;
-         }) > 0;
+         });
+         return true;
       });
 
-      // 16. MobEffectFogEnvironment
       engine.register("net/minecraft/client/renderer/fog/environment/MobEffectFogEnvironment", cn -> {
          MethodNode m = AsmUtils.findMethod(cn, "isApplicable", "(Lnet/minecraft/world/level/material/FogType;Lnet/minecraft/world/entity/Entity;)Z");
          if (m == null) return false;
@@ -411,7 +428,6 @@ public final class RenderPatches implements Opcodes {
          return true;
       });
 
-      // 17. Biome
       engine.register("net/minecraft/world/level/biome/Biome", cn -> {
          boolean mod = false;
          MethodNode gp = AsmUtils.findMethod(cn, "getPrecipitationAt", "(Lnet/minecraft/core/BlockPos;I)Lnet/minecraft/world/level/biome/Biome$Precipitation;");
@@ -444,7 +460,6 @@ public final class RenderPatches implements Opcodes {
          return mod;
       });
 
-      // 18. ParticleEngine
       engine.register("net/minecraft/client/particle/ParticleEngine", cn -> {
          MethodNode m = AsmUtils.findMethod(cn, "add", "(Lnet/minecraft/client/particle/Particle;)V");
          if (m == null) return false;
@@ -459,7 +474,6 @@ public final class RenderPatches implements Opcodes {
          return true;
       });
 
-      // 19. CloudRenderer
       engine.register("net/minecraft/client/renderer/CloudRenderer", cn -> {
          MethodNode m = AsmUtils.findMethod(cn, "buildMesh", "(Lnet/minecraft/client/renderer/CloudRenderer$RelativeCameraPos;Ljava/nio/ByteBuffer;IIZI)V");
          if (m == null) return false;
@@ -479,7 +493,6 @@ public final class RenderPatches implements Opcodes {
          return true;
       });
 
-      // 20. Language
       engine.register("net/minecraft/locale/Language", cn -> {
          MethodNode m = AsmUtils.findMethod(cn, "getVisualOrder", "(Ljava/util/List;)Ljava/util/List;");
          if (m == null) return false;
@@ -491,7 +504,6 @@ public final class RenderPatches implements Opcodes {
          return true;
       });
 
-      // 21. ClientLanguage
       engine.register("net/minecraft/client/resources/language/ClientLanguage", cn -> {
          MethodNode m = AsmUtils.findMethod(cn, "getVisualOrder", "(Lnet/minecraft/network/chat/FormattedText;)Lnet/minecraft/util/FormattedCharSequence;");
          if (m == null) return false;

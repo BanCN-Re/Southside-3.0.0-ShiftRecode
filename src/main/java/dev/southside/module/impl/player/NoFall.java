@@ -133,7 +133,7 @@ public class NoFall extends Module {
                   }
                } else if (this.state == NoFall.Mode.WAIT_CONFIRM
                   && directionEvent.getPacket() instanceof ServerboundAcceptTeleportationPacket teleportConfirmC2SPacket
-                  && teleportConfirmC2SPacket.getId() == this.correctionId) {
+                  && teleportConfirmC2SPacket.id() == this.correctionId) {
                   try {
                      PacketUtils.sendPacketDirect(teleportConfirmC2SPacket);
                      directionEvent.setCancelled(true);
@@ -203,7 +203,7 @@ public class NoFall extends Module {
    }
 
    private boolean isValidEx(LocalPlayer player) {
-      if (player.getType().is(EntityTypeTags.FALL_DAMAGE_IMMUNE)) {
+      if (player.getType().builtInRegistryHolder().is(EntityTypeTags.FALL_DAMAGE_IMMUNE)) {
          return false;
       }
 
@@ -235,12 +235,8 @@ public class NoFall extends Module {
       WAIT_CONFIRM,
       REPLACE_POSITION;
 
-
-      // $VF: synthetic method
       private static NoFall.Mode[] createValues() {
          return new NoFall.Mode[]{IDLE, WAIT_CONTACT, WAIT_CORRECTION, WAIT_CONFIRM, REPLACE_POSITION};
       }
-
-
    }
 }

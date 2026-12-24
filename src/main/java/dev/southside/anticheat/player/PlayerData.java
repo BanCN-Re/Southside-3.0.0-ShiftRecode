@@ -1,5 +1,6 @@
 package dev.southside.anticheat.player;
 
+import dev.southside.utils.ClientChat;
 import cc.polyfrost.oneconfig.utils.Notifications;
 import dev.southside.Southside;
 import dev.southside.module.Module;
@@ -220,10 +221,10 @@ public class PlayerData {
       this.violationLevel += f;
       if ((Boolean)hackerDetector.log.getValue() && Minecraft.getInstance().gui != null) {
          String formatted = String.format("§7%s §cflagged §7%s §8(+%.1f, VL: %.1f)", this.player.getName().getString(), text, f, this.violationLevel);
-         Minecraft.getInstance().gui.getChat().addMessage(Component.empty().append(IText.TEXT).append(Component.literal(formatted)));
+         ClientChat.print(Component.empty().append(IText.TEXT).append(Component.literal(formatted)));
       }
 
-      if ((Boolean)hackerDetector.notification.getValue() && (Module.mc.level != null || Module.mc.screen instanceof OneConfigScreen)) {
+      if ((Boolean)hackerDetector.notification.getValue() && (Module.mc.level != null || Module.mc.gui.screen() instanceof OneConfigScreen)) {
          EaseInOutCubicAnimation easeInOutCubicAnimation = new EaseInOutCubicAnimation(3000, 0.0F, 1.0F, false);
          Notifications.INSTANCE
             .send("HackerDetector", this.player.getName().getString() + " → " + text, Notification.iconUtil3, 3000.0F, () -> Notification.computeFloat(easeInOutCubicAnimation));

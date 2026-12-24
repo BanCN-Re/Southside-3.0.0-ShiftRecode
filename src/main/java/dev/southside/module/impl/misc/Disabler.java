@@ -28,13 +28,14 @@ import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
 import net.minecraft.network.protocol.game.ServerboundContainerSlotStateChangedPacket;
 import net.minecraft.network.protocol.game.ServerboundInteractPacket;
+import net.minecraft.network.protocol.game.ServerboundAttackPacket;
 import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerCommandPacket.Action;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.PositionMoveRotation;
-import net.minecraft.world.inventory.ClickType;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.phys.Vec3;
 
 public class Disabler extends Module {
@@ -151,7 +152,7 @@ public class Disabler extends Module {
    }
 
    public static boolean isValidAlt() {
-      return mc2.player != null && !(mc2.screen instanceof LevelLoadingScreen) && !(mc2.screen instanceof DeathScreen);
+      return mc2.player != null && !(mc2.gui.screen() instanceof LevelLoadingScreen) && !(mc2.gui.screen() instanceof DeathScreen);
    }
 
    public static void postDelayPackets(Packet<?> packet) {
@@ -206,12 +207,16 @@ public class Disabler extends Module {
                this.performAction(playerMoveC2SPacket, directionEvent);
             }
 
-            if (packet instanceof ServerboundContainerClickPacket clickSlotC2SPacket && (Boolean)this.badPacketsP.getValue() && !normalizeYawDiff(clickSlotC2SPacket.clickType(), clickSlotC2SPacket.buttonNum())) {
+            if (packet instanceof ServerboundContainerClickPacket clickSlotC2SPacket && (Boolean)this.badPacketsP.getValue() && !normalizeYawDiff(clickSlotC2SPacket.containerInput(), clickSlotC2SPacket.buttonNum())) {
                this.performAction(directionEvent, "§7BadPacketP detected!");
             }
 
             if (packet instanceof ServerboundInteractPacket playerInteractEntityC2SPacket) {
-               this.performAction(playerInteractEntityC2SPacket, directionEvent);
+               this.checkTargetId(playerInteractEntityC2SPacket.entityId(), directionEvent);
+            }
+
+            if (packet instanceof ServerboundAttackPacket attackPacket) {
+               this.checkTargetId(attackPacket.entityId(), directionEvent);
             }
 
             if (packet instanceof ServerboundContainerSlotStateChangedPacket slotChangedStateC2SPacket && (Boolean)this.badPacketsY.getValue() && (slotChangedStateC2SPacket.slotId() < 0 || slotChangedStateC2SPacket.slotId() > 8)) {
@@ -331,7 +336,7 @@ public class Disabler extends Module {
       dev.southside.patch.McAccess.setMoveXRot(playerMoveC2SPacket, dev.southside.patch.McAccess.getMoveXRot(playerMoveC2SPacket) + (dev.southside.patch.McAccess.getMoveXRot(playerMoveC2SPacket) == 90.0F ? -1.0E-4F : 1.0E-4F));
    }
 
-   private static boolean normalizeYawDiff(ClickType slotActionType, int n) {
+   private static boolean normalizeYawDiff(ContainerInput slotActionType, int n) {
       return switch (slotActionType) {
          case PICKUP, QUICK_MOVE, CLONE -> n >= 0 && n <= 2;
          case SWAP -> n >= 0 && n <= 8 || n == 40;
@@ -342,12 +347,12 @@ public class Disabler extends Module {
       };
    }
 
-   private void performAction(ServerboundInteractPacket playerInteractEntityC2SPacket, DirectionEvent directionEvent) {
-      if ((Boolean)this.badPacketsB.getValue() && dev.southside.patch.McAccess.getInteractEntityId(playerInteractEntityC2SPacket) == mc2.player.getId()) {
+   private void checkTargetId(int entityId, DirectionEvent directionEvent) {
+      if ((Boolean)this.badPacketsB.getValue() && entityId == mc2.player.getId()) {
          this.performAction(directionEvent, "§7BadPacketB detected!");
       }
 
-      if ((Boolean)this.badPacketsW.getValue() && mc2.level != null && mc2.level.getEntity(dev.southside.patch.McAccess.getInteractEntityId(playerInteractEntityC2SPacket)) == null) {
+      if ((Boolean)this.badPacketsW.getValue() && mc2.level != null && mc2.level.getEntity(entityId) == null) {
          this.performAction(directionEvent, "§7BadPacketsW detected!");
       }
    }

@@ -1,5 +1,6 @@
 package dev.southside.module.impl.render;
 
+import dev.southside.utils.math.Clamp;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DrawContextEvent;
 import dev.southside.module.Category;
@@ -19,7 +20,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.golem.AbstractGolem;
 import net.minecraft.world.entity.animal.Animal;
 import net.minecraft.world.entity.item.ItemEntity;
-import net.minecraft.world.entity.monster.Slime;
+import net.minecraft.world.entity.monster.cubemob.Slime;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
@@ -117,7 +118,7 @@ public class ESP2D extends Module {
       double left = entry.getLeft();
       double top = entry.getTop();
       double bottom = entry.getBottom();
-      float f = living.getMaxHealth() > 0.0F ? Mth.clamp(living.getHealth() / living.getMaxHealth(), 0.0F, 1.0F) : 0.0F;
+      float f = living.getMaxHealth() > 0.0F ? Clamp.clamp(living.getHealth() / living.getMaxHealth(), 0.0F, 1.0F) : 0.0F;
       if (living.getHealth() > 0.0F) {
          nvg.draw(l, left - 4.0, top - 0.5, 2.0, entry.getCurrentValue() + 0.5, 0.5, -1778384896);
          nvg.drawEx(l, left - 4.0, top - 0.5, left - 2.0, bottom + 0.5, 1174405120);

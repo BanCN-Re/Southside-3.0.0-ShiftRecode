@@ -62,7 +62,6 @@ public class AntiStaff extends Module {
       }
    }
 
-   // $VF: Irreducible bytecode was duplicated to produce valid code
    static {
       String[] textArray = new String[95];
       textArray[0] = "妖猫";

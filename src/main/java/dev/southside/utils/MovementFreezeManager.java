@@ -7,7 +7,6 @@ import dev.southside.event.events.PlayerPreMoveEvent;
 import dev.southside.event.events.StateEvent;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.protocol.Packet;
-import net.minecraft.network.protocol.game.ClientboundExplodePacket;
 import net.minecraft.network.protocol.game.ClientboundSetEntityMotionPacket;
 import net.minecraft.world.phys.Vec3;
 
@@ -87,12 +86,8 @@ public final class MovementFreezeManager {
 
    public static void handlePacket(Packet<?> packet) {
       if (!isValid() && mc.player.getDeltaMovement() != null) {
-         if (packet instanceof ClientboundSetEntityMotionPacket entityVelocityUpdateS2CPacket && active && mc.player.getId() == entityVelocityUpdateS2CPacket.getId()) {
-            vector = entityVelocityUpdateS2CPacket.getMovement();
-         }
-
-         if (packet instanceof ClientboundExplodePacket explosionS2CPacket && active) {
-            explosionS2CPacket.playerKnockback().ifPresent(MovementFreezeManager::performAction);
+         if (packet instanceof ClientboundSetEntityMotionPacket entityVelocityUpdateS2CPacket && active && mc.player.getId() == entityVelocityUpdateS2CPacket.id()) {
+            vector = entityVelocityUpdateS2CPacket.movement();
          }
       }
    }

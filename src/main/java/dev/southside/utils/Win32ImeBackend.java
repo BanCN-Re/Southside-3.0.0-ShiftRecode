@@ -17,7 +17,8 @@ import dev.southside.Southside;
 import dev.southside.render.ImeOverlayManager;
 import dev.southside.utils.misc.TextRecord;
 import java.nio.charset.StandardCharsets;
-import org.lwjgl.glfw.GLFWNativeWin32;
+import org.lwjgl.sdl.SDLProperties;
+import org.lwjgl.sdl.SDLVideo;
 
 public final class Win32ImeBackend implements AutoCloseable {
    private static final int DEFAULT_INT = 8;
@@ -55,7 +56,12 @@ public final class Win32ImeBackend implements AutoCloseable {
 
    public Win32ImeBackend(long l, ImeOverlayManager imeOverlayManager) {
       this.manager = imeOverlayManager;
-      this.window = new HWND(new Pointer(GLFWNativeWin32.glfwGetWin32Window(l)));
+      long hwnd = SDLProperties.SDL_GetPointerProperty(SDLVideo.SDL_GetWindowProperties(l), SDLVideo.SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0L);
+      if (hwnd == 0L) {
+         throw new IllegalStateException("The window has no Win32 handle");
+      }
+
+      this.window = new HWND(new Pointer(hwnd));
       this.originalContext = this.imm.ImmGetContext(this.window);
       if (this.originalContext != null) {
          this.imm.ImmReleaseContext(this.window, this.originalContext);

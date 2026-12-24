@@ -1,5 +1,6 @@
 package dev.southside.module.impl.player;
 
+import dev.southside.utils.player.Swings;
 import dev.southside.Southside;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DisableRotationEvent;
@@ -88,7 +89,7 @@ public class BlockIn extends Module {
 
    @EventTarget
    public void onDisableRotation(DisableRotationEvent disableRotationEvent) {
-      if (mc2.player != null && mc2.level != null && mc2.screen == null && this.state != BlockIn.Mode.DONE) {
+      if (mc2.player != null && mc2.level != null && mc2.gui.screen() == null && this.state != BlockIn.Mode.DONE) {
          if (this.origin == null) {
             this.origin = mc2.player.blockPosition();
             this.roofPosition = this.origin.above(2);
@@ -335,7 +336,7 @@ public class BlockIn extends Module {
                   try {
                      flag = mc2.gameMode.useItemOn(mc2.player, InteractionHand.MAIN_HAND, hitResult).consumesAction();
                      if (flag) {
-                        mc2.player.swing(InteractionHand.MAIN_HAND);
+                        Swings.use(mc2.player, InteractionHand.MAIN_HAND);
                      }
                   } finally {
                      dev.southside.patch.McAccess.setSelectedSlot(mc2.player.getInventory(), selectedSlot);
@@ -459,7 +460,6 @@ public class BlockIn extends Module {
 
       private static final long DEFAULT_LONG = -6931854938301530106L;
 
-      // $VF: synthetic method
       private static BlockIn.Mode[] getModeList() {
          BlockIn.Mode[] modeArray = new BlockIn.Mode[(int)DEFAULT_LONG];
          modeArray[0] = CENTER;
@@ -470,7 +470,5 @@ public class BlockIn extends Module {
          modeArray[5] = DONE;
          return modeArray;
       }
-
-
    }
 }

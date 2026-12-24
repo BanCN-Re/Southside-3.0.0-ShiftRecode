@@ -16,7 +16,7 @@ import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.ChunkPos;
@@ -55,8 +55,8 @@ public class IronESP extends Module {
          Color color = this.boxLines.getValue() ? ((OneColor)this.lineColor.getValue()).blendColor() : null;
          Color color2 = this.boxSides.getValue() ? ((OneColor)this.sideColor.getValue()).blendColor() : null;
 
-         for (int i = chunkPos.x - n3; i <= chunkPos.x + n3; i++) {
-            for (int j = chunkPos.z - n3; j <= chunkPos.z + n3; j++) {
+         for (int i = chunkPos.x() - n3; i <= chunkPos.x() + n3; i++) {
+            for (int j = chunkPos.z() - n3; j <= chunkPos.z() + n3; j++) {
                if (mc2.level.getChunkSource().hasChunk(i, j)) {
                   LevelChunk chunk = mc2.level.getChunk(i, j);
                   LevelChunkSection[] sectionArray = chunk.getSections();
@@ -119,10 +119,10 @@ public class IronESP extends Module {
    @EventTarget
    public void onDrawContext(DrawContextEvent drawContextEvent) {
       if (mc2.level != null && mc2.player != null && (Boolean)this.tag.getValue()) {
-         GuiGraphics drawContext = drawContextEvent.getDrawContext();
+         GuiGraphicsExtractor drawContext = drawContextEvent.getDrawContext();
 
          for (IronESP.Entry entry : this.labels) {
-            Vec3 vec = entry.position.getCenter().add(0.0, 0.5, 0.0);
+            Vec3 vec = Vec3.atCenterOf(entry.position).add(0.0, 0.5, 0.0);
             Vec2 vec2f = ProjectionUtils.getVec2f(vec.x, vec.y, vec.z, 0.0, 0.0);
             if (vec2f != null) {
                int width = mc2.font.width(entry.text);
@@ -133,7 +133,7 @@ public class IronESP extends Module {
                   matrices.translate(vec2f.x, vec2f.y);
                   matrices.scale(0.8F, 0.8F);
                   drawContext.fill(-width / 2 - 3, -12, width / 2 + 3, 3, 1711276032);
-                  drawContext.drawString(mc2.font, Component.literal(entry.text), -width / 2, -9, -1, true);
+                  drawContext.text(mc2.font, Component.literal(entry.text), -width / 2, -9, -1, true);
                } finally {
                   matrices.popMatrix();
                }

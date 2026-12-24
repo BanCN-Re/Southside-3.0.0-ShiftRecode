@@ -1,5 +1,6 @@
 package dev.southside.module.impl.render;
 
+import dev.southside.utils.math.Clamp;
 import com.mojang.blaze3d.vertex.PoseStack;
 import dev.southside.event.EventTarget;
 import dev.southside.event.events.DrawContextEvent;
@@ -12,7 +13,7 @@ import dev.southside.utils.NumberValue;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -20,7 +21,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.BedBlock;
-import net.minecraft.world.level.block.entity.BedBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BedPart;
 import net.minecraft.world.phys.Vec2;
@@ -49,7 +50,7 @@ public class BedShow extends Module {
          LoadedBlockEntityIterator loadedBlockEntityIterator = new LoadedBlockEntityIterator();
 
          while (loadedBlockEntityIterator.hasNext()) {
-            if (loadedBlockEntityIterator.next() instanceof BedBlockEntity bedBlockEntity) {
+            if (loadedBlockEntityIterator.next() instanceof BlockEntity bedBlockEntity && bedBlockEntity.getBlockState().getBlock() instanceof BedBlock) {
                BlockPos pos = bedBlockEntity.getBlockPos();
                if (!(mc2.player.distanceToSqr(Vec3.atCenterOf(pos)) > d * d)) {
                   BlockState blockState = mc2.level.getBlockState(pos);
@@ -110,7 +111,7 @@ public class BedShow extends Module {
       return list;
    }
 
-   private void renderBedInfo(GuiGraphics context, Vec2 vec2, List<ItemStack> list) {
+   private void renderBedInfo(GuiGraphicsExtractor context, Vec2 vec2, List<ItemStack> list) {
       int n = (list.size() + 4 - 1) / 4;
       int n2 = Math.min(4, list.size());
       int n3 = n2 * 16 + (n2 - 1) * 2 + 8;
@@ -124,7 +125,7 @@ public class BedShow extends Module {
          matrices.translate(vec2.x, vec2.y);
          float f = ((Number)this.scale.getValue()).floatValue();
          matrices.scale(f, f);
-         int n7 = (int)(Mth.clamp(((Number)this.backgroundAlpha.getValue()).floatValue(), 0.0F, 1.0F) * 255.0F);
+         int n7 = (int)(Clamp.clamp(((Number)this.backgroundAlpha.getValue()).floatValue(), 0.0F, 1.0F) * 255.0F);
          context.fill(n5, n6, n5 + n3, n6 + n4, n7 << 24);
 
          for (int i = 0; i < list.size(); i++) {
@@ -133,9 +134,9 @@ public class BedShow extends Module {
                stack.setCount(1);
                int n8 = n5 + 4 + i % 4 * 18;
                int n9 = n6 + 4 + i / 4 * 18;
-               context.renderItem(stack, n8, n9);
+               context.item(stack, n8, n9);
                if (mc2.font != null) {
-                  context.renderItemDecorations(mc2.font, stack, n8, n9);
+                  context.itemDecorations(mc2.font, stack, n8, n9);
                }
             }
          }
